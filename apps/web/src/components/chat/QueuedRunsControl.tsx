@@ -13,11 +13,18 @@ import {
   isAttachmentOnlyBootstrapPrompt,
   replaceComposerContextReferences,
 } from "@t3tools/shared/composerContextReferences";
+<<<<<<< HEAD
 import { composerFileLinksToPlainText } from "@t3tools/shared/composerInlineTokens";
 import {
   parseGoalCommand,
   type ChatAttachment as ContractChatAttachment,
   type EnvironmentId,
+=======
+import {
+  type ChatAttachment as ContractChatAttachment,
+  type EnvironmentId,
+  isCompactionCommandMessage,
+>>>>>>> 9db05bdb3b (feat: queue and steer /compact while a turn runs)
   type MessageId,
   type RunId,
   type ThreadId,
@@ -318,10 +325,32 @@ export function QueuedRunsControl({
               >
                 {canSendRun(item.freshContext, item.stopBlocksPromotion) && !isEditing ? (
                   <>
+<<<<<<< HEAD
                     <SharedTooltipTrigger
                       render={<span className="flex shrink-0" />}
                       label={
                         item.serverIndex === 0 && props.steerShortcutLabel
+=======
+                    <Tooltip>
+                      <TooltipTrigger render={<span className="flex shrink-0" />}>
+                        <Button
+                          size="xs"
+                          variant="ghost-muted"
+                          disabled={item.runId === null || busyRunId !== null}
+                          onClick={() => {
+                            if (item.runId !== null) {
+                              void sendQueuedMessage(item.runId);
+                            }
+                          }}
+                        >
+                          <ArrowUpIcon />
+                          <T>Send now</T>
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipPopup>
+<<<<<<< HEAD
+                        {item.serverIndex === 0 && props.steerShortcutLabel
+>>>>>>> de246deb4b (feat: queue and steer /compact while a turn runs)
                           ? workflow?.canSendNow
                             ? gt`Start a turn with this message (${{ shortcut: props.steerShortcutLabel }})`
                             : workflow?.promoteSkipsCompaction
@@ -332,10 +361,19 @@ export function QueuedRunsControl({
                           : workflow?.canSendNow
                             ? gt`Start a turn with this message`
                             : workflow?.promoteSkipsCompaction
+<<<<<<< HEAD
                               ? gt`Skip compaction and send this message`
                               : movesCommandFirst
                                 ? gt`Move this command to the front of the queue`
                                 : gt`Send into the current turn`
+=======
+                              ? gt("Skip compaction and send this message")
+<<<<<<< HEAD
+                              : movesCommandFirst
+                                ? gt("Move this command to the front of the queue")
+<<<<<<< HEAD
+                                : gt("Send into the current turn")
+>>>>>>> cf6ebbc414 (feat: queue and steer /compact while a turn runs)
                       }
                     >
                       <Button
@@ -352,6 +390,17 @@ export function QueuedRunsControl({
                         <T>Send now</T>
                       </Button>
                     </SharedTooltipTrigger>
+=======
+                                : gt("Send into the current turn")}
+=======
+                              : gt("Send into the current turn")}
+=======
+                        {`${workflow?.canSendNow ? "Start a turn with this message" : workflow?.promoteSkipsCompaction ? "Skip compaction and send this message" : item.message && isCompactionCommandMessage(item.message) ? "Stop the current turn and compact" : "Send into the current turn"}${item.serverIndex === 0 && props.steerShortcutLabel ? ` (${props.steerShortcutLabel})` : ""}`}
+>>>>>>> e101407a5a (feat: queue and steer /compact while a turn runs)
+>>>>>>> 9db05bdb3b (feat: queue and steer /compact while a turn runs)
+                      </TooltipPopup>
+                    </Tooltip>
+>>>>>>> de246deb4b (feat: queue and steer /compact while a turn runs)
                   </>
                 ) : null}
                 {item.pending ? (
