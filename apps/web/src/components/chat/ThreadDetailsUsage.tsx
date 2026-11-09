@@ -8,8 +8,21 @@ import {
   type UsageLimitSourceSnapshots,
 } from "@t3tools/contracts";
 import {
+<<<<<<< HEAD
   type LimitPace,
   type LimitPoolWindow,
+=======
+  collectProviderUsageLimits,
+<<<<<<< HEAD
+  type LimitPace,
+=======
+  customEndpointLimitPool,
+  formatDuration,
+  type LimitPace,
+  type LimitPoolWindow,
+  limitsNotice,
+>>>>>>> 924450cc96 (fix(web): show CLI Proxy limits for Claude Code routed through it)
+>>>>>>> 38eb978323 (fix(web): show CLI Proxy limits for Claude Code routed through it)
   paceOf,
   paceRemainingPercent,
   remainingPercent,
@@ -54,13 +67,23 @@ export interface ThreadDetailsUsageInput {
 
 export type UsageTone = "error" | "warning" | null;
 
+<<<<<<< HEAD
 function limitTone(left: number): UsageTone {
   if (left <= 10) return "error";
   if (left <= 20) return "warning";
   return null;
 }
 
+=======
+<<<<<<< HEAD
+>>>>>>> 38eb978323 (fix(web): show CLI Proxy limits for Claude Code routed through it)
 /** The selected provider's limit windows. Each row reads as room left and opens the usage page. */
+=======
+const limitTone = (left: number): UsageTone =>
+  left <= 10 ? "error" : left <= 20 ? "warning" : null;
+
+/** The selected provider's limit windows. Each row reads as room left. */
+>>>>>>> 924450cc96 (fix(web): show CLI Proxy limits for Claude Code routed through it)
 export function ThreadDetailsUsage({
   environmentId,
   providerInstanceId,
@@ -71,9 +94,31 @@ export function ThreadDetailsUsage({
   const gt = useGT();
   const nowMinute = useNowMinute();
   const now = Date.parse(`${nowMinute}:00Z`);
+<<<<<<< HEAD
   const resolved = resolveThreadDetailsLimits(providerInstanceId, model, providers, sources, now);
   const quotas = resolveThreadHttpQuotas(providerInstanceId, sources);
   if (!resolved && quotas.length === 0) return null;
+=======
+  const report =
+    providerInstanceId !== null
+      ? collectProviderUsageLimits(providerInstanceId, providers, sources, now)
+      : null;
+  // Only this instance's data: the report keeps one instance per login, and any other entry may be
+  // a different login or workspace, so fall back to the instance's own snapshot.
+  const limits =
+    report?.accounts.find((entry) => entry.instanceId === providerInstanceId)?.limits ??
+    providers.find((provider) => provider.instanceId === providerInstanceId)?.usageLimits;
+  if (!limits) return null;
+<<<<<<< HEAD
+  const notice = limitsNotice(limits, m);
+=======
+  const notice = limitsNotice(limits);
+  const pool =
+    notice && providerInstanceId !== null
+      ? customEndpointLimitPool(providerInstanceId, providers, sources, now)
+      : null;
+>>>>>>> 924450cc96 (fix(web): show CLI Proxy limits for Claude Code routed through it)
+>>>>>>> 38eb978323 (fix(web): show CLI Proxy limits for Claude Code routed through it)
 
   return (
     <ThreadDetailsSection
@@ -82,6 +127,7 @@ export function ThreadDetailsUsage({
       showHeading={false}
     >
       <div className="grid grid-cols-[auto_minmax(3rem,1fr)_auto] gap-x-3 text-xs">
+<<<<<<< HEAD
         {resolved?.kind === "pool" ? (
           resolved.windows.map((window) => <PoolRow key={window.id} window={window} now={now} />)
         ) : resolved?.limits.needsUsageAccess && providerInstanceId !== null ? (
@@ -96,9 +142,34 @@ export function ThreadDetailsUsage({
             <InstanceRows limits={resolved.limits} now={now} />
           )
         )}
+=======
+<<<<<<< HEAD
+        {resolved?.kind === "pool"
+          ? resolved.windows.map((window) => <PoolRow key={window.id} window={window} now={now} />)
+          : resolved &&
+            (quotas.length === 0 || limitsNotice(resolved.limits) === null) && (
+              <InstanceRows limits={resolved.limits} now={now} />
+            )}
+>>>>>>> eee5fd2058 (fix(web): show CLI Proxy limits for Claude Code routed through it)
         {quotas.map(({ key, accountLabel, window }) => (
           <LimitRow key={key} window={window} now={now} accountLabel={accountLabel} />
         ))}
+=======
+        {pool ? (
+          pool.windows.map((window) => <PoolRow key={window.id} window={window} now={now} />)
+        ) : notice ? (
+          <UsageRow
+            label={gt("Limits", { $context: "usage limits row label" })}
+            fill={null}
+            tone={null}
+            value={gt("Unavailable")}
+            tooltip={<span className="text-foreground">{notice}</span>}
+            opensUsage
+          />
+        ) : (
+          limits.windows.map((window) => <LimitRow key={window.id} window={window} now={now} />)
+        )}
+>>>>>>> 38eb978323 (fix(web): show CLI Proxy limits for Claude Code routed through it)
       </div>
     </ThreadDetailsSection>
   );
@@ -267,8 +338,16 @@ function LimitRow({
     <UsageRow
       label={window.label}
       fill={left}
+<<<<<<< HEAD
       tone={limitTone(left)}
+=======
+<<<<<<< HEAD
+      tone={left <= 10 ? "error" : left <= 20 ? "warning" : null}
+>>>>>>> 38eb978323 (fix(web): show CLI Proxy limits for Claude Code routed through it)
       tick={timeLeft}
+=======
+      tone={limitTone(left)}
+>>>>>>> 924450cc96 (fix(web): show CLI Proxy limits for Claude Code routed through it)
       value={`${left}%`}
       ariaValue={gt`${{ left }}% left`}
       description={details}
@@ -289,6 +368,7 @@ function LimitRow({
   );
 }
 
+<<<<<<< HEAD
 function PoolRow({ window, now }: { readonly window: LimitPoolWindow; readonly now: number }) {
   const gt = useGT();
   const m = useMessages();
@@ -343,8 +423,48 @@ function PoolRow({ window, now }: { readonly window: LimitPoolWindow; readonly n
   );
 }
 
+=======
+<<<<<<< HEAD
+>>>>>>> 38eb978323 (fix(web): show CLI Proxy limits for Claude Code routed through it)
 /** One label, hairline, and value row; the whole row opens the details tooltip. With `opensUsage` it links to the usage page. */
+<<<<<<< HEAD
 export function UsageRow({
+=======
+=======
+function PoolRow({ window, now }: { readonly window: LimitPoolWindow; readonly now: number }) {
+  const left = window.remainingPercent;
+  const accounts = window.members.length;
+  const next = window.resets.find((reset) => reset.at > now);
+  return (
+    <UsageRow
+      label={window.label}
+      fill={left}
+      tone={limitTone(left)}
+      value={`${left}%`}
+      ariaValue={`${left}% left`}
+      tooltip={
+        <>
+          <span className="text-foreground">
+            {window.label}: {left}% left across {accounts} account{accounts === 1 ? "" : "s"}
+          </span>
+          {next ? (
+            <span className="text-muted-foreground">
+              Next reset in {formatDuration(next.at - now)} · +{next.restoresPercent}%
+            </span>
+          ) : null}
+          {window.pace ? (
+            <span className="text-muted-foreground">{PACE_LABEL[window.pace]}</span>
+          ) : null}
+        </>
+      }
+    />
+  );
+}
+
+/** One label, hairline, and value row; the whole row opens the details tooltip. */
+>>>>>>> 924450cc96 (fix(web): show CLI Proxy limits for Claude Code routed through it)
+function UsageRow({
+>>>>>>> eee5fd2058 (fix(web): show CLI Proxy limits for Claude Code routed through it)
   label,
   fill,
   tone,
