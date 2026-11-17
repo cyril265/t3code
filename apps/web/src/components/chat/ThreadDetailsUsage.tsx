@@ -829,11 +829,15 @@ function UsageRow({
   detail = null,
   value,
 <<<<<<< HEAD
+<<<<<<< HEAD
   ariaValue = value,
   description = [],
 =======
   ariaValue = detail === null ? value : `${detail.text}, ${value}`,
 >>>>>>> 1f0f727429 (feat: show idle time and prompt cache misses in thread details)
+=======
+  ariaValue,
+>>>>>>> 7a786bc238 (fix(web): let React Compiler optimise the thread details usage row)
   tooltip,
   muted = false,
   opensUsage = false,
@@ -875,7 +879,7 @@ function UsageRow({
 =======
           <div
             tabIndex={0}
-            aria-label={`${label}: ${ariaValue}`}
+            aria-label={`${label}: ${ariaValue ?? (detail === null ? value : `${detail.text}, ${value}`)}`}
             className={cn(
               "col-span-3 grid h-6 grid-cols-subgrid items-center px-2.5",
               HOVER_TARGET,
