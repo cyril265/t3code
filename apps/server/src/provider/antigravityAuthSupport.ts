@@ -246,7 +246,6 @@ class AntigravityUserLinkError extends Schema.TaggedError<AntigravityUserLinkErr
   { link: Schema.String, cause: Schema.Defect() },
 ) {
   override get message(): string {
-<<<<<<< HEAD
     return `Could not link Antigravity user configuration at ${this.link}.`;
   }
 }
@@ -259,21 +258,12 @@ const antigravityUserConfigFiles = [
 
 /** Private GEMINI_HOME isolates credentials/hooks/MCP; link global skills and rules from the real ~/.gemini. */
 const linkAntigravityUserConfig = Effect.fn("linkAntigravityUserConfig")(function* (input: {
-=======
-    return `Could not link Antigravity user customizations at ${this.link}.`;
-  }
-}
-
-/** Private GEMINI_HOME isolates credentials/hooks/MCP; link global skills and rules from the real ~/.gemini. */
-const linkAntigravityUserFiles = Effect.fn("linkAntigravityUserFiles")(function* (input: {
->>>>>>> 3fb4968c5c (fix(antigravity): link the user's global GEMINI.md rules into T3's profile)
   readonly profileDirectory: string;
   readonly userHome: string;
   readonly platform: NodeJS.Platform;
 }): Effect.fn.Return<void, never, FileSystem.FileSystem | Path.Path> {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-<<<<<<< HEAD
   const userGemini = path.join(input.userHome, ".gemini");
   const links = antigravityUserSkillDirectories(path, input.profileDirectory);
   const targets = antigravityUserSkillDirectories(path, userGemini);
@@ -292,19 +282,6 @@ const linkAntigravityUserFiles = Effect.fn("linkAntigravityUserFiles")(function*
               "file",
             ] as const,
         )),
-=======
-  const userGeminiHome = path.join(input.userHome, ".gemini");
-  const links = antigravityUserSkillDirectories(path, input.profileDirectory);
-  const targets = antigravityUserSkillDirectories(path, userGeminiHome);
-  for (const [link, target, type] of [
-    [links[0], targets[0], "dir"],
-    [links[1], targets[1], "dir"],
-    [
-      path.join(input.profileDirectory, "GEMINI.md"),
-      path.join(userGeminiHome, "GEMINI.md"),
-      "file",
-    ],
->>>>>>> 3fb4968c5c (fix(antigravity): link the user's global GEMINI.md rules into T3's profile)
   ] as const) {
     yield* Effect.gen(function* () {
       // The harness creates these folders itself, and mkdir fails on a dangling link.
@@ -340,26 +317,12 @@ const linkAntigravityUserFiles = Effect.fn("linkAntigravityUserFiles")(function*
       }
       yield* fs.makeDirectory(path.dirname(link), { recursive: true });
       yield* Effect.tryPromise({
-<<<<<<< HEAD
         try: () => NodeFSP.symlink(target, link, type),
-        catch: (cause) => new AntigravitySkillLinkError({ link, cause }),
-      });
-    }).pipe(
-      Effect.catch((error) =>
-        Effect.logWarning("Antigravity user configuration is not linked into the profile.", {
-=======
-        try: () =>
-          NodeFSP.symlink(
-            target,
-            link,
-            type === "dir" && input.platform === "win32" ? "junction" : type,
-          ),
         catch: (cause) => new AntigravityUserLinkError({ link, cause }),
       });
     }).pipe(
       Effect.catch((error) =>
-        Effect.logWarning("Antigravity user customizations are not linked into the profile.", {
->>>>>>> 3fb4968c5c (fix(antigravity): link the user's global GEMINI.md rules into T3's profile)
+        Effect.logWarning("Antigravity user configuration is not linked into the profile.", {
           link,
           target,
           error,
@@ -570,14 +533,10 @@ export const prepareAntigravityProfile = Effect.fn("prepareAntigravityProfile")(
         authSupportError("The Antigravity profile settings could not be written."),
       ),
     );
-<<<<<<< HEAD
   yield* linkAntigravityUserConfig({ profileDirectory: geminiHome, userHome, platform });
   if (platform === "win32") {
     yield* copyAntigravityUserConfigFiles({ profileDirectory: geminiHome, userHome });
   }
-=======
-  yield* linkAntigravityUserFiles({ profileDirectory: geminiHome, userHome, platform });
->>>>>>> 3fb4968c5c (fix(antigravity): link the user's global GEMINI.md rules into T3's profile)
   return profile;
 });
 
@@ -598,7 +557,6 @@ export function buildAntigravityAcpSpawnInput(input: {
 }): AcpSessionRuntime.AcpSpawnInput {
   return {
     command: input.installation.executablePath,
-<<<<<<< HEAD
     args: [
       "acp",
       "--gemini-dir",
@@ -606,8 +564,10 @@ export function buildAntigravityAcpSpawnInput(input: {
       "--app-data-dir",
       // The CLI joins this beneath gemini-dir, including when the value is absolute.
       "antigravity-acp",
+      ...(input.agent === undefined ? [] : ["--agent", input.agent]),
     ],
     cwd: input.cwd,
+<<<<<<< HEAD
     env: antigravityEnvironment(
       input.profile,
       input.baseEnv ?? process.env,
@@ -630,6 +590,8 @@ export function buildAntigravityAcpSpawnInput(input: {
           ? ["--uid="]
           : [],
     cwd: input.cwd,
+=======
+>>>>>>> 194b37870f (fix: resolve conflicts with pingdotgg/t3code v0.1.11)
     env: {
       ...antigravityEnvironment(
         input.profile,
@@ -638,11 +600,7 @@ export function buildAntigravityAcpSpawnInput(input: {
         input.runtimeTempDirectory,
       ),
       ...input.processEnvironment,
-      ...(input.installation.harnessPath === null
-        ? {}
-        : { ANTIGRAVITY_HARNESS_PATH: input.installation.harnessPath }),
     },
->>>>>>> 77e7ced045 (feat(antigravity): use lean T3 agent and native lazy MCP loading)
     extendEnv: false,
   };
 }
