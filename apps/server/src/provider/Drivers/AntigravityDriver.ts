@@ -364,7 +364,7 @@ export const AntigravityDriver: ProviderDriver<
     const prepareSpawn = Effect.fn("AntigravityDriver.prepareSpawn")(function* (
       cwd: string,
       baseEnv: NodeJS.ProcessEnv,
-      input: Pick<AntigravityAdapterV2RuntimeInput, "t3Agent" | "processEnvironment"> = {},
+      input: Pick<AntigravityAdapterV2RuntimeInput, "t3Agent"> = {},
     ): Effect.fn.Return<
       {
         readonly executable: AntigravityInstallation.AntigravityExecutable;
@@ -467,6 +467,7 @@ export const AntigravityDriver: ProviderDriver<
 <<<<<<< HEAD
 =======
           runtimeTempDirectory,
+<<<<<<< HEAD
           // The T3 bridge in mcp_config.json reads this thread's MCP credentials from here.
           ...(runsT3Agent
             ? {
@@ -477,6 +478,10 @@ export const AntigravityDriver: ProviderDriver<
               }
             : {}),
 >>>>>>> de0cc1b230 (feat(antigravity): use lean T3 agent and native lazy MCP loading)
+=======
+          // The T3 bridge in mcp_config.json reads this thread's MCP credentials from baseEnv.
+          ...(runsT3Agent ? { agent: ANTIGRAVITY_T3_AGENT } : {}),
+>>>>>>> dfcd1dc8cd (fix: repair fork tests broken by the v0.1.11 merge)
         }),
       };
     });

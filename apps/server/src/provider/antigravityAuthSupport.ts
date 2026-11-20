@@ -79,9 +79,6 @@ const removedEnvironmentKeys = new Set([
   "ELECTRON_RUN_AS_NODE",
   // An inherited pipe whose owner exited makes Electron-as-Node print Crashpad errors to stderr.
   "CHROME_CRASHPAD_PIPE_NAME",
-  // Only a thread's own session may hand its MCP credentials to the T3 bridge in mcp_config.json.
-  "T3_ACP_MCP_ENDPOINT",
-  "T3_ACP_MCP_AUTHORIZATION",
 ]);
 
 export interface AntigravityProfile {
@@ -616,9 +613,12 @@ export function buildAntigravityAcpSpawnInput(input: {
   readonly runtimeTempDirectory?: string;
   /** A custom agent in the profile; only the agy CLI accepts `--agent`. */
   readonly agent?: string;
+<<<<<<< HEAD
   /** The thread's variables, such as its MCP credentials; they override the base environment. */
   readonly processEnvironment?: NodeJS.ProcessEnv;
 >>>>>>> de0cc1b230 (feat(antigravity): use lean T3 agent and native lazy MCP loading)
+=======
+>>>>>>> dfcd1dc8cd (fix: repair fork tests broken by the v0.1.11 merge)
 }): AcpSessionRuntime.AcpSpawnInput {
   return {
     command: input.installation.executablePath,
@@ -633,10 +633,14 @@ export function buildAntigravityAcpSpawnInput(input: {
     ],
     cwd: input.cwd,
 <<<<<<< HEAD
+<<<<<<< HEAD
+=======
+>>>>>>> dfcd1dc8cd (fix: repair fork tests broken by the v0.1.11 merge)
     env: antigravityEnvironment(
       input.profile,
       input.baseEnv ?? process.env,
       input.auth ?? ANTIGRAVITY_PERSONAL_AUTH,
+<<<<<<< HEAD
     ),
 =======
     // The agy CLI has no harness sibling and serves ACP through its `acp` subcommand.
@@ -666,6 +670,10 @@ export function buildAntigravityAcpSpawnInput(input: {
       ),
       ...input.processEnvironment,
     },
+=======
+      input.runtimeTempDirectory,
+    ),
+>>>>>>> dfcd1dc8cd (fix: repair fork tests broken by the v0.1.11 merge)
     extendEnv: false,
   };
 }
