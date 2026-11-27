@@ -337,9 +337,9 @@ export function QueuedRunsControl({
               >
                 {canSendRun(item.freshContext, item.stopBlocksPromotion) && !isEditing ? (
                   <>
-<<<<<<< HEAD
                     <SharedTooltipTrigger
                       render={<span className="flex shrink-0" />}
+<<<<<<< HEAD
                       label={
                         item.serverIndex === 0 && props.steerShortcutLabel
 =======
@@ -390,6 +390,9 @@ export function QueuedRunsControl({
                                 : gt("Send into the current turn")
 >>>>>>> cf6ebbc414 (feat: queue and steer /compact while a turn runs)
                       }
+=======
+                      label={`${sendNowLabel(workflow, item.message, messages, movesCommandFirst)}${item.serverIndex === 0 && props.steerShortcutLabel ? ` (${props.steerShortcutLabel})` : ""}`}
+>>>>>>> 22d917ec20 (fix: resolve conflicts with pingdotgg/t3code v0.1.13)
                     >
                       <Button
                         size="xs"
@@ -405,29 +408,6 @@ export function QueuedRunsControl({
                         <T>Send now</T>
                       </Button>
                     </SharedTooltipTrigger>
-=======
-                                : gt("Send into the current turn")}
-=======
-                              : gt("Send into the current turn")}
-=======
-                        {`${workflow?.canSendNow ? "Start a turn with this message" : workflow?.promoteSkipsCompaction ? "Skip compaction and send this message" : item.message && isCompactionCommandMessage(item.message) ? "Stop the current turn and compact" : "Send into the current turn"}${item.serverIndex === 0 && props.steerShortcutLabel ? ` (${props.steerShortcutLabel})` : ""}`}
->>>>>>> e101407a5a (feat: queue and steer /compact while a turn runs)
-<<<<<<< HEAD
->>>>>>> 9db05bdb3b (feat: queue and steer /compact while a turn runs)
-=======
-=======
-                        {`${sendNowLabel(workflow, item.message)}${item.serverIndex === 0 && props.steerShortcutLabel ? ` (${props.steerShortcutLabel})` : ""}`}
->>>>>>> edeaf749ef (refactor: derive the compaction resume from the queued message)
->>>>>>> c0d8601f95 (refactor: derive the compaction resume from the queued message)
-=======
-                        {`${sendNowLabel(workflow, item.message, messages)}${item.serverIndex === 0 && props.steerShortcutLabel ? ` (${props.steerShortcutLabel})` : ""}`}
->>>>>>> 9c3dc3525a (fix: resolve conflicts with pingdotgg/t3code v0.1.11)
-=======
-                        {`${sendNowLabel(workflow, item.message, messages, movesCommandFirst)}${item.serverIndex === 0 && props.steerShortcutLabel ? ` (${props.steerShortcutLabel})` : ""}`}
->>>>>>> e3df2bcd77 (fix: resolve conflicts with pingdotgg/t3code v0.1.12)
-                      </TooltipPopup>
-                    </Tooltip>
->>>>>>> de246deb4b (feat: queue and steer /compact while a turn runs)
                   </>
                 ) : null}
                 {item.pending ? (

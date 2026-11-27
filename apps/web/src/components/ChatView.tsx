@@ -2844,6 +2844,7 @@ export default function ChatView(props: ChatViewProps) {
 <<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
+<<<<<<< HEAD
   // A typed /compact queues behind a running turn, so only the immediate compaction waits for idle.
 <<<<<<< HEAD
   const compactDisabled = compactThreadUnavailable || isWorking || missingWorkspace !== null;
@@ -2864,6 +2865,9 @@ export default function ChatView(props: ChatViewProps) {
   const compactDisabled = compactCommandUnavailable || isWorking;
 >>>>>>> d06928a299 (fix: resolve conflicts with pingdotgg/t3code v0.1.11)
 >>>>>>> 194b37870f (fix: resolve conflicts with pingdotgg/t3code v0.1.11)
+=======
+  const compactDisabled = compactCommandUnavailable || isWorking;
+>>>>>>> 22d917ec20 (fix: resolve conflicts with pingdotgg/t3code v0.1.13)
   const freshSessionAvailable =
     activeMessageCount > 0 && serverConfig?.environment.capabilities.freshContext === true;
   const freshSessionArmed = useFreshSessionArmed(routeThreadKey);
