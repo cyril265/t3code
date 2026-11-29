@@ -70,16 +70,10 @@ import {
 } from "./RunExecutionService.ts";
 
 const layerTestDatabase = SqlitePersistence.layerMemory;
-<<<<<<< HEAD
-const layerTestStores = Layer.merge(
-  EventStore.layer,
-  ProjectionStore.layer.pipe(Layer.provide(NodeCrypto.layer)),
-=======
 const layerTestStores = Layer.mergeAll(
   EventStore.layer,
-  ProjectionStore.layer,
+  ProjectionStore.layer.pipe(Layer.provide(NodeCrypto.layer)),
   ProjectStore.layer,
->>>>>>> 4502306846 (feat: move a thread to another directory or a new worktree without a new session)
 ).pipe(Layer.provide(layerTestDatabase));
 
 const layerTestEventSink = EventSink.layer.pipe(

@@ -48,12 +48,8 @@ export const environmentThreadDetails = createEnvironmentThreadDetailAtoms(
 export const externalWaits = createExternalWaitAtoms(connectionAtomRuntime);
 export const environmentThreadShells = createEnvironmentThreadShellAtoms({
   catalogValueAtom: environmentCatalog.catalogValueAtom,
-<<<<<<< HEAD
   connectionPhaseAtom: environmentPresentations.connectionPhaseAtom,
-  snapshotAtom: threadEnvironment.snapshotAtom,
-=======
   snapshotAtom: externalWaits.withExternalWaits(threadEnvironment.snapshotAtom),
->>>>>>> fb52d31936 (feat: show running wait scripts on their thread)
   hiddenThreadTagsAtom: serverEnvironment.hiddenThreadTagsAtom,
 });
 const steadyShells = createSteadyShellAtoms({
