@@ -23,6 +23,7 @@ const WorkspaceConfig = Schema.Struct({
   patchedDependencies: Schema.optional(Schema.Record(Schema.String, Schema.String)),
 });
 const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown, { space: 2 }));
+const encodeYaml = Schema.encodeEffect(fromYaml(Schema.Unknown));
 
 const stageAndroidServer = Effect.fn("stageAndroidServer")(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -79,10 +80,9 @@ const stageAndroidServer = Effect.fn("stageAndroidServer")(function* () {
     dependencies,
   });
   yield* fileSystem.writeFileString(path.join(stageDir, "package.json"), `${packageJson}\n`);
-  const workspaceYaml = yield* encodeJson(stageWorkspace);
   yield* fileSystem.writeFileString(
     path.join(stageDir, "pnpm-workspace.yaml"),
-    `${workspaceYaml}\n`,
+    yield* encodeYaml(stageWorkspace),
   );
   for (const patch of Object.values(patchedDependencies)) {
     yield* fileSystem.copy(path.join(repoRoot, patch), path.join(stageDir, patch));
