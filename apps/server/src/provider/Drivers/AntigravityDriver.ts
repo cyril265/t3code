@@ -307,8 +307,6 @@ export const AntigravityDriver: ProviderDriver<
             : cause,
         ),
       );
-<<<<<<< HEAD
-=======
       // Decided once per process: agy keeps a session's MCP source for its whole life.
       const runsT3Agent =
         input.t3Agent === true &&
@@ -320,35 +318,6 @@ export const AntigravityDriver: ProviderDriver<
           Effect.provideService(FileSystem.FileSystem, fileSystem),
           Effect.provideService(Path.Path, path),
         ));
-      // Use one directory per process; shared cleanup could delete files another session still reads.
-      // Remove after the child dies, best-effort on Windows where handles may outlive the kill;
-      // the next driver start sweeps leftovers.
-      const runtimeTempDirectory = yield* Effect.acquireRelease(
-        fileSystem.makeTempDirectory({ directory: profile.tempDirectory, prefix: "run-" }).pipe(
-          Effect.mapError(
-            (cause) =>
-              new ProviderSetupError({
-                instanceId,
-                operation: "start",
-                detail: "Could not create an Antigravity runtime temp directory.",
-                cause,
-              }),
-          ),
-        ),
-        (directory) =>
-          fileSystem
-            .remove(directory, { recursive: true, force: true })
-            .pipe(
-              Effect.catch(() =>
-                Effect.logWarning("Could not remove an Antigravity runtime temp directory."),
-              ),
-            ),
-      );
-<<<<<<< HEAD
-<<<<<<< HEAD
->>>>>>> de0cc1b230 (feat(antigravity): use lean T3 agent and native lazy MCP loading)
-=======
->>>>>>> 194b37870f (fix: resolve conflicts with pingdotgg/t3code v0.1.11)
       return {
         executable,
         runsT3Agent,
@@ -358,24 +327,8 @@ export const AntigravityDriver: ProviderDriver<
           cwd,
           baseEnv,
           auth,
-<<<<<<< HEAD
-=======
-          runtimeTempDirectory,
-<<<<<<< HEAD
-          // The T3 bridge in mcp_config.json reads this thread's MCP credentials from here.
-          ...(runsT3Agent
-            ? {
-                agent: ANTIGRAVITY_T3_AGENT,
-                ...(input.processEnvironment === undefined
-                  ? {}
-                  : { processEnvironment: input.processEnvironment }),
-              }
-            : {}),
->>>>>>> de0cc1b230 (feat(antigravity): use lean T3 agent and native lazy MCP loading)
-=======
           // The T3 bridge in mcp_config.json reads this thread's MCP credentials from baseEnv.
           ...(runsT3Agent ? { agent: ANTIGRAVITY_T3_AGENT } : {}),
->>>>>>> dfcd1dc8cd (fix: repair fork tests broken by the v0.1.11 merge)
         }),
       };
     });

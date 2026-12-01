@@ -4584,33 +4584,8 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
               </>
             }
             ListFooterComponent={
-<<<<<<< HEAD
-<<<<<<< HEAD
-              props.pendingHandoff || props.statusLines?.length || gapSeamsByRow.has(null) ? (
-=======
-<<<<<<< HEAD
-              props.pendingHandoff || props.statusLines?.length ? (
->>>>>>> ec68a542b8 (feat: show live output token counts and average tok/s)
-                <>
-                  {gapControls(null)}
-                  {props.pendingHandoff ? (
-                    <ThreadHandoffDivider
-                      environmentId={props.environmentId}
-                      endpoints={props.pendingHandoff}
-                      iconColor={iconSubtleColor}
-                      surfaceColor={screenColor}
-                      label={gt("Context handoff pending")}
-                    />
-                  ) : null}
-                  {props.statusLines?.map((line) => (
-                    <ThreadStatusLine key={line.key} line={line} iconColor={iconSubtleColor} />
-                  ))}
-                </>
-              ) : null
-=======
-=======
->>>>>>> 194b37870f (fix: resolve conflicts with pingdotgg/t3code v0.1.11)
               <>
+                {gapControls(null)}
                 <LiveTurnTokenUsage environmentId={props.environmentId} threadId={props.threadId} />
                 {props.pendingHandoff ? (
                   <ThreadHandoffDivider
