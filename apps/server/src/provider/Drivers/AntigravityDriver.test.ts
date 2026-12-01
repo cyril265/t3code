@@ -165,12 +165,8 @@ const makeHarness = Effect.fn("makeAntigravityDriverHarness")(function* (
     forceFileStorage: string | undefined;
     credentialKeys: ReadonlyArray<string>;
     geminiApiKey: string | undefined;
-<<<<<<< HEAD
     agent: boolean;
-=======
     mcpAuthorization: string | undefined;
-    tempDirectory: string | undefined;
->>>>>>> de0cc1b230 (feat(antigravity): use lean T3 agent and native lazy MCP loading)
     handle: ChildProcessSpawner.ChildProcessHandle;
   }> = [];
 
@@ -235,22 +231,8 @@ const makeHarness = Effect.fn("makeAntigravityDriverHarness")(function* (
           blockedCredentialKeys.has(key.toUpperCase()),
         ),
         geminiApiKey: env("GEMINI_API_KEY"),
-<<<<<<< HEAD
-<<<<<<< HEAD
         agent: agentExecutables.has(command.command),
-=======
-<<<<<<< HEAD
-        tempDirectory: agentExecutables.has(command.command) ? env("TMPDIR") : undefined,
-=======
         mcpAuthorization: env("T3_ACP_MCP_AUTHORIZATION"),
-        tempDirectory:
-          environment.ANTIGRAVITY_HARNESS_PATH === undefined ? undefined : env("TMPDIR"),
->>>>>>> 77e7ced045 (feat(antigravity): use lean T3 agent and native lazy MCP loading)
->>>>>>> de0cc1b230 (feat(antigravity): use lean T3 agent and native lazy MCP loading)
-=======
-        mcpAuthorization: env("T3_ACP_MCP_AUTHORIZATION"),
-        tempDirectory: agentExecutables.has(command.command) ? env("TMPDIR") : undefined,
->>>>>>> 194b37870f (fix: resolve conflicts with pingdotgg/t3code v0.1.11)
         handle,
       });
       return handle;

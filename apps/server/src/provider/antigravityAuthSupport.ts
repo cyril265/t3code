@@ -540,17 +540,8 @@ export function buildAntigravityAcpSpawnInput(input: {
   readonly cwd: string;
   readonly baseEnv?: NodeJS.ProcessEnv;
   readonly auth?: AntigravityAuthConfig;
-<<<<<<< HEAD
-=======
-  readonly runtimeTempDirectory?: string;
   /** A custom agent in the profile; only the agy CLI accepts `--agent`. */
   readonly agent?: string;
-<<<<<<< HEAD
-  /** The thread's variables, such as its MCP credentials; they override the base environment. */
-  readonly processEnvironment?: NodeJS.ProcessEnv;
->>>>>>> de0cc1b230 (feat(antigravity): use lean T3 agent and native lazy MCP loading)
-=======
->>>>>>> dfcd1dc8cd (fix: repair fork tests broken by the v0.1.11 merge)
 }): AcpSessionRuntime.AcpSpawnInput {
   return {
     command: input.installation.executablePath,
@@ -564,48 +555,11 @@ export function buildAntigravityAcpSpawnInput(input: {
       ...(input.agent === undefined ? [] : ["--agent", input.agent]),
     ],
     cwd: input.cwd,
-<<<<<<< HEAD
-<<<<<<< HEAD
-=======
->>>>>>> dfcd1dc8cd (fix: repair fork tests broken by the v0.1.11 merge)
     env: antigravityEnvironment(
       input.profile,
       input.baseEnv ?? process.env,
       input.auth ?? ANTIGRAVITY_PERSONAL_AUTH,
-<<<<<<< HEAD
     ),
-=======
-    // The agy CLI has no harness sibling and serves ACP through its `acp` subcommand.
-    args:
-      input.installation.harnessPath === null
-        ? [
-            "acp",
-            "--gemini-dir",
-            input.profile.geminiHome,
-            "--app-data-dir",
-            // The CLI joins this beneath gemini-dir, including when the value is absolute.
-            "antigravity-acp",
-            ...(input.agent === undefined ? [] : ["--agent", input.agent]),
-          ]
-        : input.profile.platform === "linux"
-          ? ["--uid="]
-          : [],
-    cwd: input.cwd,
-=======
->>>>>>> 194b37870f (fix: resolve conflicts with pingdotgg/t3code v0.1.11)
-    env: {
-      ...antigravityEnvironment(
-        input.profile,
-        input.baseEnv ?? process.env,
-        input.auth ?? ANTIGRAVITY_PERSONAL_AUTH,
-        input.runtimeTempDirectory,
-      ),
-      ...input.processEnvironment,
-    },
-=======
-      input.runtimeTempDirectory,
-    ),
->>>>>>> dfcd1dc8cd (fix: repair fork tests broken by the v0.1.11 merge)
     extendEnv: false,
   };
 }

@@ -43,14 +43,7 @@ import type {
   TranscriptUsageFormat,
   UsageRecord,
 } from "@t3tools/provider-core/server/usage";
-<<<<<<< HEAD
-<<<<<<< HEAD
 import { grokUsageFormat } from "./grokTranscriptUsage.ts";
-=======
-<<<<<<< HEAD
->>>>>>> 1f0f727429 (feat: show idle time and prompt cache misses in thread details)
-=======
->>>>>>> 48afb50cd3 (fix: resolve conflicts with pingdotgg/t3code v0.1.12)
 import {
   canonicalModelFilter,
   resolveModelAliases,
