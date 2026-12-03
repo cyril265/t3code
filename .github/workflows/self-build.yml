@@ -94,7 +94,7 @@ jobs:
   prepare:
     needs: resolve
     if: needs.resolve.outputs.build == 'true'
-    runs-on: macos-15
+    runs-on: ubuntu-latest
     timeout-minutes: 45
     # Environment secrets are read when the job starts, so a queued run sees the login the previous run saved.
     environment: codex
@@ -151,6 +151,10 @@ jobs:
           fi
           echo "UPSTREAM_SHA=$(git rev-parse "upstream-$TAG")" >> "$GITHUB_ENV"
           git log --oneline "upstream-$TAG..HEAD"
+
+      # Codex's Linux sandbox needs unprivileged user namespaces, which Ubuntu 24.04 blocks by default.
+      - name: Let Codex's sandbox create user namespaces
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
 
       # Codex's sandbox can write the checkout but not RUNNER_TEMP, so it cannot rewrite these copies.
       - name: Keep the Codex scripts outside the checkout
