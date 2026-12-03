@@ -1,21 +1,12 @@
-<<<<<<< HEAD
 import {
   AuthProvidersManageScope,
   type EnvironmentId,
+  type OrchestrationV2ProviderTurnTokenUsage,
   type ProviderInstanceId,
   type ServerProvider,
   type ServerProviderUsageLimits,
   type ServerProviderUsageWindow,
   type UsageLimitSourceSnapshots,
-=======
-import type {
-  OrchestrationV2ProviderTurnTokenUsage,
-  ProviderInstanceId,
-  ServerProvider,
-  ServerProviderUsageLimits,
-  ServerProviderUsageWindow,
-  UsageLimitSourceSnapshots,
->>>>>>> 1f0f727429 (feat: show idle time and prompt cache misses in thread details)
 } from "@t3tools/contracts";
 import {
   customEndpointLimitPool,
@@ -29,18 +20,7 @@ import {
 import { formatDuration, limitsNotice } from "@t3tools/shared/usageLimitsCopy";
 import { Link } from "@tanstack/react-router";
 import { msg, useGT, useLocale, useMessages } from "gt-react";
-<<<<<<< HEAD
-<<<<<<< HEAD
-import { useId, useState, type ReactNode } from "react";
-=======
-import type { ReactNode } from "react";
-=======
-import { Children, type ReactNode } from "react";
->>>>>>> 408323da32 (feat(web): show usage limits as one compact line)
->>>>>>> d525fafdcc (feat(web): show usage limits as one compact line)
-=======
-import { Children, type ReactNode } from "react";
->>>>>>> 194b37870f (fix: resolve conflicts with pingdotgg/t3code v0.1.11)
+import { Children, useId, useState, type ReactNode } from "react";
 
 import { usePrimarySettings } from "../../hooks/useSettings";
 import { useNowMinute } from "../../hooks/useNowMinute";
@@ -105,20 +85,9 @@ export function ThreadDetailsUsage({
   model,
   providers,
   sources,
-<<<<<<< HEAD
-<<<<<<< HEAD
-<<<<<<< HEAD
-}: Omit<ThreadDetailsUsageInput, "contextWindow"> & { readonly environmentId: EnvironmentId }) {
-=======
-<<<<<<< HEAD
-}: Omit<ThreadDetailsUsageInput, "contextWindow">) {
->>>>>>> 1f0f727429 (feat: show idle time and prompt cache misses in thread details)
-=======
-}: Pick<ThreadDetailsUsageInput, "providerInstanceId" | "providers" | "sources">) {
->>>>>>> 194b37870f (fix: resolve conflicts with pingdotgg/t3code v0.1.11)
-=======
-}: Pick<ThreadDetailsUsageInput, "providerInstanceId" | "model" | "providers" | "sources">) {
->>>>>>> 48afb50cd3 (fix: resolve conflicts with pingdotgg/t3code v0.1.12)
+}: Pick<ThreadDetailsUsageInput, "providerInstanceId" | "model" | "providers" | "sources"> & {
+  readonly environmentId: EnvironmentId;
+}) {
   const gt = useGT();
   const nowMinute = useNowMinute();
   const now = Date.parse(`${nowMinute}:00Z`);
@@ -149,55 +118,7 @@ export function ThreadDetailsUsage({
       showHeading={false}
     >
       <div className="grid grid-cols-[auto_minmax(3rem,1fr)_auto] gap-x-3 text-xs">
-<<<<<<< HEAD
-<<<<<<< HEAD
-<<<<<<< HEAD
-        {resolved?.kind === "pool" ? (
-          resolved.windows.map((window) => <PoolRow key={window.id} window={window} now={now} />)
-        ) : resolved?.limits.needsUsageAccess && providerInstanceId !== null ? (
-          <UsageAccessRow
-            environmentId={environmentId}
-            instanceId={providerInstanceId}
-            providers={providers}
-          />
-        ) : (
-          resolved &&
-          (quotas.length === 0 || limitsNotice(resolved.limits) === null) && (
-            <InstanceRows limits={resolved.limits} now={now} />
-          )
-        )}
-=======
-=======
->>>>>>> 7c2e4ada65 (fix(web): show the CLI Proxy account a thread is running on)
-<<<<<<< HEAD
-        {resolved?.kind === "pool"
-          ? resolved.windows.map((window) => <PoolRow key={window.id} window={window} now={now} />)
-          : resolved &&
-            (quotas.length === 0 || limitsNotice(resolved.limits) === null) && (
-              <InstanceRows limits={resolved.limits} now={now} />
-            )}
->>>>>>> eee5fd2058 (fix(web): show CLI Proxy limits for Claude Code routed through it)
-        {quotas.map(({ key, accountLabel, window }) => (
-          <LimitRow key={key} window={window} now={now} accountLabel={accountLabel} />
-        ))}
-=======
-        {pool ? (
-=======
-        {pool?.servedBy ? (
-          <>
-            <LimitLine>
-              <ServedBy {...pool.servedBy} now={now} />
-            </LimitLine>
-            <WindowLimits windows={pool.servedBy.account.limits.windows} now={now} />
-          </>
-        ) : pool ? (
-<<<<<<< HEAD
->>>>>>> 245b0854eb (fix(web): show the CLI Proxy account a thread is running on)
-          pool.windows.map((window) => <PoolRow key={window.id} window={window} now={now} />)
-=======
-=======
         {shownServedBy ? (
->>>>>>> 48afb50cd3 (fix: resolve conflicts with pingdotgg/t3code v0.1.12)
           <LimitLine>
             <ServedBy {...shownServedBy} now={now} />
           </LimitLine>
@@ -208,6 +129,12 @@ export function ThreadDetailsUsage({
               <PoolLimit key={window.id} window={window} shortLabel={shortLabel} now={now} />
             ))}
           </LimitLine>
+        ) : resolved?.limits.needsUsageAccess && providerInstanceId !== null ? (
+          <UsageAccessRow
+            environmentId={environmentId}
+            instanceId={providerInstanceId}
+            providers={providers}
+          />
         ) : resolved && (quotas.length === 0 || limitsNotice(resolved.limits) === null) ? (
           <InstanceRows limits={resolved.limits} now={now} />
         ) : null}
@@ -255,7 +182,6 @@ function InstanceRows({
   return <WindowLimits windows={limits.windows} now={now} />;
 }
 
-<<<<<<< HEAD
 /** Limits that need T3 to read the agent's sign-in, which the user has not allowed yet. */
 function UsageAccessRow({
   environmentId,
@@ -304,11 +230,6 @@ function UsageAccessRow({
   );
 }
 
-/** The thread's context window. The bar fills as context is used; the tick marks auto-compaction. */
-export function ThreadDetailsContext({ usage }: { readonly usage: ContextWindowSnapshot }) {
-=======
-=======
->>>>>>> 48afb50cd3 (fix: resolve conflicts with pingdotgg/t3code v0.1.12)
 // Pi's bar for a miss worth showing.
 const CACHE_MISS_MIN_TOKENS = 20_000;
 const CACHE_MISS_MIN_COST_USD = 0.1;
@@ -335,7 +256,7 @@ export function ThreadDetailsContext({
   return (
     <ThreadDetailsSection
       headingId="thread-details-context-heading"
-      title={gt("Context window")}
+      title={gt`Context window`}
       showHeading={false}
     >
       <div className="grid grid-cols-[auto_minmax(3rem,1fr)_auto] gap-x-3 text-xs">
@@ -369,80 +290,26 @@ function ContextRow({ usage }: { readonly usage: ContextWindowSnapshot }) {
   const locale = useLocale();
   const usedTokens = formatContextWindowTokens(usage.usedTokens);
   return (
-<<<<<<< HEAD
-<<<<<<< HEAD
-    <ThreadDetailsSection
-      headingId="thread-details-context-heading"
-      title={gt`Context window`}
-      showHeading={false}
-    >
-      <div className="grid grid-cols-[auto_minmax(3rem,1fr)_auto] gap-x-3 text-xs">
-        <UsageRow
-          label={gt({ context: "context window row label" })`Context`}
-          fill={used}
-          tone={used === null ? null : used >= 90 ? "error" : used >= 80 ? "warning" : null}
-          tick={tick}
-          muted
-          value={
-            maxTokens !== null
-              ? `${usedTokens} / ${formatContextWindowTokens(maxTokens)}`
-              : usedTokens
-          }
-          ariaValue={used !== null ? gt`${{ used }}% used` : gt`${{ usedTokens }} tokens used`}
-          tooltip={
-            <>
-              <span className="text-foreground">
-                {used !== null
-                  ? gt`Context: ${{ used }}% used`
-                  : gt`Context: ${{ usedTokens }} tokens used`}
-              </span>
-              {maxTokens !== null ? (
-                <span className="text-muted-foreground">
-                  {gt`${{ used: usage.usedTokens.toLocaleString(locale) }} of ${{ max: maxTokens.toLocaleString(locale) }} tokens`}
-                </span>
-              ) : null}
-              {threshold !== null && threshold > 0 ? (
-                <span className="text-muted-foreground">
-                  {formatContextWindowCompactionMessage(threshold, m)}
-                </span>
-              ) : null}
-            </>
-          }
-        />
-      </div>
-    </ThreadDetailsSection>
-=======
-=======
->>>>>>> 194b37870f (fix: resolve conflicts with pingdotgg/t3code v0.1.11)
     <UsageRow
-      label={gt("Context", { $context: "context window row label" })}
+      label={gt({ context: "context window row label" })`Context`}
       fill={used}
       tone={used === null ? null : used >= 90 ? "error" : used >= 80 ? "warning" : null}
       tick={tick}
       muted
       value={
-        maxTokens !== null
-          ? `${usedTokens} / ${formatContextWindowTokens(maxTokens)}`
-          : usedTokens
+        maxTokens !== null ? `${usedTokens} / ${formatContextWindowTokens(maxTokens)}` : usedTokens
       }
-      ariaValue={
-        used !== null
-          ? gt("{used}% used", { used })
-          : gt("{usedTokens} tokens used", { usedTokens })
-      }
+      ariaValue={used !== null ? gt`${{ used }}% used` : gt`${{ usedTokens }} tokens used`}
       tooltip={
         <>
           <span className="text-foreground">
             {used !== null
-              ? gt("Context: {used}% used", { used })
-              : gt("Context: {usedTokens} tokens used", { usedTokens })}
+              ? gt`Context: ${{ used }}% used`
+              : gt`Context: ${{ usedTokens }} tokens used`}
           </span>
           {maxTokens !== null ? (
             <span className="text-muted-foreground">
-              {gt("{used} of {max} tokens", {
-                used: usage.usedTokens.toLocaleString(locale),
-                max: maxTokens.toLocaleString(locale),
-              })}
+              {gt`${{ used: usage.usedTokens.toLocaleString(locale) }} of ${{ max: maxTokens.toLocaleString(locale) }} tokens`}
             </span>
           ) : null}
           {threshold !== null && threshold > 0 ? (
@@ -551,131 +418,34 @@ function WindowLimit({
   const pace = paceOf(window, now);
   const timeLeft = paceRemainingPercent(window, now);
   const resetsAt = window.resetsAt ? Date.parse(window.resetsAt) : Number.NaN;
-  const details = [
-    accountLabel || null,
-    pace && timeLeft !== null
-      ? `${m(PACE_LABEL[pace])} · ${gt`${{ timeLeft }}% of the window left`}`
-      : null,
-    window.resetsAt && resetsAt > now
-      ? gt`Resets in ${{ duration: formatDuration(resetsAt - now, m) }} · ${{ time: formatUpcomingTimestamp(window.resetsAt, timestampFormat, now, undefined, m) }}`
-      : null,
-  ].filter((detail) => detail !== null);
   return (
     <LimitItem
       label={shortLabel}
       tone={limitTone(left)}
       value={`${left}%`}
-<<<<<<< HEAD
-<<<<<<< HEAD
-      ariaValue={gt`${{ left }}% left`}
-      description={details}
-=======
-<<<<<<< HEAD
-      ariaValue={gt("{left}% left", { left })}
->>>>>>> d525fafdcc (feat(web): show usage limits as one compact line)
-      opensUsage
-=======
-      ariaLabel={`${window.label}: ${left}% left`}
->>>>>>> 408323da32 (feat(web): show usage limits as one compact line)
-=======
-      ariaLabel={gt("{label}: {left}% left", { label: window.label, left })}
->>>>>>> 194b37870f (fix: resolve conflicts with pingdotgg/t3code v0.1.11)
+      ariaLabel={gt`${{ label: window.label }}: ${{ left }}% left`}
       tooltip={
         <>
           <span className="text-foreground">
             {gt`${{ label: window.label }}: ${{ left }}% left`}
           </span>
-          {details.map((detail) => (
-            <span key={detail} className="text-muted-foreground">
-              {detail}
+          {accountLabel ? <span className="text-muted-foreground">{accountLabel}</span> : null}
+          {pace && timeLeft !== null ? (
+            <span className="text-muted-foreground">
+              {m(PACE_LABEL[pace])} · {gt`${{ timeLeft }}% of the window left`}
             </span>
-          ))}
+          ) : null}
+          {window.resetsAt && resetsAt > now ? (
+            <span className="text-muted-foreground">
+              {gt`Resets in ${{ duration: formatDuration(resetsAt - now, m) }} · ${{ time: formatUpcomingTimestamp(window.resetsAt, timestampFormat, now, undefined, m) }}`}
+            </span>
+          ) : null}
         </>
       }
     />
   );
 }
 
-<<<<<<< HEAD
-<<<<<<< HEAD
-<<<<<<< HEAD
-<<<<<<< HEAD
-<<<<<<< HEAD
-function PoolRow({ window, now }: { readonly window: LimitPoolWindow; readonly now: number }) {
-  const gt = useGT();
-  const m = useMessages();
-  const timestampFormat = usePrimarySettings((settings) => settings.timestampFormat);
-  const left = window.remainingPercent;
-  const accounts = window.members.length;
-  const from = poolSources(window);
-  const sourceLabels = [...from.hubs, ...(from.signedIn ? [gt`Signed-in accounts`] : [])];
-  const next = nextPoolReset(window, now);
-  const resetsAt = next?.member.window.resetsAt;
-  const reset =
-    next && resetsAt
-      ? {
-          duration: formatDuration(next.at - now, m),
-          time: formatUpcomingTimestamp(resetsAt, timestampFormat, now, undefined, m),
-        }
-      : null;
-  const details = [
-    window.pace ? m(PACE_LABEL[window.pace]) : null,
-    next && reset
-      ? accounts > 1
-        ? gt`+${{ percent: next.restoresPercent }}% in ${{ duration: reset.duration }} · ${{ time: reset.time }}`
-        : gt`Resets in ${{ duration: reset.duration }} · ${{ time: reset.time }}`
-      : null,
-    sourceLabels.length > 0 ? gt`From ${{ sources: sourceLabels.join(", ") }}` : null,
-  ].filter((detail) => detail !== null);
-  return (
-    <UsageRow
-      label={window.label}
-      fill={left}
-      tone={limitTone(left)}
-      tick={window.paceRemainingPercent}
-      value={`${left}%`}
-      ariaValue={gt`${{ left }}% left`}
-      description={details}
-      opensUsage
-      tooltip={
-        <>
-          <span className="text-foreground">
-            {accounts > 1
-              ? gt`${{ label: window.label }}: ${{ left }}% left across ${{ accounts }} accounts`
-              : gt`${{ label: window.label }}: ${{ left }}% left`}
-          </span>
-          {details.map((detail) => (
-            <span key={detail} className="text-muted-foreground">
-              {detail}
-            </span>
-          ))}
-        </>
-      }
-    />
-  );
-}
-
-=======
-<<<<<<< HEAD
->>>>>>> 38eb978323 (fix(web): show CLI Proxy limits for Claude Code routed through it)
-=======
-<<<<<<< HEAD
->>>>>>> 245b0854eb (fix(web): show the CLI Proxy account a thread is running on)
-=======
-<<<<<<< HEAD
->>>>>>> b51bd9a490 (feat(web): show usage limits as one compact line)
-/** One label, hairline, and value row; the whole row opens the details tooltip. With `opensUsage` it links to the usage page. */
-<<<<<<< HEAD
-export function UsageRow({
-=======
-=======
-=======
-function ServedByRow({
-=======
-=======
->>>>>>> 9c3dc3525a (fix: resolve conflicts with pingdotgg/t3code v0.1.11)
-=======
->>>>>>> 48afb50cd3 (fix: resolve conflicts with pingdotgg/t3code v0.1.12)
 function ServedBy({
   account,
   at,
@@ -721,7 +491,7 @@ function PoolLimit({
   const left = window.remainingPercent;
   const accounts = window.members.length;
   const from = poolSources(window);
-  const sourceLabels = [...from.hubs, ...(from.signedIn ? [gt("Signed-in accounts")] : [])];
+  const sourceLabels = [...from.hubs, ...(from.signedIn ? [gt`Signed-in accounts`] : [])];
   const next = nextPoolReset(window, now);
   const resetsAt = next?.member.window.resetsAt;
   const reset =
@@ -736,17 +506,13 @@ function PoolLimit({
       label={shortLabel}
       tone={limitTone(left)}
       value={`${left}%`}
-      ariaLabel={gt("{label}: {left}% left", { label: window.label, left })}
+      ariaLabel={gt`${{ label: window.label }}: ${{ left }}% left`}
       tooltip={
         <>
           <span className="text-foreground">
             {accounts > 1
-              ? gt("{label}: {left}% left across {accounts} accounts", {
-                  label: window.label,
-                  left,
-                  accounts,
-                })
-              : gt("{label}: {left}% left", { label: window.label, left })}
+              ? gt`${{ label: window.label }}: ${{ left }}% left across ${{ accounts }} accounts`
+              : gt`${{ label: window.label }}: ${{ left }}% left`}
           </span>
           {window.pace ? (
             <span className="text-muted-foreground">{m(PACE_LABEL[window.pace])}</span>
@@ -754,16 +520,13 @@ function PoolLimit({
           {next && reset ? (
             <span className="text-muted-foreground">
               {accounts > 1
-                ? gt("+{percent}% in {duration} · {time}", {
-                    percent: next.restoresPercent,
-                    ...reset,
-                  })
-                : gt("Resets in {duration} · {time}", reset)}
+                ? gt`+${{ percent: next.restoresPercent }}% in ${{ duration: reset.duration }} · ${{ time: reset.time }}`
+                : gt`Resets in ${{ duration: reset.duration }} · ${{ time: reset.time }}`}
             </span>
           ) : null}
           {sourceLabels.length > 0 ? (
             <span className="text-muted-foreground">
-              {gt("From {sources}", { sources: sourceLabels.join(", ") })}
+              {gt`From ${{ sources: sourceLabels.join(", ") }}`}
             </span>
           ) : null}
         </>
@@ -771,7 +534,6 @@ function PoolLimit({
     />
   );
 }
-
 
 const HOVER_TARGET =
   "cursor-default rounded-lg outline-none hover:bg-black/[0.035] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-popup-open:bg-black/[0.035] dark:hover:bg-white/[0.08] dark:data-popup-open:bg-white/[0.08]";
@@ -815,7 +577,11 @@ function LimitItem({
           <Link
             to="/usage"
             aria-label={ariaLabel}
-            className={cn("flex h-6 min-w-0 items-center gap-1 px-1", HOVER_TARGET, "cursor-pointer")}
+            className={cn(
+              "flex h-6 min-w-0 items-center gap-1 px-1",
+              HOVER_TARGET,
+              "cursor-pointer",
+            )}
           />
         }
       >
@@ -829,7 +595,7 @@ function LimitItem({
       <TooltipPopup side="top">
         <div className="flex flex-col gap-0.5">
           {tooltip}
-          <span className="text-muted-foreground">{gt("Open usage")}</span>
+          <span className="text-muted-foreground">{gt`Open usage`}</span>
         </div>
       </TooltipPopup>
     </Tooltip>
@@ -837,24 +603,15 @@ function LimitItem({
 }
 
 /** One label, hairline, and value row; the whole row opens the details tooltip. */
-function UsageRow({
->>>>>>> eee5fd2058 (fix(web): show CLI Proxy limits for Claude Code routed through it)
+export function UsageRow({
   label,
   fill,
   tone,
   tick = null,
   detail = null,
   value,
-<<<<<<< HEAD
-<<<<<<< HEAD
-  ariaValue = value,
-  description = [],
-=======
-  ariaValue = detail === null ? value : `${detail.text}, ${value}`,
->>>>>>> 1f0f727429 (feat: show idle time and prompt cache misses in thread details)
-=======
   ariaValue,
->>>>>>> 7a786bc238 (fix(web): let React Compiler optimise the thread details usage row)
+  description = [],
   tooltip,
   muted = false,
   opensUsage = false,
@@ -877,16 +634,10 @@ function UsageRow({
 }) {
   const gt = useGT();
   const descriptionId = useId();
+  const rowValue = ariaValue ?? (detail === null ? value : `${detail.text}, ${value}`);
   const rowProps = {
-<<<<<<< HEAD
-    "aria-label": gt`${{ label }}: ${{ value: ariaValue }}`,
+    "aria-label": gt`${{ label }}: ${{ value: rowValue }}`,
     "aria-describedby": description.length > 0 ? descriptionId : undefined,
-=======
-    "aria-label": gt("{label}: {value}", {
-      label,
-      value: ariaValue ?? (detail === null ? value : `${detail.text}, ${value}`),
-    }),
->>>>>>> 194b37870f (fix: resolve conflicts with pingdotgg/t3code v0.1.11)
     className: cn(
       "col-span-3 grid h-6 grid-cols-subgrid items-center rounded-lg px-2.5 outline-none hover:bg-black/[0.035] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-popup-open:bg-black/[0.035] dark:hover:bg-white/[0.08] dark:data-popup-open:bg-white/[0.08]",
       opensUsage

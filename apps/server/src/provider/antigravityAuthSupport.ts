@@ -347,50 +347,20 @@ const linkAntigravityUserConfig = Effect.fn("linkAntigravityUserConfig")(functio
       const existing = yield* fs.readLink(link).pipe(
         Effect.map((value): string | undefined => path.resolve(path.dirname(link), value)),
         Effect.catchReason("PlatformError", "NotFound", () => Effect.undefined),
-<<<<<<< HEAD
         // An empty folder or file is the harness's placeholder from a launch without the link
         // (the CLI writes a 0-byte mcp_config.json). rmdir refuses a non-empty folder.
         Effect.catch((error) =>
           Effect.tryPromise({
-<<<<<<< HEAD
             try: async () => {
               const info = await NodeFSP.lstat(link);
               if (info.isFile() && info.size === 0) return NodeFSP.unlink(link);
               return NodeFSP.rmdir(link);
             },
             catch: (cause) => new AntigravitySkillLinkError({ link, cause }),
-=======
-            try: () => NodeFSP.rmdir(link),
-            catch: (cause) => new AntigravityUserLinkError({ link, cause }),
->>>>>>> 4cce71d030 (fix(antigravity): link the user's global GEMINI.md rules into T3's profile)
           }).pipe(
             Effect.as(undefined),
             Effect.mapError(() => error),
           ),
-=======
-        // An empty folder is the harness's placeholder from a launch without the link.
-        // rmdir refuses a non-empty folder, so content added meanwhile is never deleted.
-        Effect.catch((error) =>
-<<<<<<< HEAD
-          type === "file"
-            ? Effect.succeed(null)
-            : Effect.tryPromise({
-                try: () => NodeFSP.rmdir(link),
-                catch: (cause) => new AntigravityUserLinkError({ link, cause }),
-              }).pipe(
-                Effect.as(undefined),
-                Effect.mapError(() => error),
-              ),
->>>>>>> 63d98378fc (fix(antigravity): treat a profile's own GEMINI.md as an override)
-=======
-          Effect.tryPromise({
-            try: () => NodeFSP.rmdir(link),
-            catch: (cause) => new AntigravitySkillLinkError({ link, cause }),
-          }).pipe(
-            Effect.as(undefined),
-            Effect.mapError(() => error),
-          ),
->>>>>>> 3139c0b5fe (fix(antigravity): use upstream's profile rule links)
         ),
       );
       if (existing === target) return;
@@ -608,17 +578,8 @@ export function buildAntigravityAcpSpawnInput(input: {
   readonly cwd: string;
   readonly baseEnv?: NodeJS.ProcessEnv;
   readonly auth?: AntigravityAuthConfig;
-<<<<<<< HEAD
-=======
-  readonly runtimeTempDirectory?: string;
   /** A custom agent in the profile; only the agy CLI accepts `--agent`. */
   readonly agent?: string;
-<<<<<<< HEAD
-  /** The thread's variables, such as its MCP credentials; they override the base environment. */
-  readonly processEnvironment?: NodeJS.ProcessEnv;
->>>>>>> de0cc1b230 (feat(antigravity): use lean T3 agent and native lazy MCP loading)
-=======
->>>>>>> dfcd1dc8cd (fix: repair fork tests broken by the v0.1.11 merge)
 }): AcpSessionRuntime.AcpSpawnInput {
   return {
     command: input.installation.executablePath,
@@ -632,48 +593,11 @@ export function buildAntigravityAcpSpawnInput(input: {
       ...(input.agent === undefined ? [] : ["--agent", input.agent]),
     ],
     cwd: input.cwd,
-<<<<<<< HEAD
-<<<<<<< HEAD
-=======
->>>>>>> dfcd1dc8cd (fix: repair fork tests broken by the v0.1.11 merge)
     env: antigravityEnvironment(
       input.profile,
       input.baseEnv ?? process.env,
       input.auth ?? ANTIGRAVITY_PERSONAL_AUTH,
-<<<<<<< HEAD
     ),
-=======
-    // The agy CLI has no harness sibling and serves ACP through its `acp` subcommand.
-    args:
-      input.installation.harnessPath === null
-        ? [
-            "acp",
-            "--gemini-dir",
-            input.profile.geminiHome,
-            "--app-data-dir",
-            // The CLI joins this beneath gemini-dir, including when the value is absolute.
-            "antigravity-acp",
-            ...(input.agent === undefined ? [] : ["--agent", input.agent]),
-          ]
-        : input.profile.platform === "linux"
-          ? ["--uid="]
-          : [],
-    cwd: input.cwd,
-=======
->>>>>>> 194b37870f (fix: resolve conflicts with pingdotgg/t3code v0.1.11)
-    env: {
-      ...antigravityEnvironment(
-        input.profile,
-        input.baseEnv ?? process.env,
-        input.auth ?? ANTIGRAVITY_PERSONAL_AUTH,
-        input.runtimeTempDirectory,
-      ),
-      ...input.processEnvironment,
-    },
-=======
-      input.runtimeTempDirectory,
-    ),
->>>>>>> dfcd1dc8cd (fix: repair fork tests broken by the v0.1.11 merge)
     extendEnv: false,
   };
 }

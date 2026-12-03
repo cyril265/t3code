@@ -1,17 +1,10 @@
-<<<<<<< HEAD
-<<<<<<< HEAD
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-=======
-<<<<<<< HEAD
->>>>>>> ca1f9fbdb9 (feat: cron schedules for scheduled tasks)
-import { isListedThreadLineage, isWebhookDedupeTemplate } from "@t3tools/contracts";
-=======
-import { isCronExpression, isWebhookDedupeTemplate } from "@t3tools/contracts";
->>>>>>> 3ef835f97 (feat: cron schedules for scheduled tasks)
-=======
-import { isCronExpression, isListedThreadLineage, isWebhookDedupeTemplate } from "@t3tools/contracts";
->>>>>>> 7fa5ab8b0f (fix: resolve conflicts with pingdotgg/t3code v0.1.8)
+import {
+  isCronExpression,
+  isListedThreadLineage,
+  isWebhookDedupeTemplate,
+} from "@t3tools/contracts";
 import {
   EnvironmentId,
   MAX_WEBHOOK_DELIVERY_AGE_MINUTES,

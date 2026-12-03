@@ -339,60 +339,7 @@ export function QueuedRunsControl({
                   <>
                     <SharedTooltipTrigger
                       render={<span className="flex shrink-0" />}
-<<<<<<< HEAD
-                      label={
-                        item.serverIndex === 0 && props.steerShortcutLabel
-=======
-                    <Tooltip>
-                      <TooltipTrigger render={<span className="flex shrink-0" />}>
-                        <Button
-                          size="xs"
-                          variant="ghost-muted"
-                          disabled={item.runId === null || busyRunId !== null}
-                          onClick={() => {
-                            if (item.runId !== null) {
-                              void sendQueuedMessage(item.runId);
-                            }
-                          }}
-                        >
-                          <ArrowUpIcon />
-                          <T>Send now</T>
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipPopup>
-<<<<<<< HEAD
-<<<<<<< HEAD
-<<<<<<< HEAD
-<<<<<<< HEAD
-                        {item.serverIndex === 0 && props.steerShortcutLabel
->>>>>>> de246deb4b (feat: queue and steer /compact while a turn runs)
-                          ? workflow?.canSendNow
-                            ? gt`Start a turn with this message (${{ shortcut: props.steerShortcutLabel }})`
-                            : workflow?.promoteSkipsCompaction
-                              ? gt`Skip compaction and send this message (${{ shortcut: props.steerShortcutLabel }})`
-                              : movesCommandFirst
-                                ? gt`Move this command to the front of the queue (${{ shortcut: props.steerShortcutLabel }})`
-                                : gt`Send into the current turn (${{ shortcut: props.steerShortcutLabel }})`
-                          : workflow?.canSendNow
-                            ? gt`Start a turn with this message`
-                            : workflow?.promoteSkipsCompaction
-<<<<<<< HEAD
-                              ? gt`Skip compaction and send this message`
-                              : movesCommandFirst
-                                ? gt`Move this command to the front of the queue`
-                                : gt`Send into the current turn`
-=======
-                              ? gt("Skip compaction and send this message")
-<<<<<<< HEAD
-                              : movesCommandFirst
-                                ? gt("Move this command to the front of the queue")
-<<<<<<< HEAD
-                                : gt("Send into the current turn")
->>>>>>> cf6ebbc414 (feat: queue and steer /compact while a turn runs)
-                      }
-=======
                       label={`${sendNowLabel(workflow, item.message, messages, movesCommandFirst)}${item.serverIndex === 0 && props.steerShortcutLabel ? ` (${props.steerShortcutLabel})` : ""}`}
->>>>>>> 22d917ec20 (fix: resolve conflicts with pingdotgg/t3code v0.1.13)
                     >
                       <Button
                         size="xs"

@@ -194,12 +194,8 @@ const makeHarness = Effect.fn("makeAntigravityDriverHarness")(function* (
     forceFileStorage: string | undefined;
     credentialKeys: ReadonlyArray<string>;
     geminiApiKey: string | undefined;
-<<<<<<< HEAD
-    agent: boolean;
-=======
     mcpAuthorization: string | undefined;
-    tempDirectory: string | undefined;
->>>>>>> de0cc1b230 (feat(antigravity): use lean T3 agent and native lazy MCP loading)
+    agent: boolean;
     handle: ChildProcessSpawner.ChildProcessHandle;
   }> = [];
 
@@ -278,22 +274,8 @@ const makeHarness = Effect.fn("makeAntigravityDriverHarness")(function* (
           blockedCredentialKeys.has(key.toUpperCase()),
         ),
         geminiApiKey: env("GEMINI_API_KEY"),
-<<<<<<< HEAD
-<<<<<<< HEAD
+        mcpAuthorization: env("T3_ACP_MCP_AUTHORIZATION"),
         agent: agentExecutables.has(command.command),
-=======
-<<<<<<< HEAD
-        tempDirectory: agentExecutables.has(command.command) ? env("TMPDIR") : undefined,
-=======
-        mcpAuthorization: env("T3_ACP_MCP_AUTHORIZATION"),
-        tempDirectory:
-          environment.ANTIGRAVITY_HARNESS_PATH === undefined ? undefined : env("TMPDIR"),
->>>>>>> 77e7ced045 (feat(antigravity): use lean T3 agent and native lazy MCP loading)
->>>>>>> de0cc1b230 (feat(antigravity): use lean T3 agent and native lazy MCP loading)
-=======
-        mcpAuthorization: env("T3_ACP_MCP_AUTHORIZATION"),
-        tempDirectory: agentExecutables.has(command.command) ? env("TMPDIR") : undefined,
->>>>>>> 194b37870f (fix: resolve conflicts with pingdotgg/t3code v0.1.11)
         handle,
       });
       return handle;
@@ -750,7 +732,72 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
   );
 
   it.effect.skipIf(windowsHost)(
-<<<<<<< HEAD
+    "loads T3 tools from the profile under T3's agent only on an agy CLI that inherits them",
+    () =>
+      Effect.gen(function* () {
+        const h = yield* makeHarness();
+        const workspace = yield* h.fs.makeTempDirectoryScoped({ prefix: "t3-ag-agent-" });
+        const modelSelection = { instanceId: h.instance.instanceId, model: "gemini-test-low" };
+        const open = Effect.fn("open")(function* (name: string, initialNativeThreadId?: string) {
+          const threadId = ThreadId.make(`thread-antigravity-agent-${name}`);
+          yield* (yield* McpProviderSessions.McpProviderSessions).set({
+            environmentId: EnvironmentId.make("environment-antigravity-agent"),
+            threadId,
+            providerSessionId: `mcp-session-${name}`,
+            providerInstanceId: h.instance.instanceId,
+            endpoint: "http://127.0.0.1:43126/mcp",
+            authorizationHeader: `Bearer ${name}`,
+            browserToolsAvailable: false,
+          });
+          const runtimePolicy = ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
+            runtimeMode: "full-access",
+            interactionMode: "default",
+            cwd: workspace,
+          });
+          const session = yield* h.instance.orchestrationAdapter.openSession({
+            threadId,
+            providerSessionId: ProviderSessionId.make(`provider-session-${name}`),
+            modelSelection,
+            runtimePolicy,
+            ...(initialNativeThreadId === undefined ? {} : { initialNativeThreadId }),
+          });
+          return yield* session.ensureThread({ threadId, modelSelection, runtimePolicy });
+        });
+        const sessionMcpServers = Effect.gen(function* () {
+          return (yield* h.readRequests)
+            .filter((request) => request.method?.startsWith("session/") && request.params?.cwd)
+            .map((request) => [request.method, request.params?.mcpServers]);
+        });
+
+        // An agy on PATH has no install record, so T3 cannot tell its version.
+        for (const version of ["1.5.11", null]) {
+          h.controls.selected = {
+            ...(yield* h.makeExecutable(`cli ${String(version)}`)),
+            version,
+          };
+          yield* open(`legacy-${String(version)}`);
+          expect(h.launches.at(-1)?.args).not.toContain("--agent");
+          expect(h.launches.at(-1)?.mcpAuthorization).toBe(`Bearer legacy-${String(version)}`);
+          expect((yield* sessionMcpServers).at(-1)?.[1]).not.toEqual([]);
+        }
+
+        h.controls.selected = yield* h.makeExecutable("1.5.12");
+        const fresh = yield* open("fresh");
+        expect(h.launches.at(-1)?.args.slice(-2)).toEqual(["--agent", "t3-code"]);
+        expect(h.launches.at(-1)?.mcpAuthorization).toBe("Bearer fresh");
+        expect((yield* sessionMcpServers).at(-1)).toEqual(["session/new", []]);
+        const nativeId = fresh.nativeThreadRef?.nativeId;
+        if (nativeId == null) return yield* Effect.die("The session has no native id.");
+        yield* open("resumed", nativeId);
+        expect((yield* sessionMcpServers).at(-1)).toEqual(["session/resume", []]);
+        const config = yield* h.fs.readFileString(
+          h.path.join(h.profileDirectory, "config", "mcp_config.json"),
+        );
+        expect(Object.keys(JSON.parse(config).mcpServers)).toEqual(["t3-code"]);
+      }),
+  );
+
+  it.effect.skipIf(windowsHost)(
     "reports an outdated managed runtime as a provider update (#43402)",
     () =>
       Effect.gen(function* () {
@@ -890,73 +937,6 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
     );
   }
 
-=======
-    "loads T3 tools from the profile under T3's agent only on an agy CLI that inherits them",
-    () =>
-      Effect.gen(function* () {
-        const h = yield* makeHarness();
-        const workspace = yield* h.fs.makeTempDirectoryScoped({ prefix: "t3-ag-agent-" });
-        const modelSelection = { instanceId: h.instance.instanceId, model: "gemini-test-low" };
-        const open = Effect.fn("open")(function* (name: string, initialNativeThreadId?: string) {
-          const threadId = ThreadId.make(`thread-antigravity-agent-${name}`);
-          yield* (yield* McpProviderSessions.McpProviderSessions).set({
-            environmentId: EnvironmentId.make("environment-antigravity-agent"),
-            threadId,
-            providerSessionId: `mcp-session-${name}`,
-            providerInstanceId: h.instance.instanceId,
-            endpoint: "http://127.0.0.1:43126/mcp",
-            authorizationHeader: `Bearer ${name}`,
-            browserToolsAvailable: false,
-          });
-          const runtimePolicy = ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
-            runtimeMode: "full-access",
-            interactionMode: "default",
-            cwd: workspace,
-          });
-          const session = yield* h.instance.orchestrationAdapter.openSession({
-            threadId,
-            providerSessionId: ProviderSessionId.make(`provider-session-${name}`),
-            modelSelection,
-            runtimePolicy,
-            ...(initialNativeThreadId === undefined ? {} : { initialNativeThreadId }),
-          });
-          return yield* session.ensureThread({ threadId, modelSelection, runtimePolicy });
-        });
-        const sessionMcpServers = Effect.gen(function* () {
-          return (yield* h.readRequests)
-            .filter((request) => request.method?.startsWith("session/") && request.params?.cwd)
-            .map((request) => [request.method, request.params?.mcpServers]);
-        });
-
-        // An agy on PATH has no install record, so T3 cannot tell its version.
-        for (const version of ["1.5.11", null]) {
-          h.controls.selected = {
-            ...(yield* h.makeExecutable(`cli ${String(version)}`)),
-            version,
-          };
-          yield* open(`legacy-${String(version)}`);
-          expect(h.launches.at(-1)?.args).not.toContain("--agent");
-          expect(h.launches.at(-1)?.mcpAuthorization).toBe(`Bearer legacy-${String(version)}`);
-          expect((yield* sessionMcpServers).at(-1)?.[1]).not.toEqual([]);
-        }
-
-        h.controls.selected = yield* h.makeExecutable("1.5.12");
-        const fresh = yield* open("fresh");
-        expect(h.launches.at(-1)?.args.slice(-2)).toEqual(["--agent", "t3-code"]);
-        expect(h.launches.at(-1)?.mcpAuthorization).toBe("Bearer fresh");
-        expect((yield* sessionMcpServers).at(-1)).toEqual(["session/new", []]);
-        const nativeId = fresh.nativeThreadRef?.nativeId;
-        if (nativeId == null) return yield* Effect.die("The session has no native id.");
-        yield* open("resumed", nativeId);
-        expect((yield* sessionMcpServers).at(-1)).toEqual(["session/resume", []]);
-        const config = yield* h.fs.readFileString(
-          h.path.join(h.profileDirectory, "config", "mcp_config.json"),
-        );
-        expect(Object.keys(JSON.parse(config).mcpServers)).toEqual(["t3-code"]);
-      }),
-  );
-
->>>>>>> de0cc1b230 (feat(antigravity): use lean T3 agent and native lazy MCP loading)
   it.effect.skipIf(windowsHost)("keeps the previous catalog when executable resolution fails", () =>
     Effect.gen(function* () {
       const h = yield* makeHarness();

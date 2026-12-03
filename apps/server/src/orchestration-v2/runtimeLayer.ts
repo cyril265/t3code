@@ -468,12 +468,9 @@ export const layerProduction = Layer.mergeAll(
   layerProviderContinuationWorkerProvided,
   layerAgentSessionScannerProvided,
   layerAgentSessionImporterProvided,
-<<<<<<< HEAD
+  ExternalWaits.layer,
   // Terminal launch restores through it, so turn start still runs setup.
   layerThreadWorktreeRestore,
-=======
-  ExternalWaits.layer,
->>>>>>> fb52d31936 (feat: show running wait scripts on their thread)
   EffectOutbox.layerPruneWorker.pipe(Layer.provide(EffectOutbox.layer)),
 ).pipe(
   Layer.provide(ResourceCleanupService.layer.pipe(Layer.provide(layerScheduledTaskProvided))),

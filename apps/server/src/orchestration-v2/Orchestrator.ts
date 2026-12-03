@@ -5123,26 +5123,21 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     const detachSessionIds = new Set(
       command.type === "thread.archive" || command.type === "thread.settle"
         ? (providerContext?.providerSessions ?? []).map((session) => session.id)
-<<<<<<< HEAD
-        : workspaceSessionsDetach
-          ? (providerContext?.providerSessions ?? []).map((session) => session.id)
-=======
-        : command.type === "thread.metadata.update" &&
-            command.worktreePath !== undefined &&
-            command.worktreePath !== thread.worktreePath
+        : command.type === "thread.metadata.update" && workspaceChanged
           ? (providerContext?.providerSessions ?? [])
               .filter((session) => !session.capabilities.sessions.supportsWorkspaceSwitchInSession)
               .map((session) => session.id)
->>>>>>> 3727f3a38e (fix: resolve conflicts with pingdotgg/t3code v0.1.10)
-          : command.type === "thread.runtime-mode.set"
-            ? (providerContext?.providerSessions ?? [])
-                .filter(
-                  (session) => !session.capabilities.sessions.supportsRuntimeModeSwitchInSession,
-                )
-                .map((session) => session.id)
-            : toolOverridesChanged
-              ? (providerContext?.providerSessions ?? []).map((session) => session.id)
-              : (providerSwitchPlan?.releaseProviderSessionIds ?? []),
+          : workspaceSessionsDetach
+            ? (providerContext?.providerSessions ?? []).map((session) => session.id)
+            : command.type === "thread.runtime-mode.set"
+              ? (providerContext?.providerSessions ?? [])
+                  .filter(
+                    (session) => !session.capabilities.sessions.supportsRuntimeModeSwitchInSession,
+                  )
+                  .map((session) => session.id)
+              : toolOverridesChanged
+                ? (providerContext?.providerSessions ?? []).map((session) => session.id)
+                : (providerSwitchPlan?.releaseProviderSessionIds ?? []),
     );
     const liveSessions = (providerContext?.providerSessions ?? []).filter(
       (session) =>
@@ -12919,10 +12914,10 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         (candidate) => candidate.id === target?.providerThreadId,
       )?.goal;
       const stops =
-        goalCommand !== null &&
+        (goalCommand !== null || compaction) &&
         target !== undefined &&
         isLiveRun(target) &&
-        goalCommandStopsActiveRun(goalCommand, goal?.status ?? null) &&
+        (goalCommand === null || goalCommandStopsActiveRun(goalCommand, goal?.status ?? null)) &&
         (targetMessage === undefined || !isNativeMaintenanceCommand(targetMessage)) &&
         !(yield* stopReachedRun(command, command.threadId, target.id));
       const alreadyFirst =
@@ -12945,16 +12940,6 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         occurredAt: now,
         payload: { ...queuedRun, queuePosition: 1 },
       });
-<<<<<<< HEAD
-=======
-      const stops =
-        (goalCommand !== null || compaction) &&
-        target !== undefined &&
-        isLiveRun(target) &&
-        (goalCommand === null || goalCommandStopsActiveRun(goalCommand, goal?.status ?? null)) &&
-        (targetMessage === undefined || !isNativeMaintenanceCommand(targetMessage)) &&
-        !(yield* stopReachedRun(command, command.threadId, target.id));
->>>>>>> cf6ebbc414 (feat: queue and steer /compact while a turn runs)
       return yield* stopRunForQueuedCommand({
         command,
         events,

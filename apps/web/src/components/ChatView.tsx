@@ -1,15 +1,7 @@
 import { m } from "../i18n/messages";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
-<<<<<<< HEAD
 import { useGT, useMessages, plural, part as gtPart } from "gt-react";
-=======
-import { useGT, useMessages } from "gt-react";
 import * as DateTime from "effect/DateTime";
-<<<<<<< HEAD
->>>>>>> 7a864c1eee (feat: show idle time and prompt cache misses in thread details)
->>>>>>> 1f0f727429 (feat: show idle time and prompt cache misses in thread details)
-=======
->>>>>>> 194b37870f (fix: resolve conflicts with pingdotgg/t3code v0.1.11)
 import { ChildThreadApprovals } from "./chat/ChildThreadApprovals";
 import {
   draftRuntimeModeLimitsInstance,
@@ -2840,34 +2832,7 @@ export default function ChatView(props: ChatViewProps) {
     feedbackUploading ||
     pendingApprovals.length > 0 ||
     pendingUserInputs.length > 0;
-<<<<<<< HEAD
-<<<<<<< HEAD
-<<<<<<< HEAD
-<<<<<<< HEAD
-<<<<<<< HEAD
-  // A typed /compact queues behind a running turn, so only the immediate compaction waits for idle.
-<<<<<<< HEAD
-  const compactDisabled = compactThreadUnavailable || isWorking || missingWorkspace !== null;
-=======
-  const compactDisabled = compactThreadUnavailable || isWorking;
-=======
-=======
->>>>>>> 978ae37a09 (fix: resolve conflicts with pingdotgg/t3code v0.1.8)
-=======
->>>>>>> 67d5aae9de (fix: resolve conflicts with pingdotgg/t3code v0.1.10)
-  const compactDisabled = compactThreadUnavailable;
-<<<<<<< HEAD
->>>>>>> 7c86015596 (fix(web): offer /compact in the slash menu while a turn runs)
-<<<<<<< HEAD
->>>>>>> 3b49240c3c (fix(web): offer /compact in the slash menu while a turn runs)
-=======
-=======
-  const compactDisabled = compactCommandUnavailable || isWorking;
->>>>>>> d06928a299 (fix: resolve conflicts with pingdotgg/t3code v0.1.11)
->>>>>>> 194b37870f (fix: resolve conflicts with pingdotgg/t3code v0.1.11)
-=======
-  const compactDisabled = compactCommandUnavailable || isWorking;
->>>>>>> 22d917ec20 (fix: resolve conflicts with pingdotgg/t3code v0.1.13)
+  const compactDisabled = compactCommandUnavailable || isWorking || missingWorkspace !== null;
   const freshSessionAvailable =
     activeMessageCount > 0 && serverConfig?.environment.capabilities.freshContext === true;
   const freshSessionArmed = useFreshSessionArmed(routeThreadKey);

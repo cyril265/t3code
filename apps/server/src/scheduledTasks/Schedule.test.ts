@@ -26,18 +26,6 @@ describe("scheduled task schedule calculation", () => {
     expect(parts?.minute).toBe(0);
   });
 
-<<<<<<< HEAD
-  it.each([
-    { from: "2026-11-01T05:00:00.000Z", expected: "2026-11-01T05:30:00.000Z" },
-    { from: "2026-11-01T05:31:00.000Z", expected: "2026-11-08T06:30:00.000Z" },
-    { from: "2026-11-01T06:00:00.000Z", expected: "2026-11-08T06:30:00.000Z" },
-  ])("schedules a repeated fall-back time once from $from", ({ from, expected }) => {
-    const next = nextScheduledRunAt(
-      { type: "fixed_time", timeOfDay: "01:30", weekdays: [0] },
-      DateTime.makeZonedUnsafe(from, { timeZone: "America/New_York" }),
-    );
-    expect(next ? DateTime.formatIso(next) : null).toBe(expected);
-=======
   it("runs cron schedules at the next match in the server's zone, across daylight saving", () => {
     const at = (iso: string) => DateTime.makeZonedUnsafe(iso, { timeZone: "America/Los_Angeles" });
     const next = (expression: string, from: string) =>
@@ -50,7 +38,18 @@ describe("scheduled task schedule calculation", () => {
     expect(next("*/15 * * * *", "2026-07-03T17:15:00Z")).toBe("2026-07-03T17:30:00.000Z");
     // 09:00 stays local when clocks spring forward on 2026-03-08.
     expect(next("0 9 * * *", "2026-03-07T18:00:00Z")).toBe("2026-03-08T16:00:00.000Z");
->>>>>>> ca1f9fbdb9 (feat: cron schedules for scheduled tasks)
+  });
+
+  it.each([
+    { from: "2026-11-01T05:00:00.000Z", expected: "2026-11-01T05:30:00.000Z" },
+    { from: "2026-11-01T05:31:00.000Z", expected: "2026-11-08T06:30:00.000Z" },
+    { from: "2026-11-01T06:00:00.000Z", expected: "2026-11-08T06:30:00.000Z" },
+  ])("schedules a repeated fall-back time once from $from", ({ from, expected }) => {
+    const next = nextScheduledRunAt(
+      { type: "fixed_time", timeOfDay: "01:30", weekdays: [0] },
+      DateTime.makeZonedUnsafe(from, { timeZone: "America/New_York" }),
+    );
+    expect(next ? DateTime.formatIso(next) : null).toBe(expected);
   });
 
   it("compares schedules structurally", () => {

@@ -139,7 +139,7 @@ function describeSchedule(
     );
   }
   if (task.schedule.type === "cron") {
-    return resolve(msg("Cron {expression}", { expression: task.schedule.expression }));
+    return resolve(msg`Cron ${{ expression: task.schedule.expression }}`);
   }
   if (task.schedule.type === "interval")
     return formatScheduledTaskInterval(task.schedule.everyMs, resolve);
@@ -848,17 +848,15 @@ function TaskForm({
     }
     if (draft.schedule.mode === "cron" && !offersCron) {
       Dialog.alert(
-        gt("Cron is not available here"),
-        gt(
-          "This environment runs an older T3 Code. Update it to use a cron schedule, or pick another schedule.",
-        ),
+        gt`Cron is not available here`,
+        gt`This environment runs an older ${{ product: "T3 Code" }}. Update it to use a cron schedule, or pick another schedule.`,
       );
       return;
     }
     if (draft.schedule.mode === "cron" && schedule === null) {
       Dialog.alert(
-        gt("Invalid cron expression"),
-        gt("Use five fields: minute, hour, day of month, month, and weekday."),
+        gt`Invalid cron expression`,
+        gt`Use five fields: minute, hour, day of month, month, and weekday.`,
       );
       return;
     }
@@ -1173,22 +1171,10 @@ function TaskForm({
                       },
                     ]
                   : []),
-<<<<<<< HEAD
-<<<<<<< HEAD
                 { value: "interval", label: gt`Interval` },
-=======
-<<<<<<< HEAD
-=======
->>>>>>> 194b37870f (fix: resolve conflicts with pingdotgg/t3code v0.1.11)
-                { value: "interval", label: gt("Interval") },
                 ...(offersCron || draft.schedule.mode === "cron"
-                  ? [{ value: "cron" as const, label: gt("Cron") }]
+                  ? [{ value: "cron" as const, label: gt`Cron` }]
                   : []),
-<<<<<<< HEAD
->>>>>>> e4561bbd6f (feat: cron schedules for scheduled tasks)
->>>>>>> ca1f9fbdb9 (feat: cron schedules for scheduled tasks)
-=======
->>>>>>> 194b37870f (fix: resolve conflicts with pingdotgg/t3code v0.1.11)
                 ...(webhookDenial === undefined || draft.schedule.mode === "webhook"
                   ? [{ value: "webhook" as const, label: gt`On webhook` }]
                   : []),
@@ -1309,7 +1295,7 @@ function TaskForm({
             </Text>
           ) : draft.schedule.mode === "cron" ? (
             <FormField
-              label={gt("Minute, hour, day of month, month, weekday")}
+              label={gt`Minute, hour, day of month, month, weekday`}
               value={draft.schedule.cronExpression}
               placeholder="0 9 * * 1-5"
               disabled={saving}
