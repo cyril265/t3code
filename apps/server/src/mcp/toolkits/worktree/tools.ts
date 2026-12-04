@@ -16,6 +16,7 @@ import { McpSchema, Tool, Toolkit } from "effect/ai";
 
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as WorktreeMcpService from "../../WorktreeMcpService.ts";
+import { ChangeWorkingDirectoryTool } from "./changeWorkingDirectoryTool.ts";
 
 const dependencies = [
   McpInvocationContext.McpInvocationContext,
@@ -27,7 +28,7 @@ const WorktreeToolFailure = Schema.Union([WorktreeMcpFailure, OrchestratorMcpFai
 
 const WorktreeHandoffTool = Tool.make("t3_worktree_handoff", {
   description:
-    "Move THIS thread into a new git worktree on a new branch. Runs the setup script by default. A separate agent in a worktree: `t3_thread_launch` with `workspaceStrategy`. Call last in your turn. The move ends the live session. `continuationPrompt` resumes work there next turn. Without it, the thread waits. The worktree stays after the thread is deleted. Fails if this thread has a worktree.",
+    "Create a git worktree on a new branch and move THIS thread into it, keeping this conversation. Works from any directory. Runs setup by default. Call last and end your turn; the next turn runs there. `continuationPrompt` resumes automatically; omitted, the thread waits. The worktree stays after the thread is deleted. A separate agent: `t3_thread_launch` with `workspaceStrategy`.",
   parameters: WorktreeMcpHandoffInput,
   success: WorktreeMcpHandoffResult,
   failure: WorktreeToolFailure,
@@ -85,6 +86,7 @@ const WorktreeListTool = Tool.make("t3_worktree_list", {
   .annotate(Tool.Readonly, true)
   .annotate(Tool.Destructive, false);
 export const WorktreeToolkit = Toolkit.make(
+  ChangeWorkingDirectoryTool,
   WorktreeHandoffTool,
   WorktreeStatusTool,
   WorktreeListTool,
