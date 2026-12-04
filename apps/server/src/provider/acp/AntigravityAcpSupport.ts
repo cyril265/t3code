@@ -82,10 +82,35 @@ export interface AntigravityAcpRuntimeInput extends Omit<
   /** Client MCP servers whose tools the model sees directly instead of via `call_mcp_tool`. */
   readonly eagerMcpServers?: ReadonlyArray<string>;
   readonly authMethod?: AntigravityAuthMethod;
+<<<<<<< HEAD
   /** Servers the profile's own config already loads; agy keeps a session copy as `<name>_<hash>`. */
   readonly profileMcpNames?: ReadonlyArray<string>;
+=======
+  /** Conversational sessions run T3's lean agent where the runtime supports it. */
+  readonly t3Agent?: boolean;
+>>>>>>> 6449383194 (feat: T3 Code fork features and self-build pipeline)
 }
 
+<<<<<<< HEAD
+=======
+function parseAntigravityVersion(version: string | null | undefined) {
+  const match = /^(?:v|agy_acp_server_)?(\d+)\.(\d+)\.(\d+)/.exec(version?.trim() ?? "");
+  return match === null ? undefined : [Number(match[1]), Number(match[2]), Number(match[3])];
+}
+
+function compareVersions(left: ReadonlyArray<number>, right: ReadonlyArray<number>) {
+  for (let index = 0; index < 3; index++) {
+    const difference = (left[index] ?? 0) - (right[index] ?? 0);
+    if (difference !== 0) return difference;
+  }
+  return 0;
+}
+
+export { compareVersions, parseAntigravityVersion };
+
+// `agy acp` 1.5.1 offers every model to every ACP client; older runtimes allowlist editors.
+export const OPEN_MODEL_ACCESS_RELEASE = [1, 5, 1] as const;
+>>>>>>> 81a5218dc9 (feat: T3 Code fork features and self-build pipeline)
 // `agy acp` 1.5.0 steers a running turn with the next prompt; the 1.4 harness queues it.
 const PROMPT_STEERING_RELEASE = [1, 5, 0] as const;
 // `agy` 1.5.26 lazy-loads client MCP servers via `call_mcp_tool` unless `_meta` names them eager.

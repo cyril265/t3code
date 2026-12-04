@@ -99,6 +99,7 @@ import * as TaskFolderStore from "../workspace/TaskFolderStore.ts";
 import * as WorkspaceFolders from "../workspace/WorkspaceFolders.ts";
 import * as WorkspacePaths from "../workspace/WorkspacePaths.ts";
 import { buildCodexAdditionalContext } from "./CodexDeveloperInstructions.ts";
+<<<<<<< HEAD
 import * as DocumentText from "./DocumentText.ts";
 import * as ModelManifest from "./ModelManifest.ts";
 import * as ProviderInstallationGate from "./ProviderInstallationGate.ts";
@@ -169,6 +170,31 @@ const layerRoot = Layer.mergeAll(
   ProviderRegistry.layerEmpty,
   layerEmptyProviderInstanceRegistry,
   ProviderInstallationGate.layer,
+=======
+import { ExternalWaits } from "../externalWaits/ExternalWaits.ts";
+import { DocumentText } from "./DocumentText.ts";
+import { EnvironmentThemeService } from "../environmentTheme.ts";
+import { ProviderRegistry } from "./ProviderRegistry.ts";
+import budget from "./agentContextBudget.json" with { type: "json" };
+
+// Registration only stores tool definitions, so the handlers' services are never called.
+const toolHandlerServices = Layer.mergeAll(
+  Layer.mock(AnalyticsService)({}),
+  Layer.mock(AssetSigner)({}),
+  Layer.mock(DeviceService)({}),
+  Layer.mock(DocumentText)({}),
+  Layer.mock(EnvironmentThemeService)({}),
+  Layer.mock(ExternalWaits)({}),
+  Layer.mock(GitVcsDriver)({}),
+  Layer.mock(GitWorkflowService)({}),
+  Layer.mock(HostResources)({}),
+  Layer.mock(McpSignIn)({}),
+  Layer.mock(TaskFolders)({}),
+  Layer.mock(WorkspaceFolders)({}),
+  Layer.mock(IssueService)({}),
+  Layer.mock(ManagedProjectFolders)({ namedProjectsRoot: "" }),
+  Layer.mock(McpProviderSessions)({}),
+>>>>>>> 81a5218dc9 (feat: T3 Code fork features and self-build pipeline)
   ThreadViewers.layer,
   MilestoneHub.layer,
   WorktreeSetupTracker.layer,
