@@ -488,6 +488,7 @@ import {
 } from "./scheduledTask.ts";
 import { SecretRequestAnswerInput, SecretRequestError } from "./secretRequest.ts";
 import { AgentFeedbackAnswerInput, AgentFeedbackRequestError } from "./agentFeedback.ts";
+import { WsExternalWaitsStopRpc, WsExternalWaitsSubscribeRpc } from "./externalWait.ts";
 import {
   ProjectCloneActionInput,
   ProjectCloneActionResult,
@@ -2804,6 +2805,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsAgentFeedbackAnswerRequestRpc,
   WsScheduledTasksListWebhookDeliveriesRpc,
   WsScheduledTasksGetWebhookDeliveryRpc,
+  WsExternalWaitsSubscribeRpc,
+  WsExternalWaitsStopRpc,
   WsServerReportClientActivityRpc,
   WsCloudGetRelayClientStatusRpc,
   WsCloudInstallRelayClientRpc,

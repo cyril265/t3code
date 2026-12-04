@@ -492,6 +492,10 @@
       "types": "./src/usageLimits.ts",
       "import": "./src/usageLimits.ts"
     },
+    "./customEndpointLimitPool": {
+      "types": "./src/customEndpointLimitPool.ts",
+      "import": "./src/customEndpointLimitPool.ts"
+    },
     "./desktopAppControl": {
       "types": "./src/desktopAppControl.ts",
       "import": "./src/desktopAppControl.ts"

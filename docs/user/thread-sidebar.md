@@ -8,6 +8,12 @@ Use a separate thread for each task. Choose **New worktree** when a task needs i
 - **Mobile**: **New thread** uses the current, filtered, or last-opened project. Disable **Settings → General → Use last project** to pick every time.
 - **Defaults**: New threads inherit your last model and mode unless the project sets its own model default.
 
+To keep the current conversation but work somewhere else, ask the agent to create a new
+worktree for it, or to change its working directory to any existing folder, including one
+outside the project or without Git. Ask it to return to the project directory to undo the
+change. The move applies from the next turn, and Codex and Claude keep their running session.
+Files stay where they are. Claude may ask you to trust the destination folder first.
+
 ### Start without a project
 
 Threads don't require a project. Pick **No project** (or press `mod+alt+n` on web/desktop) to start a scratch thread in `~/.t3/scratch/<date>-<slug>-<id>`.
@@ -45,6 +51,7 @@ Enabled by default (**Settings → General → Working section**, per device). U
 
 On web and desktop, drag a thread in **Active** to change its position. When a thread returns from **Working**, it goes to the top of **Active**. The other threads keep their order.
 
+<<<<<<< HEAD
 ### Thread groups (beta)
 
 Enable **Settings → Labs → Thread groups** for each machine. The setting belongs to the machine, so web, desktop, and mobile all follow it. A group keeps threads with a shared goal together in the sidebar. Its threads can be in different projects and on different machines.
@@ -63,6 +70,11 @@ Enable **Settings → Labs → Thread groups** for each machine. The setting bel
 While the setting is off for a machine, its threads list as normal threads on every device, and its agents cannot see or change groups. The threads keep their groups, which show again when you turn the setting on. A group with threads on several machines shows only the threads from machines that have it on.
 
 Mobile shows groups. Create and edit them on web or desktop. Threads on a machine with an older server cannot join a group until you update it. Rename and ungroup do not reach archived threads, or older settled threads this device has not loaded.
+=======
+To get that order without folding working threads away, turn on **Settings → General → Order by
+last response** on web and desktop. Active threads then sort by when the agent last finished or
+you last sent to them, and you cannot drag threads within the active list.
+>>>>>>> 6449383194 (feat: T3 Code fork features and self-build pipeline)
 
 ### Group threads by project (beta)
 

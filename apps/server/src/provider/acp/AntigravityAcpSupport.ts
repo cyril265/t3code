@@ -61,8 +61,13 @@ export interface AntigravityAcpRuntimeInput extends Omit<
   /** Conversational sessions only; helpers and probes leave the system prompt untouched. */
   readonly sessionSystemPromptAppend?: string;
   readonly authMethod?: AntigravityAuthMethod;
+<<<<<<< HEAD
   /** Servers the profile's own config already loads; agy keeps a session copy as `<name>_<hash>`. */
   readonly profileMcpNames?: ReadonlyArray<string>;
+=======
+  /** Conversational sessions run T3's lean agent where the runtime supports it. */
+  readonly t3Agent?: boolean;
+>>>>>>> 6449383194 (feat: T3 Code fork features and self-build pipeline)
 }
 
 function parseAntigravityVersion(version: string | null | undefined) {
@@ -77,6 +82,8 @@ function compareVersions(left: ReadonlyArray<number>, right: ReadonlyArray<numbe
   }
   return 0;
 }
+
+export { compareVersions, parseAntigravityVersion };
 
 // `agy acp` 1.5.1 offers every model to every ACP client; older runtimes allowlist editors.
 export const OPEN_MODEL_ACCESS_RELEASE = [1, 5, 1] as const;

@@ -1,0 +1,709 @@
+name: Self-build
+
+on:
+  push:
+    branches: [self-build]
+    paths-ignore: [".github/**", "docs/**", "**/*.md"]
+  schedule:
+    - cron: "4,19,34,49 * * * *"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Upstream release tag to build, stable or nightly (default latest stable)
+        required: false
+      release:
+        description: Publish a new build even if this upstream release is already built (ships new commits on this branch)
+        type: boolean
+        default: false
+
+# queue: max keeps every pending run; runs share the branch and the Codex login, so they go one at a time.
+concurrency:
+  group: self-build
+  cancel-in-progress: false
+  queue: max
+
+permissions:
+  contents: write
+  actions: write
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  resolve:
+    # The build's own pushes of resolved commits carry the self-build committer; rebuilding them would loop.
+    if: github.event_name != 'push' || github.event.head_commit.committer.name != 'self-build'
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      version: ${{ steps.tag.outputs.version }}
+      build: ${{ steps.tag.outputs.build }}
+      latest: ${{ steps.tag.outputs.latest }}
+    steps:
+      - name: Keep the schedule enabled
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/self-build.yml/enable"
+
+      # Fork builds of upstream X.Y.Z are versioned X.Y.(Z*100+N) and of X.Y.Z-nightly.D.B as
+      # X.Y.(Z*100)-nightly.D.(B*100+N), so each rebuild is still a newer version to the updater.
+      - id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.tag }}
+          RELEASE: ${{ inputs.release || github.event_name == 'push' }}
+        run: |
+          upstream_latest="$(gh release view --repo pingdotgg/t3code --json tagName --jq .tagName)"
+          tag="${INPUT_TAG:-$upstream_latest}"
+          if [[ "$tag" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            prefix="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}." first=$(( BASH_REMATCH[3] * 100 ))
+          elif [[ "$tag" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)-nightly\.([0-9]{8})\.([0-9]+)$ ]]; then
+            prefix="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.$(( BASH_REMATCH[3] * 100 ))-nightly.${BASH_REMATCH[4]}."
+            first=$(( BASH_REMATCH[5] * 100 ))
+          else
+            echo "$tag is not an X.Y.Z or X.Y.Z-nightly.YYYYMMDD.N release" >&2
+            exit 1
+          fi
+          last=-1
+          # A draft is a release whose assets never finished uploading; the next build reuses its number.
+          existing_tags="$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1000 --exclude-drafts --json tagName --jq '.[].tagName')"
+          for existing in $existing_tags; do
+            if [[ "$existing" =~ ^v${prefix//./\\.}([0-9]+)$ ]]; then
+              n=$(( BASH_REMATCH[1] - first ))
+              if (( n >= 0 && n < 100 && n > last )); then last=$n; fi
+            fi
+          done
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "latest=$([[ "$tag" == "$upstream_latest" ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          if (( last >= 0 )) && [[ "$RELEASE" != "true" ]]; then
+            echo "build=false" >> "$GITHUB_OUTPUT"
+            echo "$tag is already built as $prefix$(( first + last ))"
+            exit 0
+          fi
+          if (( last >= 99 )); then
+            echo "$tag already has 100 fork builds" >&2
+            exit 1
+          fi
+          version="$prefix$(( first + last + 1 ))"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "build=true" >> "$GITHUB_OUTPUT"
+          echo "building $tag as $version"
+
+  # Rebases this branch onto the upstream release, has Codex fix what breaks, and hands every build job the result.
+  prepare:
+    needs: resolve
+    if: needs.resolve.outputs.build == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # Environment secrets are read when the job starts, so a queued run sees the login the previous run saved.
+    environment: codex
+    env:
+      TAG: ${{ needs.resolve.outputs.tag }}
+      VERSION: ${{ needs.resolve.outputs.version }}
+    outputs:
+      source: ${{ steps.notes.outputs.source }}
+      target: ${{ steps.notes.outputs.target }}
+    steps:
+      # The branch tip, not the queued event's SHA: an earlier run may have pushed a resolution.
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+
+      - name: Apply self-build commits onto the upstream release
+        run: |
+          git remote add upstream https://github.com/pingdotgg/t3code.git
+          git fetch --no-tags upstream main "refs/tags/$TAG:refs/tags/upstream-$TAG"
+          base="$(git merge-base HEAD upstream/main)"
+          if ! git merge-base --is-ancestor "$base" "upstream-$TAG"; then
+            echo "$TAG is older than this branch's upstream base $base" >&2
+            exit 1
+          fi
+          git config user.name self-build
+          git config user.email self-build@localhost
+          echo "SOURCE_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          if ! git rebase --onto "upstream-$TAG" "$base"; then
+            conflicted="" unsupported="" steps=0
+            while [[ -d .git/rebase-merge || -d .git/rebase-apply ]]; do
+              if (( ++steps > 500 )); then echo "::error::Rebase did not finish" >&2; exit 1; fi
+              while IFS= read -r -d '' entry; do
+                code="${entry:0:2}" path="${entry:3}"
+                if [[ "$code" == UU || "$code" == AA ]] && grep -qE '^<<<<<<< ' -- "$path"; then
+                  conflicted+="$path"$'\n'
+                else
+                  unsupported+="$code $path"$'\n'
+                fi
+              done < <(git status --porcelain=v1 -z | grep -zE '^(DD|AU|UD|UA|DU|AA|UU) ')
+              if [[ -n "$unsupported" ]]; then
+                git rebase --abort
+                echo "::error::Conflicts without text markers (binary, delete or rename) need a manual fix: ${unsupported//$'\n'/; }" >&2
+                exit 1
+              fi
+              git add -A
+              if ! git -c core.editor=true rebase --continue && [[ -z "$(git diff --name-only --diff-filter=U)" ]]; then
+                git rebase --skip || true
+              fi
+            done
+            printf '%s' "$conflicted" | sort -u | sed '/^$/d' > "$RUNNER_TEMP/conflicts.txt"
+            echo "CONFLICTS=true" >> "$GITHUB_ENV"
+            echo "::warning::Rebase onto $TAG conflicted in: $(tr '\n' ' ' < "$RUNNER_TEMP/conflicts.txt")"
+          fi
+          echo "UPSTREAM_SHA=$(git rev-parse "upstream-$TAG")" >> "$GITHUB_ENV"
+          git log --oneline "upstream-$TAG..HEAD"
+
+      # Codex's Linux sandbox needs unprivileged user namespaces, which Ubuntu 24.04 blocks by default.
+      - name: Let Codex's sandbox create user namespaces
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      # Codex's sandbox can write the checkout but not RUNNER_TEMP, so it cannot rewrite these copies.
+      - name: Keep the Codex scripts outside the checkout
+        run: cp .github/scripts/self-build-codex.sh .github/scripts/self-build-fence.sh "$RUNNER_TEMP/"
+
+      - name: Resolve conflicts with Codex
+        if: env.CONFLICTS == 'true'
+        env:
+          CODEX_AUTH_JSON: ${{ secrets.CODEX_AUTH_JSON }}
+          GH_TOKEN: ${{ secrets.SELF_BUILD_TOKEN }}
+          CODEX_MODEL: ${{ vars.CODEX_MODEL || 'gpt-6.1-sol' }}
+        run: |
+          echo "REBASED_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          {
+            echo "This repository is T3 Code $TAG with this fork's own commits rebased on top (self-signed macOS build, the self-build workflow, the sidebar Done block)."
+            echo "The rebase conflicted and the conflict markers were committed as-is in these files:"
+            sed 's/^/- /' "$RUNNER_TEMP/conflicts.txt"
+            echo
+            echo "Resolve every conflict marker in those files so T3's $TAG changes and this fork's changes both keep working."
+            echo "Change nothing else, and do not commit: leave the edits in the working tree."
+          } > "$RUNNER_TEMP/codex-prompt.md"
+          "$RUNNER_TEMP/self-build-codex.sh" "$RUNNER_TEMP/codex-prompt.md"
+          "$RUNNER_TEMP/self-build-fence.sh" "$RUNNER_TEMP/conflicts.txt"
+          left=""
+          while IFS= read -r file; do
+            if grep -nE '^(<<<<<<<|>>>>>>>)( |$)' -- "$file"; then left+="$file "; fi
+          done < "$RUNNER_TEMP/conflicts.txt"
+          if [[ -n "$left" ]]; then
+            echo "::error::Codex left conflict markers in: $left" >&2
+            exit 1
+          fi
+          git add -A
+          git commit --no-verify -m "fix: resolve conflicts with pingdotgg/t3code $TAG" -m "Resolved by Codex ($CODEX_MODEL) in the self-build workflow."
+          echo "CHANGED=true" >> "$GITHUB_ENV"
+
+      - uses: ./.github/actions/setup-ci-deps
+        with:
+          install-args: --filter=@t3tools/desktop... --filter=t3... --filter=@t3tools/scripts...
+
+      # Fork code can break on a new release without any conflict, e.g. when upstream tightens a lint rule.
+      - name: Type check and start the server, fixing failures with Codex
+        env:
+          CODEX_AUTH_JSON: ${{ secrets.CODEX_AUTH_JSON }}
+          GH_TOKEN: ${{ secrets.SELF_BUILD_TOKEN }}
+          CODEX_MODEL: ${{ vars.CODEX_MODEL || 'gpt-6.1-sol' }}
+        run: |
+          typecheck=(vp run --filter "@t3tools/desktop..." --filter "t3..." typecheck)
+          [[ -n "${REBASED_SHA:-}" ]] || echo "REBASED_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          # Codex may only change what this fork already changes, so it cannot remove an upstream check.
+          git diff --name-only "upstream-$TAG" HEAD | grep -v '^\.github/' > "$RUNNER_TEMP/fork-files.txt" || true
+          echo apps/server/src/provider/agentContextBudget.json >> "$RUNNER_TEMP/fork-files.txt"
+          for round in 0 1 2; do
+            if ! "${typecheck[@]}" > "$RUNNER_TEMP/check.log" 2>&1; then
+              check="\`${typecheck[*]}\`"
+              errors="$(grep -E ': error TS[0-9]+:' "$RUNNER_TEMP/check.log" | sort -u | head -n 200 || true)"
+              [[ -n "$errors" ]] || errors="$(tail -n 100 "$RUNNER_TEMP/check.log")"
+            elif ! .github/scripts/self-build-boot-check.sh "$RUNNER_TEMP/check.log"; then
+              check="Starting the server with \`node apps/server/src/bin.ts serve\`"
+              errors="$(tail -n 100 "$RUNNER_TEMP/check.log")"
+            # The fork's MCP tools grow the budget, so a merged upstream budget needs re-measuring.
+            elif ! (cd apps/server && vp test run src/provider/AgentContextBudget.test.ts) > "$RUNNER_TEMP/check.log" 2>&1; then
+              check="\`vp test run src/provider/AgentContextBudget.test.ts\` in apps/server"
+              errors="$(tail -n 60 "$RUNNER_TEMP/check.log")"
+            else
+              break
+            fi
+            printf '%s\n' "$errors"
+            if (( round == 2 )); then
+              echo "::error::$check still fails after Codex's fixes" >&2
+              exit 1
+            fi
+            {
+              echo "This repository is T3 Code $TAG with this fork's own commits rebased on top."
+              echo "Dependencies are installed. $check fails with:"
+              echo
+              printf '%s\n' "$errors"
+              echo
+              echo "Fix this so this fork's changes keep working on top of $TAG, following $TAG's own code where they disagree."
+              echo "Change only these files, which this fork already changes; never change $TAG's own code or checks:"
+              sed 's/^/- /' "$RUNNER_TEMP/fork-files.txt"
+              echo
+              echo "Run the failing check yourself if you can, and do not commit: leave the edits in the working tree."
+            } > "$RUNNER_TEMP/codex-prompt.md"
+            "$RUNNER_TEMP/self-build-codex.sh" "$RUNNER_TEMP/codex-prompt.md"
+            "$RUNNER_TEMP/self-build-fence.sh" "$RUNNER_TEMP/fork-files.txt"
+          done
+          if [[ -n "$(git status --porcelain)" ]]; then
+            git add -A
+            git commit --no-verify -m "fix: build with pingdotgg/t3code $TAG" -m "Fixed by Codex ($CODEX_MODEL) in the self-build workflow."
+            echo "CHANGED=true" >> "$GITHUB_ENV"
+          fi
+
+      - name: Remove the Codex login
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/codex-home"
+
+      - name: Save Codex's changes
+        if: always() && env.REBASED_SHA != '' && (env.CHANGED == 'true' || failure())
+        run: |
+          git add -A
+          git diff --cached "$REBASED_SHA" > "$RUNNER_TEMP/codex-changes.patch"
+          git diff --cached --stat "$REBASED_SHA"
+
+      - uses: actions/upload-artifact@v7
+        if: always() && env.REBASED_SHA != '' && (env.CHANGED == 'true' || failure())
+        with:
+          name: codex-changes
+          path: ${{ runner.temp }}/codex-changes.patch
+          if-no-files-found: ignore
+
+      # Every build job starts from this tree. A one-commit clone keeps the commit hash the builds embed.
+      - name: Archive the rebased source
+        run: |
+          git clone -q --depth=1 "file://$GITHUB_WORKSPACE" "$RUNNER_TEMP/source"
+          tar -czf "$RUNNER_TEMP/source.tar.gz" -C "$RUNNER_TEMP/source" .
+          git diff --name-only --diff-filter=d "upstream-$TAG" HEAD -- '*.test.ts' '*.test.tsx' \
+            | grep -v '\.browser\.test\.' > "$RUNNER_TEMP/fork-tests.txt" || true
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: self-build-source
+          path: |
+            ${{ runner.temp }}/source.tar.gz
+            ${{ runner.temp }}/fork-tests.txt
+
+      - name: Write the release notes
+        id: notes
+        if: github.ref_name == github.event.repository.default_branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$TAG" --repo pingdotgg/t3code --json body --jq .body > "$RUNNER_TEMP/upstream-notes.md"
+          releases='^v[0-9]+\.[0-9]+\.[0-9]+$'
+          if [[ "$VERSION" == *-nightly.* ]]; then releases='^v[0-9]+\.[0-9]+\.[0-9]+(-nightly\.[0-9]{8}\.[0-9]+)?$'; fi
+          previous="$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1000 --exclude-drafts --json tagName --jq '.[].tagName' \
+            | { grep -E "$releases" || true; echo "v$VERSION"; } | sort -uV | grep -B1 -x "v$VERSION" | head -1)"
+          if [[ "$previous" == "v$VERSION" ]]; then previous=""; fi
+          : > "$RUNNER_TEMP/previous-subjects.txt"
+          if [[ -n "$previous" ]]; then
+            git log --format=%s "$(git merge-base "$previous" upstream/main)..$previous" > "$RUNNER_TEMP/previous-subjects.txt"
+          fi
+          git log --format=%s "upstream-$TAG..HEAD" \
+            | python3 .github/scripts/self-build-release-notes.py "$VERSION" "$TAG" "$RUNNER_TEMP/upstream-notes.md" \
+              "$RUNNER_TEMP/previous-subjects.txt" "$previous" \
+            > "$RUNNER_TEMP/notes.md"
+          target="$(git rev-parse HEAD)"
+          echo "source=$SOURCE_SHA" >> "$GITHUB_OUTPUT"
+          echo "target=$target" >> "$GITHUB_OUTPUT"
+
+      # The source archive is shallow; hand publish the commits it needs to update the branch.
+      - name: Bundle the rebased commits
+        if: steps.notes.outputs.target != '' && steps.notes.outputs.source != steps.notes.outputs.target
+        run: git bundle create "$RUNNER_TEMP/resolved.bundle" HEAD "^upstream-$TAG"
+
+      - uses: actions/upload-artifact@v7
+        if: steps.notes.outputs.target != '' && steps.notes.outputs.source != steps.notes.outputs.target
+        with:
+          name: resolved-commits
+          path: ${{ runner.temp }}/resolved.bundle
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        if: github.ref_name == github.event.repository.default_branch
+        with:
+          name: release-notes
+          path: ${{ runner.temp }}/notes.md
+
+  mac:
+    needs: [resolve, prepare]
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      VERSION: ${{ needs.resolve.outputs.version }}
+      T3_SELF_SIGN_IDENTITY: ${{ vars.SELF_SIGN_IDENTITY }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: self-build-source
+          path: ${{ runner.temp }}/source
+
+      - name: Unpack the rebased source
+        run: tar -xzf "$RUNNER_TEMP/source/source.tar.gz" -C "$GITHUB_WORKSPACE"
+
+      - uses: ./.github/actions/setup-ci-deps
+        with:
+          install-args: --filter=@t3tools/desktop... --filter=t3... --filter=@t3tools/scripts...
+
+      - name: Import signing certificate
+        env:
+          SELF_SIGN_P12: ${{ secrets.SELF_SIGN_P12 }}
+          SELF_SIGN_P12_PASSWORD: ${{ secrets.SELF_SIGN_P12_PASSWORD }}
+        run: |
+          keychain="$RUNNER_TEMP/self-sign.keychain-db"
+          password="$(openssl rand -hex 16)"
+          printf '%s' "$SELF_SIGN_P12" | base64 --decode > "$RUNNER_TEMP/self-sign.p12"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security import "$RUNNER_TEMP/self-sign.p12" -k "$keychain" -P "$SELF_SIGN_P12_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" >/dev/null
+          rm "$RUNNER_TEMP/self-sign.p12"
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          security find-identity -p codesigning "$keychain"
+          echo "T3_SELF_SIGN_KEYCHAIN=$keychain" >> "$GITHUB_ENV"
+
+      - name: Build
+        env:
+          # The Apple Speech helper uses the macOS 26 SDK; macos-15 defaults to Xcode 16.4.
+          DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+        run: |
+          xcodebuild -version
+          xcrun --sdk macosx --show-sdk-version
+          cp .env.example .env
+          vp run dist:desktop:artifact --platform mac --target zip --arch arm64 \
+            --build-version "$VERSION" --output-dir "$RUNNER_TEMP/release"
+
+      - name: Stage the Android server
+        run: |
+          vp run --filter t3 build
+          node scripts/stage-android-server.ts "$RUNNER_TEMP/android-server"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android-server-stage
+          path: ${{ runner.temp }}/android-server
+          include-hidden-files: true
+
+      - name: Verify signature
+        run: |
+          mkdir "$RUNNER_TEMP/verify"
+          ditto -x -k "$RUNNER_TEMP"/release/*.zip "$RUNNER_TEMP/verify"
+          app="$(ls -d "$RUNNER_TEMP"/verify/*.app)"
+          codesign --verify --deep --strict "$app"
+          codesign -d -r- "$app" | grep -F "certificate leaf = H\"$(echo "$T3_SELF_SIGN_IDENTITY" | tr 'A-F' 'a-f')\""
+          grep -F "repo: ${GITHUB_REPOSITORY#*/}" "$app/Contents/Resources/app-update.yml"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: desktop-mac
+          path: |
+            ${{ runner.temp }}/release/*.zip
+            ${{ runner.temp }}/release/*.zip.blockmap
+            ${{ runner.temp }}/release/latest-mac.yml
+            ${{ runner.temp }}/release/nightly-mac.yml
+          if-no-files-found: error
+
+  # The archives SSH remotes download to run the desktop's own server version. The x64 leg also packages
+  # the Windows app, which embeds that archive as its WSL runtime; Linux packages it faster than Windows.
+  linux-cli:
+    needs: [resolve, prepare]
+    strategy:
+      matrix:
+        include:
+          - arch: x64
+            runner: ubuntu-24.04
+            rust_target: x86_64-unknown-linux-gnu
+            windows: true
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+            rust_target: aarch64-unknown-linux-gnu
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    env:
+      VERSION: ${{ needs.resolve.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: self-build-source
+          path: ${{ runner.temp }}/source
+
+      - name: Unpack the rebased source
+        run: tar -xzf "$RUNNER_TEMP/source/source.tar.gz" -C "$GITHUB_WORKSPACE"
+
+      - uses: ./.github/actions/setup-ci-deps
+        with:
+          install-args: --filter=t3... --filter=@t3tools/web... --filter=@t3tools/scripts... ${{ matrix.windows && '--filter=@t3tools/desktop...' || '' }}
+
+      - uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87 # stable
+        with:
+          toolchain: stable
+          targets: ${{ matrix.rust_target }}
+
+      - uses: ./.github/actions/setup-apt-mirrors
+
+      # libsecret: the desktop build compiles the Linux browser secret helper before packaging any platform.
+      - name: Install build packages
+        run: sudo apt-get update && sudo apt-get install -y patchelf ${{ matrix.windows && 'libsecret-1-dev pkg-config' || '' }}
+
+      - name: Build the CLI archive
+        run: |
+          cp .env.example .env
+          node scripts/update-release-package-versions.ts "$VERSION"
+          vp run --filter t3 build
+          node scripts/apply-web-brand-assets.ts production apps/server/dist/client
+          node apps/server/scripts/cli.ts build-exe --verbose
+          cargo build --locked --release --manifest-path native/resource-monitor/Cargo.toml --target "${{ matrix.rust_target }}"
+          monitor_dir="$RUNNER_TEMP/cli-resource-monitor/linux-${{ matrix.arch }}"
+          mkdir -p "$monitor_dir"
+          cp "native/resource-monitor/target/${{ matrix.rust_target }}/release/t3-resource-monitor" "$monitor_dir/"
+          node scripts/build-cli-archive.ts --platform linux --arch "${{ matrix.arch }}" --version "$VERSION" \
+            --resource-monitor-dir "$RUNNER_TEMP/cli-resource-monitor" --output-dir release-cli
+
+      - name: Smoke-test the CLI archive
+        run: node scripts/smoke-cli-archive.ts --archive release-cli/* --expect-version "$VERSION"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: cli-linux-${{ matrix.arch }}
+          path: release-cli/*
+
+      # cargo-xwin spends about 6 minutes downloading the MSVC runtime, so the built monitor is cached.
+      - name: Cache the Windows resource monitor
+        if: matrix.windows
+        id: windows_monitor
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: native/resource-monitor/target/x86_64-pc-windows-msvc/release/t3-resource-monitor.exe
+          key: resource-monitor-x86_64-pc-windows-msvc-${{ hashFiles('native/resource-monitor/Cargo.lock', 'native/resource-monitor/Cargo.toml', 'native/resource-monitor/src/**') }}
+
+      - uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
+        if: matrix.windows && steps.windows_monitor.outputs.cache-hit != 'true'
+        with:
+          tool: cargo-xwin@0.23.1
+
+      - name: Build the Windows resource monitor
+        if: matrix.windows && steps.windows_monitor.outputs.cache-hit != 'true'
+        run: |
+          rustup target add x86_64-pc-windows-msvc
+          cargo xwin build --locked --release --manifest-path native/resource-monitor/Cargo.toml --target x86_64-pc-windows-msvc
+
+      - name: Package the Windows app
+        if: matrix.windows
+        env:
+          T3CODE_DESKTOP_REUSE_RESOURCE_MONITOR: true
+        run: |
+          vp run dist:desktop:artifact --platform win --target nsis --arch x64 --build-version "$VERSION" \
+            --wsl-runtime release-cli/t3-*-linux-x64.tar.gz --output-dir "$RUNNER_TEMP/windows" --keep-stage --verbose
+
+      # The Windows job runs what Linux cannot: the packaged natives and the cross-linked resource monitor.
+      - name: Stage the Windows verification inputs
+        if: matrix.windows
+        run: |
+          mkdir verify
+          unpacked="$(ls -d "${TMPDIR:-/tmp}"/t3code-desktop-win-stage-*/app/dist/win-unpacked)"
+          tar -C "$(dirname "$unpacked")" -cf verify/unpacked.tar win-unpacked
+          # build-desktop-artifact.ts's own import.meta.main guard must not run its CLI inside the bundle.
+          scripts/node_modules/.bin/esbuild scripts/verify-windows-desktop-artifact.ts --bundle --platform=node \
+            --format=esm --target=node24 --define:import.meta.main=false \
+            --banner:js="import{createRequire as __cr}from'node:module';const require=__cr(import.meta.url);" \
+            --outfile=verify/verify-windows-desktop-artifact.mjs
+
+      - uses: actions/upload-artifact@v7
+        if: matrix.windows
+        with:
+          name: verify-win-x64
+          path: verify/*
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 1
+
+      - uses: actions/upload-artifact@v7
+        if: matrix.windows
+        with:
+          name: desktop-win-x64
+          path: |
+            ${{ runner.temp }}/windows/*.exe
+            ${{ runner.temp }}/windows/*.exe.blockmap
+            ${{ runner.temp }}/windows/latest.yml
+            ${{ runner.temp }}/windows/nightly.yml
+          if-no-files-found: error
+          compression-level: 0
+
+  windows:
+    needs: [resolve, linux-cli]
+    runs-on: windows-2025
+    timeout-minutes: 15
+    env:
+      VERSION: ${{ needs.resolve.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: verify-win-x64
+          path: verify
+
+      - name: Verify the packaged natives
+        run: |
+          tar -C verify -xf verify/unpacked.tar
+          node verify/verify-windows-desktop-artifact.mjs --app-dir "$(cygpath -w "$PWD/verify/win-unpacked")" \
+            --arch x64 --build-version "$VERSION" --verbose
+          grep -F "repo: ${GITHUB_REPOSITORY#*/}" verify/win-unpacked/resources/app-update.yml
+
+      # cargo-xwin links this binary on Linux, and nothing else runs it before users do.
+      - name: Smoke-test the resource monitor
+        env:
+          MONITOR: verify/win-unpacked/resources/resource-monitor/t3-resource-monitor.exe
+        run: |
+          node --input-type=module <<'EOF'
+          import { spawn } from "node:child_process";
+          const monitor = spawn(process.env.MONITOR, { stdio: ["pipe", "pipe", "inherit"] });
+          monitor.stdout.setEncoding("utf8");
+          let output = "";
+          const exited = new Promise((resolve) => monitor.on("close", resolve));
+          const hello = await new Promise((resolve, reject) => {
+            monitor.on("error", reject);
+            monitor.on("close", () => reject(new Error(`Resource monitor exited before hello: ${output}`)));
+            monitor.stdout.on("data", (chunk) => {
+              output += chunk;
+              const end = output.indexOf("\n");
+              if (end !== -1) resolve(JSON.parse(output.slice(0, end)));
+            });
+          });
+          if (hello.type !== "hello" || hello.arch !== "x86_64") {
+            throw new Error(`Unexpected hello: ${JSON.stringify(hello)}`);
+          }
+          const send = (message) => monitor.stdin.write(`${JSON.stringify({ version: hello.version, ...message })}\n`);
+          send({ type: "configure", rootPid: process.pid, sampleIntervalMs: 1000 });
+          send({ type: "sampleNow", requestId: "verify" });
+          monitor.stdin.end();
+          const exitCode = await exited;
+          const sample = output
+            .split("\n")
+            .filter((line) => line.trim())
+            .map((line) => JSON.parse(line))
+            .find((message) => message.requestId === "verify");
+          if (exitCode !== 0 || sample?.type !== "snapshot" || !sample.processes.some((p) => p.pid === process.pid)) {
+            throw new Error(`Resource monitor exited ${exitCode} with: ${output}`);
+          }
+          console.log(`Resource monitor sampled ${sample.scannedProcessCount} processes.`);
+          EOF
+
+  # The release is created with every asset at once, so desktops never update to a version
+  # their SSH remotes cannot download or Windows cannot install.
+  publish:
+    needs: [resolve, prepare, mac, linux-cli, windows, fork-tests]
+    # Upstream tests in fork-changed files can only be fixed once the branch is on that base, so nightlies only report them.
+    if: >-
+      !cancelled() && github.ref_name == github.event.repository.default_branch
+      && needs.mac.result == 'success' && needs.linux-cli.result == 'success' && needs.windows.result == 'success'
+      && (needs.fork-tests.result == 'success' || contains(needs.resolve.outputs.version, '-nightly.'))
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ needs.resolve.outputs.tag }}
+      VERSION: ${{ needs.resolve.outputs.version }}
+      LATEST: ${{ needs.resolve.outputs.latest }}
+      SOURCE_SHA: ${{ needs.prepare.outputs.source }}
+      TARGET_SHA: ${{ needs.prepare.outputs.target }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: cli-linux-*
+          merge-multiple: true
+          path: cli
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: "{desktop-*,release-notes}"
+
+      - uses: actions/download-artifact@v8
+        if: env.SOURCE_SHA != env.TARGET_SHA
+        with:
+          name: resolved-commits
+          path: ${{ runner.temp }}/resolved
+
+      - name: Push the tested branch
+        if: env.SOURCE_SHA != env.TARGET_SHA
+        env:
+          PUSH_TOKEN: ${{ secrets.SELF_BUILD_TOKEN }}
+        run: |
+          cd "$RUNNER_TEMP/resolved"
+          git init --quiet
+          git fetch --no-tags https://github.com/pingdotgg/t3code.git "refs/tags/$TAG"
+          git fetch ./resolved.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = "$TARGET_SHA"
+          ref="refs/heads/$GITHUB_REF_NAME" lease="--force-with-lease=$ref:$SOURCE_SHA"
+          # The release tag needs TARGET_SHA in this repo; nightlies park it on their own branch so stable rebases never start from a nightly.
+          if [[ "$VERSION" == *-nightly.* ]]; then ref+="-nightly" lease="--force"; fi
+          git push "$lease" "https://x-access-token:$PUSH_TOKEN@github.com/$GITHUB_REPOSITORY.git" "$TARGET_SHA:$ref"
+
+      - name: Publish the release
+        run: |
+          (cd cli && sha256sum t3-*.tar.gz > SHA256SUMS && cat SHA256SUMS)
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq ".[] | select(.draft and .tag_name == \"v$VERSION\") | .id" \
+            | while read -r id; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"; done
+          gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$TARGET_SHA" \
+            --latest="$LATEST" --prerelease="$([[ "$VERSION" == *-nightly.* ]] && echo true || echo false)" \
+            --title "T3 Code $VERSION (self-build of $TAG)" --notes-file release-notes/notes.md \
+            desktop-mac/*.zip desktop-mac/*.zip.blockmap desktop-mac/*-mac.yml \
+            desktop-win-x64/*.exe desktop-win-x64/*.exe.blockmap desktop-win-x64/*.yml \
+            cli/t3-*.tar.gz cli/SHA256SUMS
+
+  android-server:
+    needs: [resolve, publish]
+    if: ${{ !cancelled() && needs.publish.result == 'success' }}
+    uses: ./.github/workflows/android-server.yml
+    with:
+      release: v${{ needs.resolve.outputs.version }}
+
+  fork-tests:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: self-build-source
+          path: ${{ runner.temp }}/source
+
+      - name: Unpack the rebased source
+        run: tar -xzf "$RUNNER_TEMP/source/source.tar.gz" -C "$GITHUB_WORKSPACE"
+
+      - uses: ./.github/actions/setup-ci-deps
+
+      - name: Type check mobile and packaging scripts
+        run: vp run --filter @t3tools/mobile --filter @t3tools/scripts typecheck
+
+      - name: Run the tests this fork changes
+        run: |
+          mapfile -t tests < "$RUNNER_TEMP/source/fork-tests.txt"
+          (( ${#tests[@]} )) || exit 0
+          vp test run "${tests[@]}"
+
+  # One open issue per failure streak: its assignee is notified once, and later failures update it.
+  notify:
+    needs: [resolve, prepare, mac, linux-cli, windows, publish, android-server, fork-tests]
+    if: always() && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      NEEDS: ${{ toJSON(needs) }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      TITLE: Self-build ${{ contains(needs.resolve.outputs.version, '-nightly.') && 'nightly ' || '' }}is failing
+    steps:
+      - name: Open, update or close the failure issue
+        run: |
+          failed="$(jq -r '[to_entries[] | select(.value.result == "failure") | .key] | join(", ")' <<<"$NEEDS")"
+          issue="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$TITLE\" in:title" \
+            --json number,title --jq "[.[] | select(.title == \"$TITLE\")][0].number // empty")"
+          if [[ -n "$failed" ]]; then
+            body="$(printf 'Latest failing run: %s\n\nFailed jobs: %s\n\nThis closes after the next run that builds with every job passing.' "$RUN_URL" "$failed")"
+            if [[ -n "$issue" ]]; then
+              gh issue edit "$issue" --repo "$GITHUB_REPOSITORY" --body "$body"
+            else
+              gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body "$body" --assignee "$GITHUB_REPOSITORY_OWNER"
+            fi
+          elif [[ -n "$issue" && "$(jq -r '.publish.result' <<<"$NEEDS")" == success ]] \
+            && ! jq -e 'any(.[]; .result == "cancelled")' <<<"$NEEDS" > /dev/null; then
+            gh issue close "$issue" --repo "$GITHUB_REPOSITORY" --comment "Fixed in $RUN_URL"
+          fi

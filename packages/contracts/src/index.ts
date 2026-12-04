@@ -71,6 +71,7 @@ export * from "./usage.ts";
 export * from "./scheduledTask.ts";
 export * from "./milestones.ts";
 export * from "./workflow.ts";
+export * from "./externalWait.ts";
 export * from "./worktreeMcp.ts";
 export * from "./resourceTelemetry.ts";
 export * from "./rpc.ts";
@@ -80,5 +81,9 @@ export * from "./agentFeedback.ts";
 export * from "./secretReference.ts";
 export * from "./settingsSecretValue.ts";
 export * from "./clientRpcPermissions.ts";
+<<<<<<< HEAD
 
 export * from "./readAloud.ts";
+=======
+export * from "./providerDefaultRuntimeMode.ts";
+>>>>>>> f49ecfc118 (feat: T3 Code fork features and self-build pipeline)

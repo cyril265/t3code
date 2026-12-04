@@ -116,6 +116,7 @@ import {
   openCodeToolTurnItem,
   stripOpenCodeReturnedSentMessage,
 } from "../toolItems.ts";
+import { withLiveUsage } from "./liveTurnTokenUsage.ts";
 
 const NativeGoal = Schema.NullOr(
   Schema.Struct({
@@ -3214,6 +3215,7 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
           turn.usage.cacheWrite += tokens.cache.write;
           turn.usage.output += tokens.output + tokens.reasoning;
           turn.usage.reasoning += tokens.reasoning;
+<<<<<<< HEAD
           const stepWindow = windowOf(
             turn.input.runtimePolicy.cwd,
             turn.input.modelSelection.model,
@@ -3226,6 +3228,13 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
             ...turn.providerTurn,
             tokenUsage: stepTokenUsage(tokens, stepWindow, yield* DateTime.now),
           });
+=======
+          const now = yield* DateTime.now;
+          return yield* emitProviderTurn(
+            turn,
+            withLiveUsage(turn.providerTurn, turnTokenUsage(turn, "running"), now),
+          );
+>>>>>>> 6449383194 (feat: T3 Code fork features and self-build pipeline)
         }
         case "session.retry.scheduled":
           return yield* updateRetry(state, turn, event.data, event.data.at - event.created);
