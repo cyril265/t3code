@@ -75,6 +75,7 @@ import {
   type PiRpcError,
   type PiRpcRecord,
 } from "./rpc.ts";
+import { piLiveUsageKey, piMessageModel } from "./liveUsage.ts";
 import {
   buildPiRpcLaunch,
   materializePiT3McpExtension,
@@ -375,7 +376,7 @@ function compactionTitle(status: PiCompactionStatus): string {
 
 type PiMessageTokenUsage = Pick<
   OrchestrationV2ProviderTurnTokenUsage,
-  "inputTokens" | "cachedInputTokens" | "outputTokens"
+  "inputTokens" | "cachedInputTokens" | "cacheWriteTokens" | "outputTokens"
 >;
 
 interface OpenPiSubagentTask {
@@ -386,7 +387,8 @@ interface OpenPiSubagentTask {
 
 interface ActivePiTurn {
   readonly turnInput: ProviderAdapter.ProviderAdapterV2TurnInput;
-  readonly providerTurn: OrchestrationV2ProviderTurn;
+  /** Carries the latest assistant message's `provider/model`, matching Pi's model slugs. */
+  providerTurn: OrchestrationV2ProviderTurn;
   readonly startedAt: DateTime.Utc;
   readonly itemOrdinals: Map<string, number>;
   nextItemOrdinal: number;
@@ -401,7 +403,7 @@ interface ActivePiTurn {
   adoptedWake: boolean;
   promptMayBeCommandOnly: boolean;
   latestCompactionAfterTokens: number | null;
-  lastLiveUsedTokens: number | null;
+  lastLiveUsageKey: string | null;
   lastMessageUsage: PiMessageTokenUsage | undefined;
   settleProbeGeneration: number;
   /** An extension may start compaction immediately after Pi emits agent_settled. */
@@ -1019,6 +1021,7 @@ export const makePiAdapterV2 = Effect.fn("makePiAdapterV2")(function* (
       const piMessageTokenUsage = (usage: unknown): PiMessageTokenUsage => {
         const uncachedInputTokens = nonNegativeInteger(usage, "input");
         const cachedInputTokens = nonNegativeInteger(usage, "cacheRead");
+        const cacheWriteTokens = nonNegativeInteger(usage, "cacheWrite");
         const outputTokens = nonNegativeInteger(usage, "output");
         return {
           ...(uncachedInputTokens === undefined
@@ -1030,6 +1033,7 @@ export const makePiAdapterV2 = Effect.fn("makePiAdapterV2")(function* (
                   (nonNegativeInteger(usage, "cacheWrite") ?? 0),
               }),
           ...(cachedInputTokens === undefined ? {} : { cachedInputTokens }),
+          ...(cacheWriteTokens === undefined ? {} : { cacheWriteTokens }),
           ...(outputTokens === undefined ? {} : { outputTokens }),
         };
       };
@@ -1163,13 +1167,14 @@ export const makePiAdapterV2 = Effect.fn("makePiAdapterV2")(function* (
           if (
             usedTokens === undefined ||
             usedTokens === 0 ||
-            usedTokens === turn.lastLiveUsedTokens ||
             contextWindow === null ||
             contextWindow === 0
           ) {
             return;
           }
-          turn.lastLiveUsedTokens = usedTokens;
+          const usageKey = piLiveUsageKey(usedTokens, (key) => nonNegativeInteger(usage, key));
+          if (usageKey === turn.lastLiveUsageKey) return;
+          turn.lastLiveUsageKey = usageKey;
           const updatedAt = yield* DateTime.now;
           yield* emit({
             type: "provider_turn.updated",
@@ -2535,6 +2540,8 @@ export const makePiAdapterV2 = Effect.fn("makePiAdapterV2")(function* (
             if (turn !== null && role === "assistant") {
               turn.sawAgentActivity = true;
               turn.messageOrdinal += 1;
+              const model = piMessageModel(event["message"]);
+              if (model !== undefined) turn.providerTurn = { ...turn.providerTurn, model };
             }
             const readSteer = role === "user" ? turn?.unreadSteers.shift() : undefined;
             if (turn !== null && readSteer !== undefined) {
@@ -2612,6 +2619,8 @@ export const makePiAdapterV2 = Effect.fn("makePiAdapterV2")(function* (
             if (reportedProvider && reportedModelId) {
               turn.reportedModel = `${reportedProvider}/${reportedModelId}`;
             }
+            // Older Pi sends usage only here; one sample per model request keeps cache misses visible.
+            yield* reportLiveUsage(turn, recordField(message, "usage"));
             if (recordString(message, "stopReason") === "error" && turn.failure === null) {
               turn.failure = makeProviderFailure({
                 message: recordString(message, "errorMessage") ?? "Pi reported a model error.",
@@ -4081,7 +4090,7 @@ export const makePiAdapterV2 = Effect.fn("makePiAdapterV2")(function* (
               promptMayBeCommandOnly:
                 compactCommand !== null || (payload?.message.trimStart().startsWith("/") ?? false),
               latestCompactionAfterTokens: null,
-              lastLiveUsedTokens: null,
+              lastLiveUsageKey: null,
               lastMessageUsage: undefined,
               settleProbeGeneration: 0,
               settleWhenIdle: false,

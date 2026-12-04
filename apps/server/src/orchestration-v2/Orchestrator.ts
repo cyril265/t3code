@@ -227,6 +227,13 @@ import { makeInterruptResultTurnItem } from "./runInterruptResult.ts";
 import { ProviderSessionManagerV2 } from "./ProviderSessionManager.ts";
 import { ProviderSwitchServiceV2 } from "./ProviderSwitchService.ts";
 import { isAutomaticCompletionRun, queuedRunsInDeliveryOrder } from "./QueuedRunOrder.ts";
+import {
+  makeQueueResumeAfterCompaction,
+  queuedCommandStopReason,
+  queuedCommandStopsActiveRun,
+  type QueuedCommandStop,
+} from "./steeredCompaction.ts";
+import { sessionIdsDetachedByWorkspaceChange } from "./workspaceSwitch.ts";
 import { isRuntimePolicyAboveCeilingError, RuntimePolicyV2 } from "./RuntimePolicy.ts";
 import {
   endOrphanedNativeSubagent,
@@ -5310,7 +5317,10 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       command.type === "thread.archive" || command.type === "thread.settle"
         ? (providerContext?.providerSessions ?? []).map((session) => session.id)
         : workspaceSessionsDetach
-          ? (providerContext?.providerSessions ?? []).map((session) => session.id)
+          ? sessionIdsDetachedByWorkspaceChange(
+              command.type,
+              providerContext?.providerSessions ?? [],
+            )
           : command.type === "thread.runtime-mode.set"
             ? (providerContext?.providerSessions ?? [])
                 .filter(
@@ -8400,9 +8410,10 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       (yield* goalDriverFor(command, modelSelection.instanceId)) === undefined
         ? null
         : parsedGoalCommand;
+    const compaction = isCompactionCommandMessage({ role: "user", ...command });
     // A goal command keeps the run it was sent at; the goal handling below queues it.
     let dispatchMode =
-      goalCommand === null
+      goalCommand === null && !compaction
         ? resolveMessageDispatch(projection, command)
         : resolveMessageDispatchIntent(projection, command.dispatchMode, command.deliveryIntent);
     if (dispatchMode.type === "steer_active" || dispatchMode.type === "restart_active") {
@@ -8508,7 +8519,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     let queuedRunStop:
       | { readonly runId: RunId; readonly reason: string; readonly skipsHeldQueue?: true }
       | undefined;
-    if (goalCommand !== null) {
+    if (goalCommand !== null || compaction) {
       // A goal command never joins a running turn. One that starts or ends goal
       // work stops the run and goes first in the queue; the rest wait. A send
       // that asked to be queued (no delivery intent) only queues, and a run
@@ -8529,11 +8540,11 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         );
         if (
           isLiveRun(target) &&
-          goalCommandStopsActiveRun(goalCommand, goal?.status ?? null) &&
+          queuedCommandStopsActiveRun(goalCommand, command.deliveryIntent, goal?.status ?? null) &&
           (targetMessage === undefined || !isNativeMaintenanceCommand(targetMessage)) &&
           !(yield* stopReachedRun(command, command.threadId, target.id))
         ) {
-          queuedRunStop = { runId: target.id, reason: "Stopped to apply /goal" };
+          queuedRunStop = { runId: target.id, reason: queuedCommandStopReason(goalCommand) };
         }
         dispatchMode = { type: "queue_after_active" };
       }
@@ -13438,6 +13449,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     );
     // A compacting turn cannot take steering input, so steering skips the compaction instead.
     if (
+      !isCompactionCommandMessage(queuedMessage) &&
       target !== undefined &&
       targetMessage !== undefined &&
       isCompactionCommandMessage(targetMessage)
@@ -13509,10 +13521,10 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         (candidate) => candidate.id === target?.providerThreadId,
       )?.goal;
       const stops =
-        goalCommand !== null &&
+        (goalCommand !== null || isCompactionCommandMessage(queuedMessage)) &&
         target !== undefined &&
         isLiveRun(target) &&
-        goalCommandStopsActiveRun(goalCommand, goal?.status ?? null) &&
+        (goalCommand === null || goalCommandStopsActiveRun(goalCommand, goal?.status ?? null)) &&
         (targetMessage === undefined || !isNativeMaintenanceCommand(targetMessage)) &&
         !(yield* stopReachedRun(command, command.threadId, target.id));
       const alreadyFirst =
@@ -13544,7 +13556,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         projection,
         queuedRunId: queuedRun.id,
         targetRunId: stops ? target.id : undefined,
-        reason: "Stopped to apply /goal",
+        reason: queuedCommandStopReason(goalCommand),
         now,
       });
     }
@@ -16130,7 +16142,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       >;
       readonly events: Ref.Ref<Array<OrchestrationV2DomainEvent>>;
       readonly effects: Ref.Ref<Array<PendingOrchestrationEffectV2>>;
-      readonly projection: Pick<OrchestrationV2ThreadProjection, "runs" | "messages">;
+      readonly projection: QueuedCommandStop["projection"];
       readonly queuedRunId: RunId;
       readonly targetRunId: RunId | undefined;
       readonly reason: string;
@@ -16186,10 +16198,22 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       const enqueued = yield* Ref.get(interruptEffects);
       yield* Ref.update(events, (existing) => [...existing, ...written]);
       yield* Ref.update(effects, (existing) => [...existing, ...enqueued]);
+      yield* queueResumeAfterCompaction(input);
       // Like Stop: a run stopped before its provider started also abandons that start.
       return interrupted.value;
     },
   );
+
+  // Annotated because it dispatches a message from inside message dispatch.
+  const queueResumeAfterCompaction: (
+    input: QueuedCommandStop,
+  ) => Effect.Effect<void, OrchestratorV2Error> =
+    makeQueueResumeAfterCompaction<OrchestratorV2Error>({
+      getProjectionWithPendingEvents,
+      dispatchMessage,
+      emit,
+      hasLiveRun,
+    });
 
   const dispatchThreadStop = Effect.fn("Orchestrator.dispatchThreadStop")(function* (
     command: Extract<OrchestrationV2ServerCommand, { readonly type: "thread.stop" }>,

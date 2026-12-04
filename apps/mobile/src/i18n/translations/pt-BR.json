@@ -11384,6 +11384,24 @@
   "916ef61df1b2381a": "Tentar carregar mais issues novamente",
   "ceb3277ddbff1866": "Carregar mais issues",
   "c0a2d58ea50122a3": "O rastreador recusou.",
+<<<<<<< HEAD
+=======
+  "255cee0e782b345c": "Nova thread em…",
+  "03bc8a7318d5c286": "Gerenciar ambientes",
+  "6c6f3fe0e66aed59": "Uso",
+  "9a9813c9ac981d18": "Fazer a triagem de um problema",
+  "6c4164f24180e0ec": ["Em ", ["environment"]],
+  "c994fd04f92ed6ed": "Nesta máquina",
+  "abd95723403df0ca": ["Nova thread em ", ["project"]],
+  "8253bf01dd74b3f5": "Ir para arquivo",
+  "b0fa7077d63b1b71": "Abrir terminal",
+  "e5303c69b96c06dc": "Revisar alterações",
+  "d06b4f34bb41ab30": "Copiar link do PR ou thread",
+  "ee6c5844f9bfa854": "Compartilhar com convidado",
+  "37217296b2d03faf": "Mover para projeto…",
+  "338147cdb95ab166": "Continuar em outra máquina",
+  "4e5476e3ca5fb3ab": ["Nova thread · ", ["environment"]],
+>>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
   "f101ed3586e8039c": "Fechar paleta de comandos",
   "fc080539514cc277": "Pesquisar comandos, projetos e threads",
   "dbc0288da29ce1d4": "Pesquisando mensagens…",
@@ -11401,7 +11419,61 @@
   "d80ba0b64baf79e6": "Estreitar painel",
   "8451b629b604f32b": [["width"], " pontos de largura"],
   "f5e7433b460e2114": "Projeto não adicionado",
+<<<<<<< HEAD
   "3b89afbe41e33667": "Caminho da pasta",
+=======
+  "87bead743baad3be": [
+    "Esta conexão não pode adicionar projetos agora. Os arquivos existentes continuam em ",
+    ["path"],
+    "."
+  ],
+  "cb1112229fdd0e39": "Projeto adicionado",
+  "b7dc7d87177ab427": "O projeto foi criado, mas ainda não chegou a este dispositivo. Ele aparecerá na lista de projetos quando a conexão se atualizar.",
+  "f547f83be0bbe900": "Criado sem um primeiro commit",
+  "9311d191093f2b50": ["Não foi possível criar o repositório no ", ["provider"]],
+  "3b89afbe41e33667": "Caminho da pasta",
+  "ea5758af01cd62b9": "Inicie ou reconecte um ambiente antes de adicionar um projeto.",
+  "e0d8f72e5eb2c0a9": ["Repositório do ", ["provider"]],
+  "50202720d8a9c7b6": "Clonar a partir de uma URL remota",
+  "43041d19ddc9da7c": ["Clonar ", ["provider"], " ", ["hint"]],
+  "feb51d2aa0bc4416": "Novo projeto",
+  "cf93d7faa23297bd": "Criar um novo repositório Git a partir de um nome",
+  "49d1fea9aeb4b81f": "Pasta local",
+  "ea32f6cc2405afb2": "Procurar uma pasta no disco",
+  "5082405bb2a3d920": "Esta conexão não pode adicionar projetos.",
+  "98c8a37e64c214c8": "Esta conexão não pode clonar projetos.",
+  "3cdc82d6554f7846": "Continuar",
+  "6ed794c5b109c48f": "Procurar repositório",
+  "48340d313b1ee61e": "Navegar pelas pastas",
+  "302a342c960809a4": "Esta conexão não pode navegar pelas pastas do host.",
+  "12d14d309624aefd": "Esta pasta ainda não existe. A clonagem a cria.",
+  "14bbcad4e392e8f7": ["Cria ", ["path"], " em ", ["environment"]],
+  "7c3adb711cde1998": ["Cria ", ["path"]],
+  "3a406f232980d076": ["Vai para ", ["path"], " em ", ["environment"]],
+  "aff931ed5de6d89b": ["Vai para ", ["path"]],
+  "49220c6d90bbe648": ["Criar repositório privado no ", ["provider"]],
+  "47d6ff1f1ce9259b": "Criar projeto",
+  "773b27e0db18f18e": "Adicionar projeto existente",
+  "ba013365eeb16a3c": "Abra uma pasta ou clone um repositório",
+  "a2b6a9bf7a33afb7": "Alterar pasta do projeto",
+  "e7bd97e7e42f893c": "Escolher uma pasta de trabalho",
+  "39db243430e8a76e": "Usar pasta",
+  "a0f6a0dbc5d114e1": "Ainda há uma mensagem aguardando envio neste dispositivo. Envie ou descarte-a primeiro.",
+  "36ece9a6a959f73c": "Não foi possível iniciar a clonagem.",
+  "314c0ce228e82d6e": "Destino do clone",
+  "d9923c1b9b9b32f5": "Mover",
+  "ecda9fcf706022e0": "Adicionar projeto e mover",
+  "b32c7529737314e1": "Clonar projeto",
+  "7fbd7ddab3647afc": ["Dar ao ", ["app"], " acesso a ", ["owner"]],
+  "2705d52ee06ccf36": [
+    "Ele não está instalado lá, então as solicitações ao GitHub para ",
+    ["repository"],
+    " usam seu próprio login e o limite de taxa menor dele."
+  ],
+  "096cc0de15e75327": "Instalar",
+  "45befddbe5a8053c": "Não foi possível abrir o link",
+  "82527dc19c9b951d": "Não foi possível carregar os rascunhos, então o prompt não foi adicionado.",
+>>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
   "d9d9a3d7a0cf8739": ["PR #", ["number"]],
   "a648ff3ea5ccb1f3": "Não foi possível copiar",
   "3446540566683f55": "Mencionar um usuário",
@@ -12080,6 +12152,17 @@
   "b10ae6065e6c2f3f": "Indisponível nesta plataforma",
   "2c4a1f91841daf05": "Uma thread, mesma conversa",
   "f6073c3a3b8a7b7a": "Uma thread, sessão nova",
+<<<<<<< HEAD
+=======
+  "34eb59d0956c8bd9": "Por webhook",
+  "4ca0309557e3e88e": ["Uma vez, ", ["date"], " às ", ["time"]],
+  "ad885e061b84a9aa": ["Cron: ", ["expression"]],
+  "dacb40d170b2af7d": "Todos os dias",
+  "d233ff3336e524e0": [["days"], " às ", ["time"]],
+  "40a6e4f62efd2581": [["days"], " às ", ["time"], " ", ["zone"]],
+  "d1a4bc08377537c4": "Dias úteis",
+  "3ee11581d8862b41": "Escolher dias",
+>>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
   "767c5d67fe1a1da5": [["label"], ", ", ["value"]],
   "3fd00c81db91d7e3": ["Remover filtro ", ["number"]],
   "88811154ed734369": "Nenhum ambiente corresponde a estes filtros. Altere o filtro acima.",
@@ -12091,9 +12174,67 @@
   "a96c8598ac960564": "Descartar alterações",
   "ca125bcb6f054c11": "Conecte um ambiente para criar uma tarefa agendada.",
   "6736b8861264ef69": "Nenhum ambiente corresponde aos filtros atuais. Altere os filtros para criar uma tarefa.",
+<<<<<<< HEAD
+=======
+  "cc10e21581cfcf1b": "Limite de idade inválido",
+  "7e3fe38a53ce718a": ["Informe minutos inteiros de 1 a ", ["max"], " ou deixe em branco."],
+  "5e234c337a1af33b": "\"Uma vez\" não está disponível aqui",
+  "68c10cbbb0399ed2": [
+    "Este ambiente roda uma versão antiga do ",
+    ["product"],
+    ". Atualize-o para agendar uma tarefa única ou escolha outro agendamento."
+  ],
+  "31bcf03b79fef6ff": "O cron não está disponível aqui",
+  "b82cec405847175c": [
+    "Este ambiente está usando uma versão antiga do ",
+    ["product"],
+    ". Atualize-a para usar o cron ou escolha outro tipo de agendamento."
+  ],
+  "5f7ca59ac6359398": "Expressão cron inválida",
+  "59a76dc08f065cf7": "Use cinco campos: minuto, hora, dia do mês, mês e dia da semana.",
+  "a401b88ac0ef40f3": "Filtro inválido",
+  "29b296900c01419b": "Configurações de webhook inválidas",
+  "01df4954e6f6ed98": "Cada chave de deduplicação deve conter um placeholder de requisição válido. A janela de agrupamento deve ter segundos inteiros de 10 a 3600 ou ficar em branco.",
+  "cc96c451cbd93a5f": "Tarefa incompleta",
+  "6b02d0bb48326582": "Adicione um nome, um prompt, um projeto, um modelo, um agendamento válido e o caminho do checkout, se necessário.",
+  "8291edd601f8134e": "Projeto indisponível",
+  "064fe3bf831fc9ef": "Escolha um projeto neste ambiente.",
+  "aed7d9326b2354d5": "Não foi possível salvar a tarefa",
+  "54a91ff60df73f67": "Executa em",
+  "d4edf5fdae30568c": "Tarefa",
+  "1381f649a54865d2": "Nome",
+  "fcfef3208e148d3c": "Verificar issues",
+  "0311ab4e64a48fbf": "Contexto",
+  "614cb7779d6932a5": "Nenhum projeto disponível",
+  "a24d19fb446705f6": "Nenhum modelo disponível",
+  "2103f4975328c00d": "Cada execução inicia uma nova thread.",
+  "afe23b12c7029da3": "As execuções continuam uma única conversa. A primeira execução inicia a thread. Excluí-la também exclui esta tarefa.",
+  "7727e51950850a6e": "As execuções continuam uma única conversa. Excluí-la também exclui esta tarefa.",
+  "73c678900f43eb97": "As execuções compartilham uma thread, cada uma em uma sessão nova sem o contexto das execuções anteriores. A primeira execução inicia a thread. Excluí-la também exclui esta tarefa.",
+  "5e40373706a2f8cd": "As execuções compartilham uma thread, cada uma em uma sessão nova sem o contexto das execuções anteriores. Excluí-la também exclui esta tarefa.",
+  "77a5ed2fca169850": "As execuções vão para",
+  "cdb305d7c5065a39": "Thread",
+  "9d1b5fc49478c312": "Iniciada pela primeira execução",
+  "d4b2f7ee5a355f8b": "Workspace",
+  "a7b5526677a20ae6": "Executar em",
+  "688481c7d3782a33": "Novo worktree",
+  "40c306c1398a9180": "Checkout do projeto",
+  "e5cd49b83744005e": "Checkout específico",
+  "855b8ea5de8616f2": "Caminho do checkout",
+  "9f0a7987478b5887": "Agendamento",
+  "39ca41c35271387c": "Em um horário",
+  "c762ca23f1fbabe1": "Uma vez",
+  "6fc1033f8bf7f4ed": "Intervalo",
+  "68ecbf2aab3c0c28": "Cron",
+>>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
   "88371b74f569f3ce": ["Horário, ", ["time"], " ", ["zone"]],
   "a274f39c481a4760": ["Horário, ", ["time"]],
   "350a8c37a8518226": "Repetição",
+<<<<<<< HEAD
+=======
+  "e3c6dbaa22519ac7": [["reason"], " Mude a tarefa para um timer ou desative-a para salvá-la."],
+  "d1c3bcd77f4def6f": "Minuto, hora, dia do mês, mês, dia da semana",
+>>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
   "cc181225a24c3e9a": ["Data, ", ["date"]],
   "6fd2a4b4beb6fdc4": "Tarefa ativada",
   "240d74d5b3cc8755": "Copiar URL do webhook",
@@ -12729,6 +12870,12 @@
   "95954cda3130bded": "Envie o feedback da aprovação sem anexos nem contexto adicional.",
   "3dc87739c7bec663": "Não foi possível editar a mensagem",
   "2d70e3b344c65591": "Não foi possível exibir a conversa",
+<<<<<<< HEAD
+=======
+  "84f4cf2931251360": "Envie um feedback para recusar esta solicitação",
+  "071b8c1c6ac06f60": "Envie uma mensagem para recusar e redirecionar o agente",
+  "4cf9f622f256004d": "Pasta de trabalho ausente",
+>>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
   "3931dd33281646aa": "Iniciando a tarefa…",
   "1e4799a24780496c": "Copiar link do prompt",
   "c8b554791f39f200": [["title"], " ", ["before"], " → ", ["after"], " tokens"],
@@ -12896,10 +13043,28 @@
   ],
   "ad759f5617a56aad": "A thread dele ainda não está disponível",
   "2a61b633ec5035a5": "Nenhum agente ainda",
+<<<<<<< HEAD
+=======
+  "16b4c53c12aac779": "Escolher pasta",
+  "73ec94623d406aa9": "Continuar sem projeto",
+  "82bae19370780d87": "Verificar novamente",
+  "498701a5b08b60f0": "Mover conversa para projeto",
+  "fcd156036dc2d6e9": "Não foi possível alterar o espaço de trabalho.",
+  "6984eaf8ef935d1e": "Mover conversa",
+>>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
   "0ee67c40e79362f8": "Pasta de trabalho ausente",
   "2df76011417604dd": "Esta conversa continuará em uma pasta vazia. O histórico permanece aqui.",
   "9ed416604a3e6a5f": "O histórico da conversa é mantido. Os arquivos ficam na pasta atual.",
   "6837963e9a802a65": "Pasta atual",
+<<<<<<< HEAD
+=======
+  "d78f456d2f703d4b": ["Retoma ", ["date"], "."],
+  "d9bd02973d2041d5": ["Redefinido em ", ["date"], "."],
+  "08dda9f2f412fd4b": ["Redefine ", ["date"], "."],
+  "c91d9833437dbf90": "O horário de renovação já passou. Tente a thread novamente manualmente.",
+  "830ed4961b01d18e": "Não foi possível alterar a recuperação de limite.",
+  "50a3c440d5b8a97c": "Copiar pedido para o administrador",
+>>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
   "e3c5b4c1821c139f": "Não foi possível copiar a solicitação. Tente novamente.",
   "e2dd1df33d37f171": "Limite de uso do ChatGPT atingido",
   "10521545b6e92148": "O projeto selecionado não está disponível. Reconecte e tente novamente.",
@@ -13531,6 +13696,7 @@
   "1ab119761e56e578": "Define as aparências clara e escura",
   "24acaf6376f08666": ["Tema ", ["theme"]],
   "fc81bc22e1922b68": ["Aparência ", ["mode"]],
+<<<<<<< HEAD
   "8d545d54c0a9e950": "Oculta os comandos, edições e pesquisas que os agentes executam. \"Ocultar bem-sucedidas\" mantém as falhas. Zen mostra só as respostas finais. Aprovações, perguntas e erros sempre aparecem.",
   "206e7ded56e57bd0": "Salvo em Fotos",
   "3ddbe29369a0f958": "O vídeo é grande demais para compartilhar como arquivo",
@@ -13848,6 +14014,7 @@
         "other": ["Não foi possível despertar ", ["count"], " threads"]
       }
     ]
+<<<<<<< HEAD
   ],
   "589c51f650ba0b4d": [
     [
@@ -13976,6 +14143,7 @@
   "ee904ce2d9eb12e8": "Não foi possível carregar esta imagem.",
   "3b4425712658dc07": "Permita que o T3 Code adicione fotos nos Ajustes.",
   "9cbfb8fc9be6b579": ["Monitorando os pull requests ", ["references"]],
+<<<<<<< HEAD
   "8aa9ad39cfb09049": "O relay está limitando as atualizações de atividade do agente deste ambiente.",
   "a00650204a67f954": "Só é possível parear diretamente um endereço encontrado pelo T3 Connect.",
   "3706b4712aa54731": "Conecte-se a este ambiente antes de parear diretamente.",
@@ -14124,4 +14292,20 @@
   ],
   "c868b348e6b2f4b0": "Remover da fila",
   "a8edc9a3b31cf829": "Remover da fila?"
+=======
+  "8aa9ad39cfb09049": "O relay está limitando as atualizações de atividade do agente deste ambiente."
+=======
+  ]
+=======
+  "07b88f0e514ec75b": "Esquema de cores",
+  "8892e553d5365d77": "Temas",
+  "74f2a3cac928b01b": "Mostrar tudo",
+  "99143ca58211f28b": "Ocultar bem-sucedidas",
+  "729aee320c60dae6": "Ocultar todas",
+  "85e05be6a9ae3c23": "Zen",
+  "9ef3a733ac26bb62": "Chamadas de ferramentas no chat",
+  "8d545d54c0a9e950": "Oculta os comandos, edições e pesquisas que os agentes executam. \"Ocultar bem-sucedidas\" mantém as falhas. Zen mostra só as respostas finais. Aprovações, perguntas e erros sempre aparecem."
+>>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
+>>>>>>> f49ecfc118 (feat: T3 Code fork features and self-build pipeline)
+>>>>>>> 6449383194 (feat: T3 Code fork features and self-build pipeline)
 }

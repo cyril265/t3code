@@ -105,6 +105,8 @@ import { useSettingsScope } from "./SettingsScopeContext";
 import { EnvironmentRow, useEnvironmentTransportLabel } from "./EnvironmentRow";
 import { SettingsGroup } from "./SettingsGroup";
 import { settingsScopeEnvironmentLabel, settingsScopeEnvironmentLabels } from "./settingsScopeAxis";
+import { CRON_UNAVAILABLE, DEFAULT_CRON_EXPRESSION } from "./scheduledTaskCron";
+import { ScheduledTaskCronField, ScheduledTaskCronToggle } from "./ScheduledTaskCronField";
 import {
   WEBHOOK_SIGNATURE_DEFAULTS,
   changeDraftProject,
@@ -203,6 +205,7 @@ const EMPTY_DRAFT: DraftState = {
   scheduleMode: "fixed",
   intervalMinutes: "15",
   timeOfDay: "09:00",
+  cronExpression: DEFAULT_CRON_EXPRESSION,
   runAt: "",
   savedRunAt: "",
   weekdays: new Set([1, 2, 3, 4, 5]),
@@ -1614,8 +1617,14 @@ function ScheduledTaskEditorForm({
     task?.schedule.type === "once";
   const offersThreadModes =
     environment?.serverConfig?.environment.capabilities.scheduledTaskThreadModes === true;
+<<<<<<< HEAD
   const offersGateScripts =
     environment?.serverConfig?.environment.capabilities.scheduledTaskGateScripts === true;
+=======
+  const offersCron =
+    environment?.serverConfig?.environment.capabilities.cronSchedules === true ||
+    task?.schedule.type === "cron";
+>>>>>>> 6449383194 (feat: T3 Code fork features and self-build pipeline)
   const connected =
     environment?.connection.phase === "connected" && environment.serverConfig !== null;
   const tasksQuery = useEnvironmentQuery(
@@ -1783,6 +1792,10 @@ function ScheduledTaskEditorForm({
         gt`Once is not available here`,
         gt`This environment runs an older T3 Code. Update it to schedule a one-time task, or pick another schedule.`,
       );
+      return;
+    }
+    if (schedule.type === "cron" && !offersCron) {
+      reportFailure(CRON_UNAVAILABLE.title, CRON_UNAVAILABLE.description);
       return;
     }
     if (draft.workspaceMode === "existing_worktree" && !draft.existingWorktreePath.trim()) {
@@ -2132,6 +2145,7 @@ function ScheduledTaskEditorForm({
                     mode === "fixed" ||
                     mode === "once" ||
                     mode === "interval" ||
+                    mode === "cron" ||
                     mode === "webhook"
                   )
                     setDraft((current) => {
@@ -2166,6 +2180,7 @@ function ScheduledTaskEditorForm({
                 <Toggle value="interval">
                   <T>Every interval</T>
                 </Toggle>
+                {offersCron || draft.scheduleMode === "cron" ? <ScheduledTaskCronToggle /> : null}
                 <Toggle
                   value="webhook"
                   disabled={webhookDenial !== undefined && draft.scheduleMode !== "webhook"}
@@ -2375,6 +2390,13 @@ function ScheduledTaskEditorForm({
                   }
                 />
               </div>
+            ) : draft.scheduleMode === "cron" ? (
+              <ScheduledTaskCronField
+                value={draft.cronExpression}
+                onChange={(cronExpression) =>
+                  setDraft((current) => ({ ...current, cronExpression }))
+                }
+              />
             ) : draft.scheduleMode === "fixed" ? (
               <div className="flex flex-wrap items-center gap-3">
                 <div className="flex items-center gap-2">
