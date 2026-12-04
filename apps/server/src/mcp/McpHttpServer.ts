@@ -110,6 +110,8 @@ import * as WorktreeMcpService from "./WorktreeMcpService.ts";
 import * as PullRequestsHandlers from "./toolkits/pullRequests/handlers.ts";
 import * as ToolSearchHandlers from "./toolkits/toolSearch/handlers.ts";
 import { ToolSearchToolkit } from "./toolkits/toolSearch/tools.ts";
+import * as ExternalWaitHandlers from "./toolkits/externalWait/handlers.ts";
+import { ExternalWaitToolkit } from "./toolkits/externalWait/tools.ts";
 import { PullRequestsToolkit } from "./toolkits/pullRequests/tools.ts";
 import * as IssuesHandlers from "./toolkits/issues/handlers.ts";
 import { IssuesToolkit } from "./toolkits/issues/tools.ts";
@@ -1679,6 +1681,7 @@ export const layerTools = Layer.mergeAll(
   layerWorktreeToolkitRegistration,
   layerPullRequestsToolkit,
   layerIssuesToolkit,
+  toolkitRegistration(ExternalWaitToolkit, ExternalWaitHandlers.layer),
   layerDeviceToolkit,
   layerHtmlToolkit,
   layerMessageToolkit,

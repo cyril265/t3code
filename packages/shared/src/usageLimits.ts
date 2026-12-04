@@ -262,6 +262,7 @@ function accountKeyResolver(reports: Iterable<AccountReport>) {
 }
 
 const hubAccountName = (account: { readonly id: string }) => account.id.replace(/\.json$/i, "");
+export { accountKeyResolver, hubAccountName, limitsNotice, nativeReport };
 
 function limitAccountKeyResolver(presentations: LimitPresentations) {
   return accountKeyResolver(

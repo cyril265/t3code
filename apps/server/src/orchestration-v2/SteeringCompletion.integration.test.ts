@@ -1044,7 +1044,7 @@ it.effect.each(
         queued.modelSelection,
         status === "preparing" && !direct ? composerSelection : runSelection,
       );
-      for (const text of ["/compact", "/logout"]) {
+      for (const text of ["/logout"]) {
         yield* orchestrator.dispatch({
           type: "message.dispatch",
           commandId: CommandId.make(`queue-${text}`),
@@ -3215,7 +3215,11 @@ it.effect(
 const goalHarness = Effect.fn("goalHarness")(function* (
   name: string,
   nativeGoals?: boolean,
+<<<<<<< HEAD
   needsOwnTurn?: ProviderAdapter.ProviderAdapterV2["Service"]["needsOwnTurn"],
+=======
+  messageText = (message: OrchestrationV2ConversationMessage | undefined) => message?.text,
+>>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
 ) {
   const harness = yield* nextTurnSelectionHarness(
     name,
@@ -3251,7 +3255,7 @@ const goalHarness = Effect.fn("goalHarness")(function* (
     Effect.gen(function* () {
       const projection = yield* (yield* Orchestrator.OrchestratorV2).getThreadProjection(threadId);
       const textOf = (run: (typeof projection.runs)[number]) =>
-        projection.messages.find((message) => message.id === run.userMessageId)?.text;
+        messageText(projection.messages.find((message) => message.id === run.userMessageId));
       return {
         queue: projection.runs
           .filter((run) => run.status === "queued")
@@ -3490,8 +3494,276 @@ it.effect(
     }),
 );
 
+<<<<<<< HEAD
 // A fresh message skips compaction as its own turn, which steering a running turn would not.
 it.effect.each(["next"])("promoting %s into a compaction stops it and sends it next", (promoted) =>
+=======
+const resumeText = (message: OrchestrationV2ConversationMessage | undefined) =>
+  message?.createdBy === "agent" &&
+  message.creationSource === "server" &&
+  message.text.startsWith("Continue where you left off")
+    ? "(resume)"
+    : message?.text;
+
+// "agent steer" is how an MCP send steers: a steer mode with no delivery intent.
+const compactionHarness = Effect.fn("compactionHarness")(function* (name: string) {
+  const harness = yield* goalHarness(name, undefined, resumeText);
+  const send = (id: string, text: string, delivery: "queue" | "auto" | "steer" | "agent steer") =>
+    delivery === "queue" || delivery === "auto"
+      ? harness.send(id, text, delivery)
+      : Effect.gen(function* () {
+          const orchestrator = yield* Orchestrator.OrchestratorV2;
+          const threadId = ThreadId.make(`thread:${name}`);
+          const running = (yield* orchestrator.getThreadProjection(threadId)).runs.findLast(
+            (run) => run.status === "running",
+          );
+          yield* orchestrator.dispatch({
+            type: "message.dispatch",
+            commandId: CommandId.make(id),
+            threadId,
+            messageId: MessageId.make(`message:${id}`),
+            text,
+            attachments: [],
+            modelSelection: runSelection,
+            ...(delivery === "agent steer"
+              ? { dispatchMode: { type: "steer_active", targetRunId: running!.id } }
+              : { dispatchMode: { type: "start_immediately" }, deliveryIntent: delivery }),
+            createdBy: "user",
+            creationSource: "web",
+          });
+        });
+  return { ...harness, send };
+});
+
+it.effect.each([
+  { text: "/compact", delivery: "steer" },
+  { text: "/compact", delivery: "agent steer" },
+] as const)(
+  "stops the running turn and starts $text sent into it ($delivery) next",
+  ({ text, delivery }) =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const { events, started, steered, layer, startFirstTurn, send, read } =
+          yield* compactionHarness(`goal-steer-${text.length}-${delivery.length}`);
+        yield* Effect.gen(function* () {
+          const orchestrator = yield* Orchestrator.OrchestratorV2;
+          const worker = yield* EffectWorker.OrchestrationEffectWorkerV2;
+          const threadId = yield* startFirstTurn;
+          const secondTurnRunning = yield* orchestrator.streamDomainEvents.pipe(
+            Stream.filter(
+              (event) =>
+                event.type === "provider-turn.updated" &&
+                event.payload.status === "running" &&
+                event.payload.runAttemptId !== started[0]!.attemptId,
+            ),
+            Stream.take(1),
+            Stream.runDrain,
+            Effect.forkScoped({ startImmediately: true }),
+          );
+          yield* send("queued", "queued", "queue");
+          yield* send("goal", text, delivery);
+          yield* worker.drain();
+          yield* Fiber.join(secondTurnRunning);
+
+          assert.deepEqual(steered, []);
+          assert.deepEqual(yield* read(threadId), {
+            queue: text === "/compact" ? ["(resume)", "queued"] : ["queued"],
+            started: ["first", text],
+            stopRequested: true,
+          });
+          if (delivery !== "steer") return;
+
+          const compaction = started[1]!;
+          const settled = yield* orchestrator.streamDomainEvents.pipe(
+            Stream.filter(
+              (event) =>
+                event.type === "run.updated" &&
+                event.payload.id === compaction.runId &&
+                event.payload.status === "completed",
+            ),
+            Stream.take(1),
+            Stream.runDrain,
+            Effect.forkScoped({ startImmediately: true }),
+          );
+          const turn = (yield* orchestrator.getThreadProjection(threadId)).providerTurns.find(
+            (candidate) => candidate.runAttemptId === compaction.attemptId,
+          )!;
+          yield* Queue.offer(events, {
+            type: "provider_turn.updated",
+            driver,
+            providerTurn: { ...turn, status: "completed", completedAt: yield* DateTime.now },
+          });
+          yield* Queue.offer(events, {
+            type: "turn.terminal",
+            driver,
+            providerThreadId: turn.providerThreadId,
+            providerTurnId: turn.id,
+            runOrdinal: compaction.runOrdinal,
+            status: "completed",
+            failure: null,
+            threadDisposition: "reusable",
+          });
+          yield* Fiber.join(settled);
+          yield* worker.drain();
+          yield* orchestrator.resumeQueuedRuns;
+          yield* worker.drain();
+
+          assert.match(started[2]?.message.text ?? "", /^Continue where you left off/);
+          assert.deepEqual((yield* read(threadId)).queue, ["queued"]);
+        }).pipe(Effect.provide(layer));
+      }),
+    ),
+);
+
+it.effect.each(["/compact"])(
+  "queues an auto-delivered %s without stopping the running turn",
+  (text) =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const { steered, layer, startFirstTurn, send, read } = yield* compactionHarness(
+          `goal-clear-${text.length}`,
+        );
+        yield* Effect.gen(function* () {
+          const worker = yield* EffectWorker.OrchestrationEffectWorkerV2;
+          const threadId = yield* startFirstTurn;
+          yield* send("queued", "queued", "queue");
+          yield* send("clear", text, "auto");
+          yield* worker.drain();
+
+          assert.deepEqual(steered, []);
+          assert.deepEqual(yield* read(threadId), {
+            queue: ["queued", text],
+            started: ["first"],
+            stopRequested: false,
+          });
+        }).pipe(Effect.provide(layer));
+      }),
+    ),
+);
+
+it.effect.each(["/compact"])("promotes a queued %s by stopping the running turn", (text) =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const { started, steered, layer, startFirstTurn, send, read } = yield* compactionHarness(
+        `goal-promote-${text.length}`,
+      );
+      yield* Effect.gen(function* () {
+        const orchestrator = yield* Orchestrator.OrchestratorV2;
+        const worker = yield* EffectWorker.OrchestrationEffectWorkerV2;
+        const threadId = yield* startFirstTurn;
+        yield* send("queued", "queued", "queue");
+        yield* send("goal", text, "queue");
+        const goalRun = (yield* orchestrator.getThreadProjection(threadId)).runs.find(
+          (run) => run.userMessageId === MessageId.make("message:goal"),
+        )!;
+        yield* orchestrator.dispatch({
+          type: "queued-message.promote-to-steer",
+          commandId: CommandId.make("promote"),
+          threadId,
+          queuedRunId: goalRun.id,
+          targetRunId: started[0]!.runId,
+        });
+        yield* worker.drain();
+
+        assert.deepEqual(steered, []);
+        assert.deepEqual(yield* read(threadId), {
+          queue: text === "/compact" ? ["(resume)", "queued"] : ["queued"],
+          started: ["first", text],
+          stopRequested: true,
+        });
+      }).pipe(Effect.provide(layer));
+    }),
+  ),
+);
+
+it.effect("promoting /compact into a compaction moves it first without stopping it", () =>
+  Effect.gen(function* () {
+    const { events, layer, send, read, started, steered, startFirstTurn } = yield* goalHarness(
+      "compaction-promote-compact",
+    );
+    yield* Effect.gen(function* () {
+      const orchestrator = yield* Orchestrator.OrchestratorV2;
+      const worker = yield* EffectWorker.OrchestrationEffectWorkerV2;
+      const threadId = yield* startFirstTurn;
+      yield* send("compact", "/compact", "queue");
+      yield* send("queued", "queued", "queue");
+      yield* send("next", "/compact", "queue");
+      const settled = yield* orchestrator.streamDomainEvents.pipe(
+        Stream.filter(
+          (event) =>
+            event.type === "run.updated" &&
+            event.payload.id === started[0]!.runId &&
+            event.payload.status === "completed",
+        ),
+        Stream.take(1),
+        Stream.runDrain,
+        Effect.forkScoped({ startImmediately: true }),
+      );
+      const compacting = yield* orchestrator.streamDomainEvents.pipe(
+        Stream.filter(
+          (event) =>
+            event.type === "provider-turn.updated" &&
+            event.payload.status === "running" &&
+            event.payload.runAttemptId !== started[0]!.attemptId,
+        ),
+        Stream.take(1),
+        Stream.runDrain,
+        Effect.forkScoped({ startImmediately: true }),
+      );
+      const turn = (yield* orchestrator.getThreadProjection(threadId)).providerTurns[0]!;
+      yield* Queue.offer(events, {
+        type: "provider_turn.updated",
+        driver,
+        providerTurn: { ...turn, status: "completed", completedAt: yield* DateTime.now },
+      });
+      yield* Queue.offer(events, {
+        type: "turn.terminal",
+        driver,
+        providerThreadId: turn.providerThreadId,
+        providerTurnId: turn.id,
+        runOrdinal: started[0]!.runOrdinal,
+        status: "completed",
+        failure: null,
+        threadDisposition: "reusable",
+      });
+      yield* Fiber.join(settled);
+      yield* worker.drain();
+      yield* orchestrator.resumeQueuedRuns;
+      yield* worker.drain();
+      yield* Fiber.join(compacting);
+      const compactRun = (yield* orchestrator.getThreadProjection(threadId)).runs.find(
+        (run) => run.userMessageId === MessageId.make("message:compact"),
+      )!;
+      const nextRun = (yield* orchestrator.getThreadProjection(threadId)).runs.find(
+        (run) => run.userMessageId === MessageId.make("message:next"),
+      )!;
+      yield* orchestrator.dispatch({
+        type: "queued-message.promote-to-steer",
+        commandId: CommandId.make("promote"),
+        threadId,
+        queuedRunId: nextRun.id,
+        targetRunId: compactRun.id,
+      });
+      yield* worker.drain();
+
+      const projection = yield* orchestrator.getThreadProjection(threadId);
+      assert.deepEqual(steered, []);
+      assert.isFalse(
+        projection.turnItems.some(
+          (item) => item.type === "run_interrupt_request" && item.runId === compactRun.id,
+        ),
+      );
+      assert.deepEqual((yield* read(threadId)).queue, ["/compact", "queued"]);
+      assert.deepEqual(
+        started.map((turn) => turn.message.text),
+        ["first", "/compact"],
+      );
+    }).pipe(Effect.provide(layer));
+  }),
+);
+
+it.effect("stops a turn that is still starting when a goal is sent into it", () =>
+>>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
   Effect.gen(function* () {
     const { events, layer, send, read, started, steered, startFirstTurn } = yield* goalHarness(
       `compaction-promote-${promoted.length}`,

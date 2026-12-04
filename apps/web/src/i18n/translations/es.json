@@ -10449,6 +10449,7 @@
     },
     " más"
   ],
+  "f70dcd91536eb023": "Ventana de contexto",
   "35e3215e8ad8e268": ["Issue ", ["key"], ": ", ["title"]],
   "0d98ad687ea383e8": [
     [
@@ -10463,6 +10464,7 @@
   "0d10fae8b000d03a": ["Asignados: ", ["names"]],
   "42f634397f3960aa": "Mostrar en los detalles del hilo",
   "e3738ef0423ddfe7": "Restablecer al valor predeterminado",
+  "fb9a968239b0bfc2": [["label"], ": ", ["value"]],
   "6db1a671fe0d556c": "Carga del equipo",
   "a249c54a2e2de3b4": "CPU",
   "15166c1be00d83be": "No disponible",
@@ -10642,7 +10644,6 @@
   "e9a32d3bc6c4b17d": "Por debajo del ritmo",
   "0424f7ef1bbd30f8": "Límites",
   "4dd4656ecbf1e048": "Configurar",
-  "f70dcd91536eb023": "Ventana de contexto",
   "000eb0d8ff801e9b": "Contexto",
   "0f31682a17c49180": [["used"], " % usado"],
   "dd447f5d45485234": [["usedTokens"], " tokens usados"],
@@ -10657,7 +10658,6 @@
   "f6729ad1815600e9": ["+", ["percent"], " % en ", ["duration"], " · ", ["time"]],
   "cc79e9adf707d227": ["De ", ["sources"]],
   "bdcef6cf8a531442": [["label"], ": queda un ", ["left"], " % entre ", ["accounts"], " cuentas"],
-  "fb9a968239b0bfc2": [["label"], ": ", ["value"]],
   "3484ce88f43275a5": "La API del portapapeles no está disponible al copiar la solicitud de administrador.",
   "2009fe299751c846": "No se pudo copiar la solicitud de administrador al portapapeles.",
   "3dcd23340601462b": "Solicitud copiada",
@@ -22212,6 +22212,7 @@
   "8e97cf734b4463e7": "Crear",
   "2ec0d5108fd6cebe": "Aún no hay flujos de trabajo. Crea aquí el primer archivo o pide a un agente que escriba uno en esa carpeta.",
   "5601350626e8cfe9": "No se carga",
+<<<<<<< HEAD
   "4ac409f8bf70ce6e": "Otras",
   "7d6347e616f3d1dd": "No se pudieron cargar las ejecuciones de flujos de trabajo",
   "e9afc8b777d5ad22": "Esta ejecución no está aquí",
@@ -22388,6 +22389,15 @@
   "e5f0a740f34abf81": "abrir ejecución",
   "b64bad46b0393fcc": "leer la ejecución",
   "8779da9f65deb1b4": "filtrar",
+=======
+  "eea8f9ab48458d90": "Abierto junto a la ejecución",
+  "fde4e843d123ffe2": "Cerrar pestaña",
+  "4d5b104acfa26dae": "Abrir como hilo completo",
+  "e9fa2a9e07bc739a": "Abrir en su propia página",
+  "8d190462c2dd9550": "Cerrar el panel",
+  "cfb5a6c51e948b3f": "Este enlace no indica de qué ejecución proviene.",
+  "c39d3d15fe08b066": "Esta ejecución ya no lo incluye.",
+>>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
   "115c69de3202f664": "Abrir",
   "a7cada74ffde72c4": [
     [
@@ -22785,6 +22795,7 @@
   "8a7fde7c3ead39fc": "Guía de revisión lista",
   "6d7f7e9d1c304fbf": "Falló la guía de revisión",
   "3c0251c48f1b09b1": "Abrir guía",
+<<<<<<< HEAD
   "f105ebba00bd4f07": "No se pudo iniciar una guía de revisión",
   "60b223a4ed49fb07": "La clave de este equipo cambió. Actualiza y vuelve a comparar el código.",
   "93cd1976850fed52": ["El relay rechazó la solicitud del equipo (", ["reason"], ")."],
@@ -23020,6 +23031,7 @@
       "t": "span"
     }
   ],
+<<<<<<< HEAD
   "26aafec418058787": "En este dispositivo",
   "6793112a0a873441": "Gestionar clave",
   "172bd168010e1783": "Ningún modelo de voz coincide.",
@@ -23027,4 +23039,10 @@
   "466fedece1f482ae": "Modelo",
   "b04d07a7e53f477b": "El modelo de OpenRouter que transcribe tu dictado.",
   "e7099a2abf7a2773": "tts texto a voz hablar leer en voz alta voz reproducción Grok OpenRouter ElevenLabs"
+=======
+  "4ffc7bec32e0b867": ["Elementos de navegación: ", ["enabled"], " de ", ["total"], " activados"]
+=======
+  "f105ebba00bd4f07": "No se pudo iniciar una guía de revisión"
+>>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
+>>>>>>> f49ecfc118 (feat: T3 Code fork features and self-build pipeline)
 }
