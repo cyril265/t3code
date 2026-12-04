@@ -29,6 +29,7 @@ import {
   makeUnavailableUsageLimits,
   makeUsageLimits,
 } from "@t3tools/provider-core/server/usageLimits";
+import { lastServedAt } from "./cliproxyLastServedAt.ts";
 
 /** A hub with its management key already read from wherever the setting keeps it. */
 export interface CliproxyHub {
@@ -42,6 +43,7 @@ const AuthFile = Schema.Struct({
   provider: Schema.String,
   email: Schema.optional(Schema.String),
   disabled: Schema.optional(Schema.Boolean),
+  quota: Schema.optional(Schema.Struct({ observed_at: Schema.optional(Schema.String) })),
   id_token: Schema.optional(
     Schema.Struct({
       chatgpt_account_id: Schema.optional(Schema.String),
@@ -528,7 +530,7 @@ export const makeCliproxyApi = Effect.gen(function* () {
         }),
       ),
     );
-    return { id: account.id, driver: provider.driver, ...reading };
+    return { id: account.id, driver: provider.driver, ...lastServedAt(account), ...reading };
   });
 
   const readAccounts = Effect.fn("CliproxyApi.readAccounts")(function* (
