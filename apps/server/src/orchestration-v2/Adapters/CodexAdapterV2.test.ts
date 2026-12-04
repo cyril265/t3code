@@ -101,6 +101,7 @@ describe("CodexAdapterV2 context usage", () => {
           totalTokens: 50_000,
           inputTokens: 45_000,
           cachedInputTokens: 10_000,
+          cacheWriteInputTokens: 2_000,
           outputTokens: 5_000,
           reasoningOutputTokens: 1_000,
         },
@@ -114,6 +115,7 @@ describe("CodexAdapterV2 context usage", () => {
       maxTokens: 200_000,
       inputTokens: 45_000,
       cachedInputTokens: 10_000,
+      cacheWriteTokens: 2_000,
       outputTokens: 5_000,
       reasoningOutputTokens: 1_000,
       updatedAt: "2026-08-29T00:00:00.000Z",
@@ -3446,6 +3448,12 @@ describe("CodexAdapterV2 post-settle continuation", () => {
         assert.equal(contextReport.providerTurn.providerThreadId, harness.providerThread.id);
         assert.equal(contextReport.providerTurn.tokenUsage?.usedTokens, 15);
         assert.equal(contextReport.providerTurn.tokenUsage?.maxTokens, 200_000);
+        assert.deepInclude(contextReport.providerTurn.turnTokenUsage, {
+          usageStatus: "partial",
+          usageScope: "main_agent",
+          outputTokens: 5,
+          elapsedMs: 0,
+        });
       }
       const completed = harness.events.find(
         (event) =>

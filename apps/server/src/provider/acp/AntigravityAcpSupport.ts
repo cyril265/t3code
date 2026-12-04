@@ -59,6 +59,8 @@ export interface AntigravityAcpRuntimeInput extends Omit<
   /** Conversational sessions only; helpers and probes leave the system prompt untouched. */
   readonly sessionSystemPromptAppend?: string;
   readonly authMethod?: AntigravityAuthMethod;
+  /** Conversational sessions run T3's lean agent where the runtime supports it. */
+  readonly t3Agent?: boolean;
 }
 
 function parseAntigravityVersion(version: string | null | undefined) {
@@ -73,6 +75,8 @@ function compareVersions(left: ReadonlyArray<number>, right: ReadonlyArray<numbe
   }
   return 0;
 }
+
+export { compareVersions, parseAntigravityVersion };
 
 // `agy acp` 1.5.1 offers every model to every ACP client; older runtimes allowlist editors.
 export const OPEN_MODEL_ACCESS_RELEASE = [1, 5, 1] as const;
