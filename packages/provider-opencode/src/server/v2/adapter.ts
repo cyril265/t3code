@@ -115,6 +115,7 @@ import {
   openCodeToolTurnItem,
   stripOpenCodeReturnedSentMessage,
 } from "../toolItems.ts";
+import { withLiveUsage } from "./liveTurnTokenUsage.ts";
 
 const NativeGoal = Schema.NullOr(
   Schema.Struct({
@@ -3120,7 +3121,11 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
           turn.usage.cacheWrite += tokens.cache.write;
           turn.usage.output += tokens.output + tokens.reasoning;
           turn.usage.reasoning += tokens.reasoning;
-          return;
+          const now = yield* DateTime.now;
+          return yield* emitProviderTurn(
+            turn,
+            withLiveUsage(turn.providerTurn, turnTokenUsage(turn, "running"), now),
+          );
         }
         case "session.retry.scheduled":
           return yield* updateRetry(state, turn, event.data, event.data.at - event.created);

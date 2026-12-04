@@ -143,6 +143,14 @@ export function completeCodexTurnTokenUsage(
   const usage = state.byTurnId.get(turnId);
   state.byTurnId.delete(turnId);
   if (state.activeTurnId === turnId) state.activeTurnId = undefined;
+  return formatCodexTurnTokenUsage(usage, completed, model);
+}
+
+export function formatCodexTurnTokenUsage(
+  usage: CodexTurnTokenUsageAccumulator | undefined,
+  completed: boolean,
+  model?: string,
+): TurnTokenUsage {
   const models = model === undefined ? {} : { models: [model] };
   if (!usage?.observed) {
     return {
