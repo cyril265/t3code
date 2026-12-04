@@ -1881,6 +1881,13 @@ export function summarizeT3ToolCalls(
       }
       break;
     }
+    case "working-directory-change": {
+      const count = selected.length;
+      label = done
+        ? `Changed working directory ${count} time${count === 1 ? "" : "s"}`
+        : `Tried to change working directory ${count} time${count === 1 ? "" : "s"}`;
+      break;
+    }
     case "attachment-send": {
       const messages = new Map<string, (typeof selected)[number]>();
       selected.forEach((call, index) =>

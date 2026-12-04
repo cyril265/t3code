@@ -5,6 +5,7 @@ import {
   CheckpointId,
   CheckpointRef,
   CheckpointScopeId,
+  EventId,
   MessageId,
   GitCommandError,
   type ModelSelection,
@@ -47,6 +48,7 @@ import * as EventSink from "./EventSink.ts";
 import * as EventStore from "./EventStore.ts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as ProjectionStore from "./ProjectionStore.ts";
+import * as ProjectStore from "./ProjectStore.ts";
 import * as ProviderEventIngestor from "./ProviderEventIngestor.ts";
 import * as ProviderUsageAnalytics from "../telemetry/ProviderUsageAnalytics.ts";
 import * as ThreadCommandExecutor from "./ThreadCommandExecutor.ts";
@@ -56,6 +58,8 @@ import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter"
 import type { ProviderInstance } from "@t3tools/provider-core/server/driver";
 import type { ServerProvider } from "@t3tools/contracts";
 import { makeProviderFailure } from "@t3tools/provider-core/server/failure";
+import { WORKSPACE_CHANGE_FAILED_CODE } from "./workspaceSwitch.ts";
+import { CodexProviderCapabilitiesV2 } from "./Adapters/CodexAdapterV2.ts";
 import {
   makeProviderEventRoutingState,
   type ProviderEventRouteIdentity,
@@ -64,9 +68,10 @@ import {
 } from "./RunExecutionService.ts";
 
 const layerTestDatabase = SqlitePersistence.layerMemory;
-const layerTestStores = Layer.merge(
+const layerTestStores = Layer.mergeAll(
   EventStore.layer,
   ProjectionStore.layer.pipe(Layer.provide(NodeCrypto.layer)),
+  ProjectStore.layer,
 ).pipe(Layer.provide(layerTestDatabase));
 
 const layerTestEventSink = EventSink.layer.pipe(
@@ -518,6 +523,89 @@ it.effect(
         validEvent.turnItem,
       ]);
     }).pipe(Effect.provide(layerTest)),
+);
+
+it.effect("stamps an unexpected prompt cache miss per turn and across a restart", () =>
+  Effect.gen(function* () {
+    const now = yield* DateTime.now;
+    const eventSink = yield* EventSink.EventSinkV2;
+    const ingestor = yield* ProviderEventIngestor.ProviderEventIngestorV2;
+    const idAllocator = yield* IdAllocator.IdAllocatorV2;
+    const threadEvent = yield* threadCreatedEvent(now);
+    yield* eventSink.write({ events: [threadEvent] });
+    const providerSessionId = yield* idAllocator.allocate.providerSession({
+      providerInstanceId: modelSelection.instanceId,
+      threadId: threadEvent.threadId,
+    });
+    const providerThreadId = idAllocator.derive.providerThread({
+      driver: CODEX_DRIVER,
+      nativeThreadId: "cache-thread",
+    });
+    const atMinute = (minute: number) => DateTime.formatIso(DateTime.add(now, { minutes: minute }));
+    const sample = (
+      using: ProviderEventIngestor.ProviderEventIngestorV2["Service"],
+      ordinal: number,
+      minute: number,
+      inputTokens: number,
+      cachedInputTokens: number,
+    ) =>
+      using
+        .ingestNormalized({
+          providerSessionId,
+          providerInstanceId: modelSelection.instanceId,
+          threadId: threadEvent.threadId,
+          event: {
+            type: "provider_turn.updated",
+            driver: CODEX_DRIVER,
+            providerTurn: {
+              id: idAllocator.derive.providerTurn({
+                driver: CODEX_DRIVER,
+                nativeTurnId: `cache-turn-${ordinal}`,
+              }),
+              providerThreadId,
+              nodeId: NodeId.make(`node:cache-turn-${ordinal}`),
+              runAttemptId: null,
+              nativeTurnRef: null,
+              ordinal,
+              status: "running",
+              startedAt: DateTime.add(now, { minutes: minute }),
+              completedAt: null,
+              model: modelSelection.model,
+              tokenUsage: {
+                usedTokens: inputTokens,
+                inputTokens,
+                cachedInputTokens,
+                cacheWriteTokens: inputTokens - cachedInputTokens,
+                updatedAt: atMinute(minute + 0.25),
+              },
+            },
+          },
+        })
+        .pipe(
+          Effect.map((stored) =>
+            stored.flatMap(({ event }) =>
+              event.type === "provider-turn.updated" ? [event.payload.tokenUsage?.cacheMiss] : [],
+            ),
+          ),
+        );
+
+    yield* sample(ingestor, 1, 0, 50_000, 0);
+    // Idle runs from the previous report to the next turn's start, not to its own report.
+    const unexpected = { idleMs: 45_000, modelChanged: false, expected: false };
+    assert.deepEqual(yield* sample(ingestor, 2, 1, 52_000, 10_000), [
+      { tokens: 40_000, ...unexpected },
+    ]);
+
+    const restarted = yield* ProviderEventIngestor.ProviderEventIngestorV2.pipe(
+      Effect.provide(Layer.fresh(ProviderEventIngestor.layer)),
+    );
+    assert.deepEqual(yield* sample(restarted, 3, 2, 54_000, 30_000), [
+      { tokens: 22_000, ...unexpected },
+    ]);
+    assert.deepEqual(yield* sample(restarted, 3, 2.5, 54_000, 30_000), [
+      { tokens: 22_000, ...unexpected },
+    ]);
+  }).pipe(Effect.provide(layerTest)),
 );
 
 layer("ProviderEventIngestorV2", (it) => {
@@ -1650,6 +1738,105 @@ layer("ProviderEventIngestorV2", (it) => {
       assert.equal(errorItem.providerThreadId, providerThreadId);
       assert.equal(errorItem.providerTurnId, providerTurnId);
     }),
+  );
+
+  it.effect.each([
+    { previousCwd: "/repo", restored: null },
+    { previousCwd: "/worktrees/previous", restored: "/worktrees/previous" },
+  ])(
+    "points the thread back at the provider's directory after a refused move ($previousCwd)",
+    ({ previousCwd, restored }) =>
+      Effect.gen(function* () {
+        const now = yield* DateTime.now;
+        const eventSink = yield* EventSink.EventSinkV2;
+        const projectionStore = yield* ProjectionStore.ProjectionStoreV2;
+        const projects = yield* ProjectStore.ProjectStoreV2;
+        const ingestor = yield* ProviderEventIngestor.ProviderEventIngestorV2;
+        const idAllocator = yield* IdAllocator.IdAllocatorV2;
+        const created = yield* threadCreatedEvent(now);
+        if (created.type !== "thread.created") return assert.fail("expected a thread fixture");
+        const { projectId } = created.payload;
+        yield* projects.apply({
+          sequence: 1,
+          eventId: EventId.make(`event:refused-move:${projectId}`),
+          aggregateKind: "project",
+          aggregateId: projectId,
+          occurredAt: DateTime.formatIso(now),
+          commandId: null,
+          causationEventId: null,
+          correlationId: null,
+          metadata: {},
+          type: "project.created",
+          payload: {
+            projectId,
+            title: "Refused move",
+            workspaceRoot: "/repo",
+            defaultModelSelection: modelSelection,
+            scripts: [],
+            createdAt: DateTime.formatIso(now),
+            updatedAt: DateTime.formatIso(now),
+          },
+        });
+        yield* eventSink.write({
+          events: [{ ...created, payload: { ...created.payload, worktreePath: "/tmp/untrusted" } }],
+        });
+        const providerSessionId = yield* idAllocator.allocate.providerSession({
+          providerInstanceId: modelSelection.instanceId,
+          threadId: created.threadId,
+        });
+        const ingest = (event: ProviderAdapter.ProviderAdapterV2Event) =>
+          ingestor.ingestNormalized({
+            providerSessionId,
+            providerInstanceId: modelSelection.instanceId,
+            threadId: created.threadId,
+            event,
+          });
+        yield* eventSink.write({
+          events: [
+            {
+              id: yield* idAllocator.allocate.event({
+                threadId: created.threadId,
+                providerSessionId,
+              }),
+              type: "provider-session.attached",
+              threadId: created.threadId,
+              occurredAt: now,
+              payload: {
+                id: providerSessionId,
+                driver: CODEX_DRIVER,
+                providerInstanceId: modelSelection.instanceId,
+                status: "ready",
+                cwd: previousCwd,
+                model: modelSelection.model,
+                capabilities: CodexProviderCapabilitiesV2,
+                createdAt: now,
+                updatedAt: now,
+                lastError: null,
+              },
+            },
+          ],
+        });
+        yield* ingest({
+          type: "turn.terminal",
+          driver: CODEX_DRIVER,
+          providerThreadId: idAllocator.derive.providerThread({
+            driver: CODEX_DRIVER,
+            nativeThreadId: "native-thread-refused-move",
+          }),
+          providerTurnId: idAllocator.derive.providerTurn({
+            driver: CODEX_DRIVER,
+            nativeTurnId: "native-turn-refused-move",
+          }),
+          runOrdinal: 1,
+          failureItemOrdinal: 101,
+          status: "failed",
+          failure: makeProviderFailure({ code: WORKSPACE_CHANGE_FAILED_CODE }),
+          threadDisposition: "reusable",
+        });
+
+        const thread = yield* projectionStore.getThread(created.threadId);
+        assert.equal(thread.worktreePath, restored);
+      }),
   );
 
   it.effect("stores tool image bytes only where a tool-output-image asset serves them", () =>

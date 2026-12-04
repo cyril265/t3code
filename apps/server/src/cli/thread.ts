@@ -37,6 +37,7 @@ import * as ProcessRunner from "../processRunner.ts";
 import { readLiveServerRuntimeState } from "../serverRuntimeState.ts";
 import { unsetInheritedRepositoryEnv } from "../vcs/VcsProcess.ts";
 import { projectLocationFlags, resolveCliAuthConfig } from "./config.ts";
+import { makeThreadWaitStatusCommand, threadSendModeFlag } from "./threadWaitScripts.ts";
 
 /**
  * Short enough that a run which stops to ask the user something is noticed
@@ -1084,9 +1085,10 @@ const threadSendCommand = Command.make("send", {
   outputSchema: outputSchemaFlag,
   wait: waitFlag,
   json: jsonFlag,
+  mode: threadSendModeFlag,
 }).pipe(
   Command.withDescription(
-    "Send a message to a thread. A busy thread gets it as its next turn; nothing is interrupted.",
+    "Send a message to a thread. By default a busy thread gets it as its next turn; nothing is interrupted.",
   ),
   Command.withHandler((flags) =>
     Effect.gen(function* () {
@@ -1100,7 +1102,7 @@ const threadSendCommand = Command.make("send", {
           const followWakes = flags.wait ? yield* threadIsIdle(tools, threadId) : false;
           const sent = yield* tools.call(
             "t3_thread_send",
-            { threadId, message, mode: "queue", ...output },
+            { threadId, message, mode: flags.mode, ...output },
             OrchestratorMcpThreadSendResult,
           );
           if (flags.wait) {
@@ -1191,5 +1193,12 @@ export const threadCommand = Command.make("thread").pipe(
     threadStartCommand,
     threadSendCommand,
     threadShowCommand,
+    makeThreadWaitStatusCommand({
+      thread: threadArgument,
+      decodeThreadId,
+      printJson,
+      reportThreadErrors,
+      withThreadTools,
+    }),
   ]),
 );

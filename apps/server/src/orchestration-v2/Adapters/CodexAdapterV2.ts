@@ -20,6 +20,7 @@ import {
   completeCodexTurnTokenUsage,
   type CodexTurnTokenUsageState,
 } from "../../provider/CodexTurnTokenUsage.ts";
+import { readCodexTurnTokenUsage, turnElapsedMs } from "../../provider/liveTurnTokenUsage.ts";
 import type { ManagedServerProvider } from "@t3tools/provider-core/server/snapshot";
 import type { CodexEffectiveRuntime } from "../../provider/CodexManagedRuntime.ts";
 import { classifyCodexManagedError } from "../../provider/CodexManagedErrors.ts";
@@ -324,6 +325,9 @@ export function codexProviderTurnTokenUsage(
     maxTokens: tokenUsage.modelContextWindow ?? null,
     inputTokens: Math.max(0, tokenUsage.last.inputTokens),
     cachedInputTokens: Math.max(0, tokenUsage.last.cachedInputTokens),
+    ...(tokenUsage.last.cacheWriteInputTokens === undefined
+      ? {}
+      : { cacheWriteTokens: Math.max(0, tokenUsage.last.cacheWriteInputTokens) }),
     outputTokens: Math.max(0, tokenUsage.last.outputTokens),
     reasoningOutputTokens: Math.max(0, tokenUsage.last.reasoningOutputTokens),
     updatedAt,
@@ -364,6 +368,7 @@ const CODEX_CLIENT_CAPABILITIES = {
 
 export const CodexProviderCapabilitiesV2 = {
   sessions: {
+    supportsWorkspaceSwitchInSession: true,
     supportsMultipleProviderThreadsPerSession: true,
     supportsModelSwitchInSession: true,
     supportsProviderSwitchingViaHandoff: true,
@@ -2522,6 +2527,20 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
           return reroutedThreads.has(nativeThreadId)
             ? undefined
             : subagentSelections.get(nativeThreadId)?.model;
+        };
+        const peekTurnModel = (nativeThreadId: string, nativeTurnId: string) =>
+          reroutedTurnModels.get(nativeTurnId) ??
+          (reroutedThreads.has(nativeThreadId)
+            ? undefined
+            : subagentSelections.get(nativeThreadId)?.model);
+        const providerTurnModel = (context: ActiveCodexTurnContext, nativeTurnId: string) => {
+          const nativeThreadId = context.providerThread.nativeThreadRef?.nativeId ?? "";
+          const model =
+            peekTurnModel(nativeThreadId, nativeTurnId) ??
+            (context.subagent === null && !reroutedThreads.has(nativeThreadId)
+              ? context.input.modelSelection.model
+              : undefined);
+          return model === undefined ? {} : { model };
         };
         const pendingSubagentTurns = yield* Ref.make(
           new Map<string, ReadonlyArray<PendingCodexSubagentTurnStarted>>(),
@@ -5651,10 +5670,15 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
                 status: "running",
                 startedAt: context.startedAt,
                 completedAt: null,
+                ...providerTurnModel(context, payload.turnId),
                 tokenUsage: codexProviderTurnTokenUsage(
                   payload.tokenUsage,
                   DateTime.formatIso(now),
                 ),
+                turnTokenUsage: {
+                  ...readCodexTurnTokenUsage(usageStateForThread(payload.threadId), payload.turnId),
+                  elapsedMs: turnElapsedMs(context.startedAt, now),
+                },
               },
             });
           }).pipe(Effect.orDie),
@@ -7645,6 +7669,7 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
                 startedAt: input.context.startedAt,
                 completedAt: input.completedAt,
                 ...(input.promptDropped === true ? { promptDropped: true } : {}),
+                ...providerTurnModel(input.context, input.nativeTurnId),
                 turnTokenUsage: completeCodexTurnTokenUsage(
                   usageStateForThread(
                     input.context.providerThread.nativeThreadRef?.nativeId ??

@@ -123,6 +123,8 @@ import {
   PROVIDER_RETRY_BUDGET_MS,
 } from "@t3tools/provider-core/server/failure";
 import * as ClaudeAdapterV2 from "./ClaudeAdapterV2.ts";
+import { CLAUDE_NATIVE_WORKTREE_TOOLS } from "./claudeWorkspaceSwitch.ts";
+import { WORKSPACE_CHANGE_FAILED_CODE } from "../workspaceSwitch.ts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as ProviderInstallationGate from "../../provider/ProviderInstallationGate.ts";
 import { ClaudeOrchestratorReplayHarness } from "./ClaudeAdapterV2.testkit.ts";
@@ -422,6 +424,7 @@ describe("ClaudeAdapterV2 runtime query policy", () => {
       settings: { ...AUTO_COMPACT_CLAUDE_SETTINGS, launchArgs },
     });
     assert.equal(options.permissionMode, expected);
+    assert.includeMembers(options.disallowedTools ?? [], [...CLAUDE_NATIVE_WORKTREE_TOOLS]);
     assert.isUndefined(options.extraArgs?.["permission-mode"]);
     assert.isUndefined(options.extraArgs?.["dangerously-skip-permissions"]);
   });
@@ -1147,6 +1150,7 @@ describe("ClaudeAdapterV2 context usage", () => {
       {
         input_tokens: 1,
         output_tokens: 1,
+        cache_creation_input_tokens: 300,
         cache_creation: { ephemeral_1h_input_tokens: 0, ephemeral_5m_input_tokens: 300 },
       },
       null,
@@ -1155,6 +1159,7 @@ describe("ClaudeAdapterV2 context usage", () => {
       DateTime.makeUnsafe("2026-08-29T00:00:00.000Z"),
     );
     assert.strictEqual(usage.promptCacheExpiresAt, "2026-08-29T00:05:00.000Z");
+    assert.strictEqual(usage.cacheWriteTokens, 300);
   });
 
   it("counts missing, negative, or non-finite usage fields as zero", () => {
@@ -1173,6 +1178,7 @@ describe("ClaudeAdapterV2 context usage", () => {
       maxTokens: 200_000,
       inputTokens: 1_200,
       cachedInputTokens: 0,
+      cacheWriteTokens: 0,
       outputTokens: 0,
       reasoningOutputTokens: 0,
       updatedAt: "2026-08-29T00:03:00.000Z",
@@ -4094,6 +4100,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       offerAndWait: (message: SDKMessage) => Effect.Effect<void>,
     ) => Effect.Effect<void>;
     readonly renameSession?: ClaudeAdapterV2.ClaudeAgentSdkQuerySession["renameSession"];
+    readonly setCwd?: ClaudeAdapterV2.ClaudeAgentSdkQuerySession["setCwd"];
     readonly applyFlagSettings?: ClaudeAdapterV2.ClaudeAgentSdkQuerySession["applyFlagSettings"];
     readonly stopTask?: (
       taskId: string,
@@ -4284,6 +4291,9 @@ describe("ClaudeAdapterV2 background wake turns", () => {
                   Effect.sync(() => {
                     renameCalls.push(title);
                   }).pipe(Effect.andThen(() => options?.renameSession?.(title) ?? Effect.void)),
+                setCwd:
+                  options?.setCwd ??
+                  ((input) => Effect.succeed({ status: "ok" as const, cwd: input.path })),
                 backgroundTasks: options?.backgroundTasks ?? (() => Effect.succeed(false)),
                 mcpServerStatus: options?.mcp?.mcpServerStatus ?? Effect.succeed([]),
                 readMcpResource:
@@ -11922,6 +11932,96 @@ describe("ClaudeAdapterV2 background wake turns", () => {
     ),
   );
 
+  it.effect("reports running output tokens and elapsed time from stream and snapshot usage", () =>
+    Effect.gen(function* () {
+      const harness = yield* makeWakeHarness;
+      yield* harness.runtime.startTurn(
+        makeClaudeTestTurnInput({
+          threadId: harness.threadId,
+          providerThread: harness.providerThread,
+          now: yield* DateTime.now,
+          attemptId: RunAttemptId.make("attempt-live-output-usage"),
+          text: "Continue.",
+          attachments: [],
+        }),
+      );
+      yield* TestClock.adjust("2 seconds");
+      // Some Anthropic-compatible proxies report zero usage at message_start
+      // and the real counts on the final message_delta.
+      const frames = [
+        usageStreamFrame({
+          type: "message_start",
+          message: { id: "msg_first", usage: zeroUsage },
+        }),
+        usageSnapshotFrame("msg_first", "00000000-0000-4000-8000-000000000670", zeroUsage),
+        usageStreamFrame(
+          {
+            type: "message_delta",
+            delta: { stop_reason: "tool_use", stop_sequence: null },
+            usage: { ...zeroUsage, input_tokens: 999_999, output_tokens: 9 },
+          },
+          "child-tool",
+        ),
+        usageStreamFrame({
+          type: "message_delta",
+          delta: { stop_reason: "tool_use", stop_sequence: null },
+          usage: { ...zeroUsage, input_tokens: 37_939, output_tokens: 184 },
+        }),
+        usageSnapshotFrame("msg_first", "00000000-0000-4000-8000-000000000671", zeroUsage),
+        usageStreamFrame({
+          type: "message_start",
+          message: { id: "msg_second", usage: zeroUsage },
+        }),
+        usageSnapshotFrame("msg_second", "00000000-0000-4000-8000-000000000672", zeroUsage),
+        usageStreamFrame({
+          type: "message_delta",
+          delta: { stop_reason: "end_turn", stop_sequence: null },
+          usage: { input_tokens: null, output_tokens: 12 },
+        }),
+        usageSnapshotFrame("msg_second", "00000000-0000-4000-8000-000000000674", {
+          ...zeroUsage,
+          output_tokens: 18,
+        }),
+        usageSnapshotFrame("msg_second", "00000000-0000-4000-8000-000000000675", {
+          ...zeroUsage,
+          output_tokens: 18,
+        }),
+        makeResultFrame({ uuid: "00000000-0000-4000-8000-000000000673", result: "Done." }),
+      ];
+      for (const frame of frames) yield* Queue.offer(harness.sdkMessages, frame);
+      const terminal = yield* Queue.take(harness.terminalReceipts);
+      assert.equal(terminal.status, "completed");
+      assert.deepEqual(
+        harness.events.flatMap((event) =>
+          event.type === "provider_turn.updated" &&
+          event.providerTurn.status === "running" &&
+          event.providerTurn.turnTokenUsage !== undefined
+            ? [
+                [
+                  event.providerTurn.turnTokenUsage.outputTokens,
+                  event.providerTurn.turnTokenUsage.elapsedMs,
+                ],
+              ]
+            : [],
+        ),
+        [
+          [184, 2_000],
+          [196, 2_000],
+          [202, 2_000],
+        ],
+      );
+    }).pipe(
+      Effect.provide(
+        Layer.mergeAll(
+          IdAllocator.layer,
+          McpProviderSessions.layer,
+          NodeServices.layer,
+          NodeCrypto.layer,
+        ),
+      ),
+    ),
+  );
+
   it.effect("ignores empty stream usage frames and accepts partial usage deltas from proxies", () =>
     Effect.gen(function* () {
       const harness = yield* makeWakeHarness;
@@ -12612,7 +12712,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
     ),
   );
 
-  it.effect("reports the settings directory of a reused Claude query", () =>
+  it.effect("moves a reused Claude query and reads settings from its current directory", () =>
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -12629,13 +12729,20 @@ describe("ClaudeAdapterV2 background wake turns", () => {
           JSON.stringify({ autoCompactWindow: window }),
         );
       }
+      const moves: Array<string> = [];
       const harness = yield* makeWakeHarnessWithOptions({
         settings: { ...DEFAULT_CLAUDE_SETTINGS, homePath: home },
+        setCwd: (input) =>
+          Effect.sync(() => {
+            moves.push(input.path);
+            return { status: "ok" as const, cwd: input.path };
+          }),
       });
       let firstOptions: ReturnType<typeof harness.getOpenedOptions>;
       for (const [ordinal, cwd] of [
         [1, first],
         [2, second],
+        [3, first],
       ] as const) {
         yield* harness.runtime.startTurn(
           makeClaudeTestTurnInput({
@@ -12654,6 +12761,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         );
         if (ordinal === 1) firstOptions = harness.getOpenedOptions();
         else assert.strictEqual(harness.getOpenedOptions(), firstOptions);
+        yield* harness.until(() => harness.offeredMessages.length === ordinal);
         yield* Queue.offer(
           harness.sdkMessages,
           usageSnapshotFrame(
@@ -12681,8 +12789,9 @@ describe("ClaudeAdapterV2 background wake turns", () => {
             ? [event.providerTurn.tokenUsage.autoCompactThreshold]
             : [],
         ),
-        [117_000, 117_000],
+        [117_000, 147_000, 117_000],
       );
+      assert.deepEqual(moves, [second, first]);
     }).pipe(
       Effect.provide(
         Layer.mergeAll(
@@ -12901,6 +13010,95 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       }).pipe(Effect.provide(layer)),
     );
   });
+  it.effect.each(["accept", "decline"] as const)(
+    "waits for explicit trust before sending a prompt in a new directory (%s)",
+    (decision) =>
+      Effect.gen(function* () {
+        const moves: Array<{ path: string; trustedDirectory?: string; trustAccepted?: boolean }> =
+          [];
+        let emitWorkspaceResult = Effect.void;
+        const harness = yield* makeWakeHarnessWithOptions({
+          setCwd: (input) =>
+            Effect.gen(function* () {
+              moves.push(input);
+              if (input.trustAccepted) yield* emitWorkspaceResult;
+              return input.trustAccepted
+                ? { status: "ok" as const, cwd: input.path }
+                : { status: "needs_trust" as const, directory: input.path };
+            }),
+        });
+        emitWorkspaceResult = harness.offerAndWait(
+          makeResultFrame({
+            uuid: "00000000-0000-4000-8000-000000000199",
+            numTurns: 0,
+            result: "",
+          }),
+        );
+        const now = yield* DateTime.now;
+        const first = makeClaudeTestTurnInput({
+          threadId: harness.threadId,
+          providerThread: harness.providerThread,
+          now,
+          attemptId: RunAttemptId.make("workspace-trust-first"),
+          text: "First.",
+          attachments: [],
+        });
+        yield* harness.runtime.startTurn(first);
+        yield* Queue.offer(harness.sdkMessages, turnOneResult);
+        yield* harness.awaitTerminal(1);
+        const pending = yield* harness.runtime
+          .startTurn({
+            ...first,
+            attemptId: RunAttemptId.make("workspace-trust-next"),
+            providerTurnOrdinal: 2,
+            runtimePolicy: { ...first.runtimePolicy, cwd: "/new-worktree" },
+          })
+          .pipe(Effect.exit, Effect.forkScoped);
+        assert.isTrue(Exit.isSuccess(yield* Fiber.join(pending)));
+        const request = yield* Queue.take(harness.runtimeRequestReceipts);
+        assert.lengthOf(harness.offeredMessages, 1);
+        assert.lengthOf(moves, 1);
+        yield* harness.runtime.respondToRuntimeRequest({
+          requestId: request.runtimeRequest.id,
+          decision,
+        });
+        if (decision === "accept") {
+          yield* harness.until(
+            () => harness.offeredMessages.length === 2 || harness.terminalEvents().length === 2,
+          );
+          assert.lengthOf(harness.offeredMessages, 2);
+          assert.deepEqual(moves[1], {
+            path: "/new-worktree",
+            trustAccepted: true,
+            trustedDirectory: "/new-worktree",
+          });
+          yield* harness.offerAndWait(
+            claudeSdkFrame({
+              ...turnOneResult,
+              user_message_uuids: [harness.promptUuid(1)],
+            }),
+          );
+          yield* harness.awaitTerminal(2);
+          assert.equal(harness.terminalEvents()[1]?.status, "completed");
+        } else {
+          assert.equal((yield* Queue.take(harness.terminalReceipts)).status, "completed");
+          const declined = yield* Queue.take(harness.terminalReceipts);
+          assert.equal(declined.status, "failed");
+          assert.equal(declined.failure?.code, WORKSPACE_CHANGE_FAILED_CODE);
+          assert.lengthOf(harness.offeredMessages, 1);
+          assert.lengthOf(moves, 1);
+        }
+      }).pipe(
+        Effect.provide(
+          Layer.mergeAll(
+            IdAllocator.layer,
+            McpProviderSessions.layer,
+            NodeServices.layer,
+            NodeCrypto.layer,
+          ),
+        ),
+      ),
+  );
 
   // The passive row is the frame Claude 2.1.303 emits for a Stop hook returning a systemMessage.
   it.effect.each([

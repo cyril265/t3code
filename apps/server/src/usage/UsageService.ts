@@ -53,8 +53,10 @@ import {
 import {
   createOverrideRateTable,
   isUnlistedModel,
+  lookupRate,
   parseRateTable,
   type RateTable,
+  type TokenRates,
 } from "./usagePricing.ts";
 import {
   DESKTOP_HOST_SCOPE_ENV,
@@ -172,6 +174,8 @@ export class UsageService extends Context.Service<
   {
     readonly readSummary: (input: UsageSummaryInput) => Effect.Effect<UsageSummary, UsageReadError>;
     readonly refreshRates: Effect.Effect<UsagePricing>;
+    /** Answers from rates in memory or on disk, never waiting on the network. */
+    readonly cachedTokenRates: (model: string) => Effect.Effect<TokenRates | null>;
   }
 >()("t3/usage/UsageService") {}
 
@@ -355,6 +359,18 @@ export const make = Effect.gen(function* () {
     Effect.map(pricing),
     Effect.withSpan("UsageService.refreshRates"),
   );
+
+  let ratesDiskRead = false;
+  /** API list prices; user price overrides stay out of the cache-miss figure. */
+  const cachedTokenRates = Effect.fn("UsageService.cachedTokenRates")(function* (model: string) {
+    if (!ratesDiskRead) {
+      ratesDiskRead = true;
+      yield* loadSavedRates;
+    }
+    // Fetching can take ~20 s and backs off after a failure; a later lookup gets the result.
+    if (ratesFetchedAtMs === null) yield* Effect.forkDetach(ensureRates(false));
+    return lookupRate(rates, model) ?? lookupRate(rates, model.slice(model.lastIndexOf("/") + 1));
+  });
 
   const readSettings = settingsService.getSettings.pipe(
     Effect.catchCause(
@@ -1349,7 +1365,7 @@ export const make = Effect.gen(function* () {
     return yield* Deferred.await(deferred);
   });
 
-  return { readSummary, refreshRates, awaitPersisted } as const;
+  return { readSummary, refreshRates, cachedTokenRates, awaitPersisted } as const;
 });
 
 export const layer = Layer.effect(UsageService, make);

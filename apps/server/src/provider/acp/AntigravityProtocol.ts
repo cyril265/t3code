@@ -32,6 +32,7 @@ import {
   isAntigravitySnippetPatch,
   readAntigravityPreEditFile,
 } from "./AntigravityEditLocation.ts";
+import { normalizeAntigravityT3McpCall } from "./AntigravityT3AgentProtocol.ts";
 
 const TOOL_TEXT_LIMIT = 8_000;
 const TOOL_TEXT_TRUNCATED = "[Earlier output truncated]\n\n";
@@ -771,6 +772,8 @@ export function normalizeAntigravityToolCall(
   const imagePath = localImagePath(output?.imagePath);
   const sanitizedData = sanitizeAntigravityToolPayload(toolCall.data);
   const data: Record<string, unknown> = Predicate.isObject(sanitizedData) ? sanitizedData : {};
+  const t3McpCall = normalizeAntigravityT3McpCall(toolCall, data, boundText);
+  if (t3McpCall !== undefined) return t3McpCall;
   const kind = toolCall.kind ?? (command !== undefined ? "execute" : undefined);
   if (kind !== undefined) data.kind = kind;
   if (command !== undefined) data.command = command;

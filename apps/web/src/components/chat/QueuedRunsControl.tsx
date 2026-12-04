@@ -55,6 +55,7 @@ import { GuestMessageName } from "./guestMessageStyle";
 import { TimelineRowTimestamp } from "./TimelineRowParts";
 import { FoldedMessageHeader, useScheduledTaskTitle } from "./TimelineUserMessageRow";
 import { buildExpandedImagePreview, type ExpandedImagePreview } from "./ExpandedImagePreview";
+import { queuedCompactionSendNowLabelProps } from "./queuedCompactionSendNowLabel";
 
 export interface EditQueuedRunRequest {
   readonly runId: RunId;
@@ -337,6 +338,11 @@ export function QueuedRunsControl({
                                 ? gt`Move this command to the front of the queue`
                                 : gt`Send into the current turn`
                       }
+                      {...queuedCompactionSendNowLabelProps(
+                        workflow,
+                        item,
+                        props.steerShortcutLabel,
+                      )}
                     >
                       <Button
                         size="xs"
