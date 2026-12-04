@@ -8,6 +8,12 @@ Use a separate thread for each task. Choose **New worktree** when a task needs i
 - **Mobile**: **New thread** uses the current, filtered, or last-opened project. Disable **Settings → General → Use last project** to pick every time.
 - **Defaults**: New threads inherit your last model and mode unless the project sets its own model default.
 
+To keep the current conversation but work somewhere else, ask the agent to create a new
+worktree for it, or to change its working directory to any existing folder, including one
+outside the project or without Git. Ask it to return to the project directory to undo the
+change. The move applies from the next turn, and Codex and Claude keep their running session.
+Files stay where they are. Claude may ask you to trust the destination folder first.
+
 ### Start without a project
 
 Threads don't require a project. Pick **No project** (or press `mod+alt+n` on web/desktop) to start a scratch thread in `~/.t3/scratch/<date>-<slug>-<id>`.
@@ -44,6 +50,10 @@ If a turn fails because its workspace folder is missing, T3 pauses sending and s
 Enabled by default (**Settings → General → Working section**, per device). Unpinned threads that are actively running—or waiting on subagents, watched PRs, or monitors—collapse into a **Working** section below Active, and return to the top of Active when they finish, fail, or need input.
 
 On web and desktop, drag a thread in **Active** to change its position. When a thread returns from **Working**, it goes to the top of **Active**. The other threads keep their order.
+
+To get that order without folding working threads away, turn on **Settings → General → Order by
+last response** on web and desktop. Active threads then sort by when the agent last finished or
+you last sent to them, and you cannot drag threads within the active list.
 
 ### Group threads by project (beta)
 
