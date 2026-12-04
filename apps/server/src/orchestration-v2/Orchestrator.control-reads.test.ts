@@ -726,7 +726,13 @@ it.effect(
           status: "ready",
           cwd: "/repo",
           model: "gpt-6",
-          capabilities: CodexProviderCapabilitiesV2,
+          capabilities: {
+            ...CodexProviderCapabilitiesV2,
+            sessions: {
+              ...CodexProviderCapabilitiesV2.sessions,
+              supportsWorkspaceSwitchInSession: false,
+            },
+          },
           createdAt: now,
           updatedAt: now,
           lastError: null,

@@ -69,12 +69,17 @@ import {
   antigravityModelOptions,
   antigravityServesT3Code,
   antigravitySessionMode,
+<<<<<<< HEAD
   legacyAntigravityFamily,
   makeAntigravityAcpRuntime,
+=======
+  antigravityThinkingConfig,
+>>>>>>> f49ecfc118 (feat: T3 Code fork features and self-build pipeline)
   OPEN_MODEL_ACCESS_RELEASE,
   readAntigravityProfileMcpNames,
   type AntigravityAcpRuntimeInput,
 } from "../acp/AntigravityAcpSupport.ts";
+import { makeAntigravityT3Agent } from "../acp/AntigravityT3Agent.ts";
 import type * as AcpSessionRuntime from "@t3tools/provider-acp/server/AcpSessionRuntime";
 import type { ServerProviderDraft } from "@t3tools/provider-core/server/snapshotProbe";
 import {
@@ -446,6 +451,11 @@ export const AntigravityDriver: ProviderDriver<
       ),
     );
     const profileDirectory = directories.profile;
+    const { t3McpServer, helperEnvironment, makeAcpRuntime } = yield* makeAntigravityT3Agent({
+      profileDirectory,
+      selfInvocation,
+      processEnvironment,
+    });
     // Only a session reports whether agy offers Auto, so keep the last answer across restarts.
     const runtimeModesPath = path.join(profileDirectory, "t3-runtime-modes.json");
     const rememberedRuntimeModes = yield* fileSystem.readFileString(runtimeModesPath).pipe(
@@ -737,6 +747,7 @@ export const AntigravityDriver: ProviderDriver<
 
     const makeRuntime = Effect.fn("AntigravityDriver.makeRuntime")(function* (
       input: AntigravityAdapterV2RuntimeInput,
+      baseEnv: NodeJS.ProcessEnv = processEnvironment,
     ): Effect.fn.Return<
       AcpSessionRuntime.AcpSessionRuntime["Service"],
       AcpErrors.AcpError | ProviderSetupError,
@@ -747,12 +758,16 @@ export const AntigravityDriver: ProviderDriver<
       const { processEnvironment: threadEnvironment, profileMcpLogFile, ...runtimeInput } = input;
       const { executable, spawn, profileMcpNames } = yield* prepareSpawn(
         runtimeInput.cwd,
+<<<<<<< HEAD
         threadEnvironment === undefined
           ? processEnvironment
           : { ...processEnvironment, ...threadEnvironment },
         profileMcpLogFile,
+=======
+        threadEnvironment === undefined ? baseEnv : { ...baseEnv, ...threadEnvironment },
+>>>>>>> 6449383194 (feat: T3 Code fork features and self-build pipeline)
       );
-      const runtime = yield* makeAntigravityAcpRuntime({
+      const runtime = yield* makeAcpRuntime(executable, {
         ...runtimeInput,
         authMethod: auth.authMethod,
         childProcessSpawner: spawner,
@@ -1205,11 +1220,8 @@ export const AntigravityDriver: ProviderDriver<
       profileDirectory,
       defaultModel,
       withProcess: authFlow.withProcess,
-      makeRuntime: (cwd) =>
-        makeRuntime({
-          cwd,
-          mcpServers: [],
-        }),
+      t3McpServer,
+      makeRuntime: (cwd) => makeRuntime({ cwd, mcpServers: [] }, helperEnvironment),
     });
 
     const refreshModels = Effect.fn("AntigravityDriver.refreshModels")(

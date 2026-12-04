@@ -39,6 +39,9 @@ import {
   resolveThreadDetailsLimits,
   resolveThreadHttpQuotas,
 } from "./ThreadDetailsUsage.logic";
+import { CompactUsageRow, LimitLine } from "./ThreadDetailsLimitLine";
+import { ProxyAccountLine } from "./ThreadDetailsProxyAccount";
+import type { ThreadDetailsIdleInput } from "./ThreadDetailsIdle";
 
 const PACE_LABEL: Record<LimitPace, string> = {
   ahead: msg("Ahead of pace"),
@@ -46,7 +49,7 @@ const PACE_LABEL: Record<LimitPace, string> = {
   under: msg("Under pace"),
 };
 
-export interface ThreadDetailsUsageInput {
+export interface ThreadDetailsUsageInput extends ThreadDetailsIdleInput {
   readonly providerInstanceId: ProviderInstanceId | null;
   readonly model: string | null;
   readonly providers: readonly ServerProvider[];
@@ -85,8 +88,19 @@ export function ThreadDetailsUsage({
       data-thread-details-compact-rows
     >
       <div className="grid grid-cols-[auto_minmax(3rem,1fr)_auto] gap-x-3 text-xs">
+        <ProxyAccountLine
+          resolved={resolved}
+          providerInstanceId={providerInstanceId}
+          providers={providers}
+          sources={sources}
+          now={now}
+        />
         {resolved?.kind === "pool" ? (
-          resolved.windows.map((window) => <PoolRow key={window.id} window={window} now={now} />)
+          <LimitLine windows={resolved.windows}>
+            {resolved.windows.map((window) => (
+              <PoolRow key={window.id} window={window} now={now} />
+            ))}
+          </LimitLine>
         ) : resolved?.limits.needsUsageAccess && providerInstanceId !== null ? (
           <UsageAccessRow
             environmentId={environmentId}
@@ -99,9 +113,13 @@ export function ThreadDetailsUsage({
             <InstanceRows limits={resolved.limits} now={now} />
           )
         )}
-        {quotas.map(({ key, accountLabel, window }) => (
-          <LimitRow key={key} window={window} now={now} accountLabel={accountLabel} />
-        ))}
+        {quotas.length > 0 ? (
+          <LimitLine>
+            {quotas.map(({ key, accountLabel, window }) => (
+              <LimitRow key={key} window={window} now={now} accountLabel={accountLabel} />
+            ))}
+          </LimitLine>
+        ) : null}
       </div>
     </ThreadDetailsSection>
   );
@@ -130,7 +148,13 @@ function InstanceRows({
       />
     );
   }
-  return limits.windows.map((window) => <LimitRow key={window.id} window={window} now={now} />);
+  return (
+    <LimitLine windows={limits.windows}>
+      {limits.windows.map((window) => (
+        <LimitRow key={window.id} window={window} now={now} />
+      ))}
+    </LimitLine>
+  );
 }
 
 /** Limits that need T3 to read the agent's sign-in, which the user has not allowed yet. */
@@ -182,7 +206,13 @@ function UsageAccessRow({
 }
 
 /** The thread's context window. The bar fills as context is used; the tick marks auto-compaction. */
-export function ThreadDetailsContext({ usage }: { readonly usage: ContextWindowSnapshot }) {
+export function ThreadDetailsContext({
+  usage,
+  children,
+}: {
+  readonly usage: ContextWindowSnapshot;
+  readonly children?: ReactNode;
+}) {
   const maxTokens = usage.maxTokens != null && usage.maxTokens > 0 ? usage.maxTokens : null;
   const used =
     maxTokens !== null && usage.usedPercentage !== null
@@ -238,6 +268,7 @@ export function ThreadDetailsContext({ usage }: { readonly usage: ContextWindowS
             </>
           }
         />
+        {children}
       </div>
     </ThreadDetailsSection>
   );
@@ -271,7 +302,7 @@ function LimitRow({
       : null,
   ].filter((detail) => detail !== null);
   return (
-    <UsageRow
+    <CompactUsageRow
       label={window.label}
       fill={displayed}
       tone={limitTone(left)}
@@ -327,7 +358,7 @@ function PoolRow({ window, now }: { readonly window: LimitPoolWindow; readonly n
     sourceLabels.length > 0 ? gt`From ${{ sources: sourceLabels.join(", ") }}` : null,
   ].filter((detail) => detail !== null);
   return (
-    <UsageRow
+    <CompactUsageRow
       label={window.label}
       fill={displayed}
       tone={limitTone(left)}
@@ -374,7 +405,10 @@ export function UsageRow({
   tooltip,
   muted = false,
   opensUsage = false,
+  detail = null,
 }: {
+  /** Text in the bar column of a row without a bar. */
+  readonly detail?: ReactNode;
   readonly label: string;
   /** Bar fill from 0 to 100. Null hides the bar. */
   readonly fill: number | null;
@@ -437,11 +471,17 @@ export function UsageRow({
             ) : null}
           </span>
         ) : null}
+        {fill === null ? detail : null}
         <span
           className={cn(
             // Text-only rows span the bar column so they never widen the shared value column.
+<<<<<<< HEAD
             "text-end font-medium whitespace-nowrap tabular-nums",
             fill === null && "col-span-2",
+=======
+            "text-end font-medium tabular-nums",
+            fill === null && detail === null && "col-span-2",
+>>>>>>> 6449383194 (feat: T3 Code fork features and self-build pipeline)
             tone === "error"
               ? "text-error-foreground"
               : tone === "warning"
