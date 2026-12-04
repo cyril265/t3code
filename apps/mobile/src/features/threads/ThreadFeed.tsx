@@ -81,6 +81,7 @@ import {
   withoutVoiceReferences,
 } from "@t3tools/client-runtime/user-message";
 import { canForkProjectedAssistantItem } from "@t3tools/client-runtime/state/thread-workflows";
+import { AssistantTokenRate, LiveTurnTokenUsage } from "./TurnTokenRate";
 import type { WorkflowOpening } from "@t3tools/client-runtime/state/subagentRuntime";
 import {
   AuthFilesystemReadScope,
@@ -3091,6 +3092,7 @@ function renderFeedEntry(
     }
 
     return (
+<<<<<<< HEAD
       <AssistantMessageRow
         message={message}
         detailRef={props.detailRef}
@@ -3115,6 +3117,85 @@ function renderFeedEntry(
         iconSubtleColor={iconSubtleColor}
         replyActionSize={props.replyActionSize}
       />
+=======
+      <Animated.View
+        className={cn(
+          showAssistantMeta && !(message.runId && props.failedRunIds.has(message.runId))
+            ? "mb-5 px-1"
+            : "mb-1 px-1",
+          hasWideBlock && "w-full",
+        )}
+        {...(enterAnimated ? { entering: FadeIn.duration(220) } : {})}
+      >
+        {renderedText.trim().length > 0 ? (
+          <MarkdownImageAvailableWidthContext value={props.markdownContentWidth}>
+            <AssistantMarkdownContent
+              markdown={renderedText}
+              environmentId={props.environmentId}
+              citationSource={{ threadId: props.threadId, messageId: message.id }}
+              onCiteAssistantText={props.onCiteAssistantText}
+              markdownStyles={styles}
+              linkHandlers={props.markdownLinkHandlers}
+              reply={message.projectedItem}
+              onUseArtifactTemplate={props.onUseArtifactTemplate}
+              renderImage={props.renderMarkdownImage}
+              skills={props.skills}
+              readAloudId={readAloudId}
+              readAloudReadable={showAssistantMeta}
+            />
+          </MarkdownImageAvailableWidthContext>
+        ) : null}
+        <MessageAttachmentList
+          attachments={attachments}
+          environmentId={props.environmentId}
+          onPressPreview={props.onPressPreview}
+          onPlaybackStart={props.onPlaybackStart}
+        />
+        {showAssistantMeta ? (
+          <View className="mt-1 flex-row items-center gap-1">
+            <CopyTextButton
+              accessibilityLabel={m(msg("Copy message"))}
+              text={renderedText}
+              onBeforeCopy={props.onCancelPendingWorkRowCopy}
+              tintColor={iconSubtleColor}
+              buttonSize={props.replyActionSize.button}
+              iconSize={props.replyActionSize.icon}
+            />
+            <AssistantShareButton
+              text={renderedText}
+              iconColor={iconSubtleColor}
+              buttonSize={props.replyActionSize.button}
+              iconSize={props.replyActionSize.icon}
+            />
+            {message.projectedItem ? (
+              <AssistantForkButton
+                environmentId={props.environmentId}
+                iconColor={iconSubtleColor}
+                buttonSize={props.replyActionSize.button}
+                iconSize={props.replyActionSize.icon}
+                projectedItem={message.projectedItem}
+                sourceTitle={props.threadTitle}
+              />
+            ) : null}
+            <ReadAloudButton
+              id={readAloudId}
+              text={renderedText}
+              buttonSize={props.replyActionSize.button}
+              iconSize={props.replyActionSize.icon}
+            />
+            <Text className="font-t3-medium text-xs tabular-nums text-foreground-secondary">
+              {props.formatMessageTime(message.updatedAt)}
+            </Text>
+            {message.projectedItem ? (
+              <AssistantTokenRate
+                environmentId={props.environmentId}
+                projectedItem={message.projectedItem}
+              />
+            ) : null}
+          </View>
+        ) : null}
+      </Animated.View>
+>>>>>>> 81a5218dc9 (feat: T3 Code fork features and self-build pipeline)
     );
   }
 
@@ -5491,6 +5572,10 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
               gapSeamsByRow.has(null) ||
               props.footer ? (
                 <>
+                  <LiveTurnTokenUsage
+                    environmentId={props.environmentId}
+                    threadId={props.threadId}
+                  />
                   {gapControls(null)}
                   {props.pendingHandoff ? (
                     <ThreadHandoffDivider
@@ -5506,7 +5591,14 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
                   ))}
                   {props.footer}
                 </>
-              ) : null
+              ) : (
+                <>
+                  <LiveTurnTokenUsage
+                    environmentId={props.environmentId}
+                    threadId={props.threadId}
+                  />
+                </>
+              )
             }
             contentContainerStyle={{
               ...(props.fitShortFeedToViewport ? { minHeight: "100%" } : {}),

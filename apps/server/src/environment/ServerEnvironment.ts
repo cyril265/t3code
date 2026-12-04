@@ -298,8 +298,15 @@ export const make = Effect.gen(function* () {
       oneTimeSchedules: true,
       freshContext: true,
       scheduledTaskThreadModes: true,
+<<<<<<< HEAD
       scheduledTaskSendMode: true,
+=======
+<<<<<<< HEAD
+>>>>>>> 81a5218dc9 (feat: T3 Code fork features and self-build pipeline)
       scheduledTaskGateScripts: true,
+=======
+      cronSchedules: true,
+>>>>>>> 6449383194 (feat: T3 Code fork features and self-build pipeline)
       npmReleaseLookup: true,
       voiceTranscription: isSpeechPlatformSupported(hostPlatform, hostArchitecture, hostLibc),
       cloudVoiceTranscription: true,

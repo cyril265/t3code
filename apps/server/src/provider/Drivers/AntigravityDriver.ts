@@ -76,7 +76,25 @@ import {
   resolveAntigravityInstanceDirectories,
   type AntigravityAuthConfig,
 } from "../antigravityAuthSupport.ts";
+<<<<<<< HEAD
 import type { AntigravityAcpRuntimeInput } from "../acp/AntigravityAcpSupport.ts";
+=======
+import {
+  antigravityModelOptions,
+  antigravityServesT3Code,
+  antigravitySessionMode,
+<<<<<<< HEAD
+  legacyAntigravityFamily,
+  makeAntigravityAcpRuntime,
+=======
+  antigravityThinkingConfig,
+>>>>>>> f49ecfc118 (feat: T3 Code fork features and self-build pipeline)
+  OPEN_MODEL_ACCESS_RELEASE,
+  readAntigravityProfileMcpNames,
+  type AntigravityAcpRuntimeInput,
+} from "../acp/AntigravityAcpSupport.ts";
+import { makeAntigravityT3Agent } from "../acp/AntigravityT3Agent.ts";
+>>>>>>> 81a5218dc9 (feat: T3 Code fork features and self-build pipeline)
 import type * as AcpSessionRuntime from "@t3tools/provider-acp/server/AcpSessionRuntime";
 import type { ServerProviderDraft } from "@t3tools/provider-core/server/snapshotProbe";
 import {
@@ -443,6 +461,11 @@ export const AntigravityDriver: ProviderDriver<
       ),
     );
     const profileDirectory = directories.profile;
+    const { t3McpServer, helperEnvironment, makeAcpRuntime } = yield* makeAntigravityT3Agent({
+      profileDirectory,
+      selfInvocation,
+      processEnvironment,
+    });
     // Only a session reports whether agy offers Auto, so keep the last answer across restarts.
     const runtimeModesPath = path.join(profileDirectory, "t3-runtime-modes.json");
     const rememberedRuntimeModes = yield* fileSystem.readFileString(runtimeModesPath).pipe(
@@ -747,7 +770,12 @@ export const AntigravityDriver: ProviderDriver<
       | undefined;
 
     const makeRuntime = Effect.fn("AntigravityDriver.makeRuntime")(function* (
+<<<<<<< HEAD
       input: AntigravityAdapterRuntimeInput,
+=======
+      input: AntigravityAdapterV2RuntimeInput,
+      baseEnv: NodeJS.ProcessEnv = processEnvironment,
+>>>>>>> 81a5218dc9 (feat: T3 Code fork features and self-build pipeline)
     ): Effect.fn.Return<
       AcpSessionRuntime.AcpSessionRuntime["Service"],
       AcpErrors.AcpError | ProviderSetupError,
@@ -758,13 +786,21 @@ export const AntigravityDriver: ProviderDriver<
       const { processEnvironment: threadEnvironment, profileMcpLogFile, ...runtimeInput } = input;
       const { executable, spawn, profileMcpNames } = yield* prepareSpawn(
         runtimeInput.cwd,
+<<<<<<< HEAD
         threadEnvironment === undefined
           ? processEnvironment
           : { ...processEnvironment, ...threadEnvironment },
         profileMcpLogFile,
+=======
+        threadEnvironment === undefined ? baseEnv : { ...baseEnv, ...threadEnvironment },
+>>>>>>> 6449383194 (feat: T3 Code fork features and self-build pipeline)
       );
+<<<<<<< HEAD
       const { makeAntigravityAcpRuntime } = yield* loadAcpSupport;
       const runtime = yield* makeAntigravityAcpRuntime({
+=======
+      const runtime = yield* makeAcpRuntime(executable, {
+>>>>>>> 81a5218dc9 (feat: T3 Code fork features and self-build pipeline)
         ...runtimeInput,
         authMethod: auth.authMethod,
         childProcessSpawner: spawner,
@@ -1260,6 +1296,36 @@ export const AntigravityDriver: ProviderDriver<
           }),
         ),
       ),
+<<<<<<< HEAD
+=======
+      profileDirectory,
+      onSessionStarted: (started, cwd, session) =>
+        provider
+          .onSessionStarted(started, cwd, session)
+          .pipe(Effect.andThen(authFlow.onSignedInElsewhere)),
+      onSessionEvent: (event, cwd) => {
+        if (event._tag === "ConfigOptionsUpdated") {
+          return provider.onConfigOptionsUpdated(event.configOptions);
+        }
+        return event._tag === "AvailableCommandsUpdated"
+          ? provider.onAvailableCommands(event.availableCommands, cwd)
+          : Effect.void;
+      },
+      continuationRequests,
+      nativeLogging: (threadId) =>
+        makeNativeLogger({
+          nativeEventLogger: loggers.native,
+          provider: DRIVER,
+          threadId,
+        }),
+    });
+    const textGeneration = yield* makeAntigravityTextGeneration({
+      profileDirectory,
+      defaultModel,
+      withProcess: authFlow.withProcess,
+      t3McpServer,
+      makeRuntime: (cwd) => makeRuntime({ cwd, mcpServers: [] }, helperEnvironment),
+>>>>>>> 81a5218dc9 (feat: T3 Code fork features and self-build pipeline)
     });
 
     const refreshModels = Effect.fn("AntigravityDriver.refreshModels")(

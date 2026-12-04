@@ -51,6 +51,7 @@ export function assertPiSettledTokenUsage(
         maxTokens: field(contextUsage, "contextWindow"),
         inputTokens: count("input") + count("cacheRead") + count("cacheWrite"),
         cachedInputTokens: count("cacheRead"),
+        cacheWriteTokens: count("cacheWrite"),
         outputTokens: count("output"),
       });
     }
