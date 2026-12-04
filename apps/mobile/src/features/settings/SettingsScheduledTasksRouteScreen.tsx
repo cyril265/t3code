@@ -101,6 +101,7 @@ import {
   formatNextScheduledTaskRun,
   formatScheduledTaskInterval,
 } from "./scheduledTaskPresentation";
+import { useCronScheduleSaveCheck } from "./useCronScheduleSaveCheck";
 
 type ScheduledTaskRoutes = {
   SettingsScheduledTaskNew: undefined;
@@ -137,6 +138,9 @@ function describeSchedule(
     return resolve(
       msg`Once, ${{ date: formatRunAtDate(runAt) }} at ${{ time: formatRunAtTime(runAt) }}`,
     );
+  }
+  if (task.schedule.type === "cron") {
+    return resolve(msg`Cron ${{ expression: task.schedule.expression }}`);
   }
   if (task.schedule.type === "interval")
     return formatScheduledTaskInterval(task.schedule.everyMs, resolve);
@@ -803,7 +807,13 @@ function TaskForm({
     config?.environment.capabilities.oneTimeSchedules === true ||
     draft.task?.schedule.type === "once";
   const offersThreadModes = config?.environment.capabilities.scheduledTaskThreadModes === true;
+<<<<<<< HEAD
   const offersGateScripts = config?.environment.capabilities.scheduledTaskGateScripts === true;
+=======
+  const offersCron =
+    config?.environment.capabilities.cronSchedules === true || draft.task?.schedule.type === "cron";
+  const cronScheduleSavable = useCronScheduleSaveCheck();
+>>>>>>> 6449383194 (feat: T3 Code fork features and self-build pipeline)
   const save = async () => {
     const current = readEditor();
     if (!current || current.environmentId !== environmentId) return;
@@ -842,6 +852,7 @@ function TaskForm({
       );
       return;
     }
+    if (draft.schedule.mode === "cron" && !cronScheduleSavable(offersCron, schedule)) return;
     const parsedFilters = parseWebhookFilterDrafts(draft.schedule.filters, m);
     if (draft.schedule.mode === "webhook" && "error" in parsedFilters) {
       Dialog.alert(gt`Invalid filter`, parsedFilters.error);
@@ -1160,6 +1171,9 @@ function TaskForm({
                     ]
                   : []),
                 { value: "interval", label: gt`Interval` },
+                ...(offersCron || draft.schedule.mode === "cron"
+                  ? [{ value: "cron" as const, label: gt`Cron` }]
+                  : []),
                 ...(webhookDenial === undefined || draft.schedule.mode === "webhook"
                   ? [{ value: "webhook" as const, label: gt`On webhook` }]
                   : []),
@@ -1278,6 +1292,20 @@ function TaskForm({
             <Text className="border-t border-border-subtle px-4 py-3 text-sm text-foreground-muted">
               {gt`${{ reason: webhookDenial }} Switch the task to a timer, or turn it off, to save it.`}
             </Text>
+          ) : draft.schedule.mode === "cron" ? (
+            <FormField
+              label={gt`Minute, hour, day of month, month, weekday`}
+              value={draft.schedule.cronExpression}
+              placeholder="0 9 * * 1-5"
+              disabled={saving}
+              borderTop
+              onChange={(cronExpression) =>
+                setDraft((current) => ({
+                  ...current,
+                  schedule: { ...current.schedule, cronExpression },
+                }))
+              }
+            />
           ) : draft.schedule.mode === "once" ? (
             (["date", "time"] as const).map((field) => {
               const runAt = new Date(draft.schedule.runAt);
@@ -1471,7 +1499,7 @@ function TaskForm({
             />
           </View>
         </SettingsSection>
-        {draft.schedule.mode === "fixed_time" ? (
+        {draft.schedule.mode === "fixed_time" || draft.schedule.mode === "cron" ? (
           <Text className="px-2 text-sm text-foreground-muted">
             <T>Time uses the environment's time zone, which may differ from your phone's.</T>
           </Text>

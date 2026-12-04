@@ -2,6 +2,7 @@ import * as WorktreeBranchSync from "./WorktreeBranchSync.ts";
 import * as GuestShareService from "../guest/GuestShareService.ts";
 import * as UsageLimitRecoveryWorker from "./UsageLimitRecoveryWorker.ts";
 import * as Scheduler from "../scheduling/Scheduler.ts";
+import * as ExternalWaits from "../externalWaits/ExternalWaits.ts";
 import * as Layer from "effect/Layer";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import * as OrchestrationCommandReceipts from "../persistence/OrchestrationCommandReceipts.ts";
@@ -130,6 +131,11 @@ const layerProviderEventIngestorProvided = ProviderEventIngestor.layer.pipe(
     Layer.mergeAll(
       layerEventSink,
       IdAllocator.layer,
+<<<<<<< HEAD
+=======
+      ProjectionStore.layer,
+      ProjectStore.layer,
+>>>>>>> 6449383194 (feat: T3 Code fork features and self-build pipeline)
       ThreadCommandExecutor.layer,
       GitVcsDriver.layer,
     ),
@@ -438,6 +444,12 @@ export const layerProduction = Layer.mergeAll(
   ),
   layerAgentSessionScannerProvided,
   layerAgentSessionImporterProvided,
+<<<<<<< HEAD
+=======
+  ExternalWaits.layer,
+  // Terminal launch restores through it, so turn start still runs setup.
+  layerThreadWorktreeRestore,
+>>>>>>> 6449383194 (feat: T3 Code fork features and self-build pipeline)
   EffectOutbox.layerPruneWorker.pipe(Layer.provide(EffectOutbox.layer)),
 ).pipe(
   Layer.provide(ResourceCleanupService.layer.pipe(Layer.provide(layerScheduledTaskProvided))),
