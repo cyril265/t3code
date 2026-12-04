@@ -17,6 +17,7 @@ import * as DateTime from "effect/DateTime";
 
 import { resolvePendingHandoff } from "../handoff.ts";
 import type { ThreadStructure, ThreadStructureTurnItem } from "./models.ts";
+export { latestProviderTurn } from "./latestProviderTurn.ts";
 
 // Fallback TTL: Claude's 1h cache plus slack.
 const CLAUDE_RESUME_COMPACTION_FALLBACK_MS = 70 * 60_000;
