@@ -10178,6 +10178,7 @@
     },
     " more"
   ],
+  "f70dcd91536eb023": "Context window",
   "35e3215e8ad8e268": ["Issue ", ["key"], ": ", ["title"]],
   "0d98ad687ea383e8": [
     [
@@ -10192,6 +10193,7 @@
   "0d10fae8b000d03a": ["Assignees: ", ["names"]],
   "42f634397f3960aa": "Show in thread details",
   "e3738ef0423ddfe7": "Reset to default",
+  "fb9a968239b0bfc2": [["label"], ": ", ["value"]],
   "6db1a671fe0d556c": "Machine load",
   "a249c54a2e2de3b4": "CPU",
   "15166c1be00d83be": "Unavailable",
@@ -10373,7 +10375,6 @@
   "e9a32d3bc6c4b17d": "Under pace",
   "0424f7ef1bbd30f8": "Limits",
   "4dd4656ecbf1e048": "Set up",
-  "f70dcd91536eb023": "Context window",
   "000eb0d8ff801e9b": "Context",
   "0f31682a17c49180": [["used"], "% used"],
   "dd447f5d45485234": [["usedTokens"], " tokens used"],
@@ -10388,7 +10389,6 @@
   "f6729ad1815600e9": ["+", ["percent"], "% in ", ["duration"], " · ", ["time"]],
   "cc79e9adf707d227": ["From ", ["sources"]],
   "bdcef6cf8a531442": [["label"], ": ", ["left"], "% left across ", ["accounts"], " accounts"],
-  "fb9a968239b0bfc2": [["label"], ": ", ["value"]],
   "3484ce88f43275a5": "Clipboard API is unavailable while copying admin request.",
   "2009fe299751c846": "Failed to copy admin request to the clipboard.",
   "3dcd23340601462b": "Request copied",
@@ -21674,6 +21674,7 @@
   "8e97cf734b4463e7": "Create",
   "2ec0d5108fd6cebe": "No workflows yet. Make the first file here, or ask an agent to write one in that folder.",
   "5601350626e8cfe9": "Does not load",
+<<<<<<< HEAD
   "4ac409f8bf70ce6e": "Other",
   "7d6347e616f3d1dd": "Could not load workflow runs",
   "e9afc8b777d5ad22": "This run is not here",
@@ -21850,6 +21851,15 @@
   "e5f0a740f34abf81": "open run",
   "b64bad46b0393fcc": "read the run",
   "8779da9f65deb1b4": "filter",
+=======
+  "eea8f9ab48458d90": "Open beside the run",
+  "fde4e843d123ffe2": "Close tab",
+  "4d5b104acfa26dae": "Open as a full thread",
+  "e9fa2a9e07bc739a": "Open on its own page",
+  "8d190462c2dd9550": "Close the pane",
+  "cfb5a6c51e948b3f": "This link does not say which run this is from.",
+  "c39d3d15fe08b066": "This run no longer lists it.",
+>>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
   "115c69de3202f664": "Open",
   "a7cada74ffde72c4": [
     [
@@ -22236,6 +22246,7 @@
   "8a7fde7c3ead39fc": "Review guide ready",
   "6d7f7e9d1c304fbf": "Review guide failed",
   "3c0251c48f1b09b1": "Open guide",
+<<<<<<< HEAD
   "f105ebba00bd4f07": "Could not start a review guide",
   "4674823505f89562": "Agents reach HTTP MCP servers through T3 Code, which signs them in and keeps the sign-in out of the agent's config. Servers signed in elsewhere sign in again here. Open threads switch over when their agent restarts.",
   "889c35cc22f62748": "MCP gateway",
@@ -22443,4 +22454,7 @@
     ]
   ],
   "4ffc7bec32e0b867": ["Navigation entries: ", ["enabled"], " of ", ["total"], " on"]
+=======
+  "f105ebba00bd4f07": "Could not start a review guide"
+>>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
 }

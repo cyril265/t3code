@@ -57,7 +57,9 @@ Shortcuts while a turn is running:
 
 - **Edit most recently queued message**: `Option+Up` (macOS) or `Alt+Up` (Windows/Linux) at the start of the composer (`thread.editQueuedMessage`).
 
-Slash commands (such as `/compact` or `/context`) wait for the current turn to finish rather than steering into it. [Goal](#goals) commands are the exception.
+`/compact` never joins a running turn. Queued, it runs after the turn ends. Steered, or sent from the queue with **Send now**, it stops the turn and compacts next. T3 Code then queues a message asking the agent to continue where it left off, ahead of the rest of your queue. Remove that message from the queue if you don't want the agent to resume.
+
+Other slash commands (such as `/context`) wait for the current turn to finish rather than steering into it. [Goal](#goals) commands are the exception.
 
 ## Queue messages offline on mobile
 
