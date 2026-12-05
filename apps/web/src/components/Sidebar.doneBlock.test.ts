@@ -1,12 +1,12 @@
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { presentThreadShell } from "@t3tools/client-runtime/state/models";
+import { hasUnseenCompletion } from "@t3tools/client-runtime/state/thread-status";
 import { EnvironmentId, RunId, ThreadId } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 import { describe, expect, it } from "vite-plus/test";
 
 import { makeThreadFixture } from "../test-fixtures";
 import { splitSidebarDoneThreads } from "./Sidebar.doneBlock";
-import { hasUnseenCompletion } from "./Sidebar.logic";
 
 const localEnvironmentId = EnvironmentId.make("environment-local");
 
