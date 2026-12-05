@@ -347,16 +347,12 @@ function claudeMessageInputTokens(usage: {
   );
 }
 
-<<<<<<< HEAD
-function claudeProviderTurnTokenUsage(
-=======
 function claudeContextSample(usage: ClaudeMessageUsage) {
   // After an advisor call, the response totals can count the same context twice.
   return usage.iterations?.findLast((iteration) => iteration.type === "message") ?? usage;
 }
 
 export function claudeProviderTurnTokenUsage(
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
   usage: {
     readonly iterations?: SDKAssistantMessage["message"]["usage"]["iterations"] | undefined;
     readonly input_tokens?: number | null | undefined;
@@ -15611,18 +15607,23 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
               { concurrency: "unbounded" },
             );
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
 <<<<<<< HEAD
+=======
+>>>>>>> 5bb5b642eb (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
             if (skills !== undefined) {
               runningTurnSkills.set(turnInput.providerThread.id, {
                 providerTurnId,
                 skills,
               });
             }
-=======
             const workspacePrompt = yield* makeClaudeWorkspacePrompt(sessionScope);
+<<<<<<< HEAD
 >>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
 >>>>>>> f49ecfc118 (feat: T3 Code fork features and self-build pipeline)
+=======
+>>>>>>> 5bb5b642eb (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
             const pdfReservation = yield* reserveClaudePdfBudget(
               pdfBudgets.get(nativeThreadId)!,
               persistAttachmentBudget(nativeThreadId),
