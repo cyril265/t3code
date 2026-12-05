@@ -4111,8 +4111,6 @@ it.layer(Layer.merge(McpProviderSessions.layer, NodeCrypto.layer))("OpenCode2 ad
     }),
   );
 
-<<<<<<< HEAD
-=======
   it.effect("ends a turn before re-reading a model list that never answers", () =>
     Effect.gen(function* () {
       const runtime = yield* openCode2ReplayRuntimeWithInstructions([
@@ -4223,7 +4221,6 @@ it.layer(Layer.merge(McpProviderSessions.layer, NodeCrypto.layer))("OpenCode2 ad
     }).pipe(Effect.scoped),
   );
 
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
   it.effect("reports cache writes as cache creation, not only as input", () =>
     Effect.gen(function* () {
       const { runtime, thread } = yield* resumed([
