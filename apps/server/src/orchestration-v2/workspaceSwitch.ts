@@ -34,7 +34,7 @@ export const makeRestoreThreadDirectory = <
   E,
 >(
   projections: ProjectionStore.ProjectionStoreV2["Service"],
-  projects: ProjectStore.ProjectStoreV2["Service"],
+  projects: ProjectStore.ProjectStoreV2["Service"] | undefined,
   makeDomainEvent: (
     input: Input,
     event: {
@@ -52,7 +52,8 @@ export const makeRestoreThreadDirectory = <
       ]);
       const session = providerSessions.find((entry) => entry.id === input.providerSessionId);
       if (session === undefined) return [];
-      const project = yield* projects.get(thread.projectId);
+      const project =
+        projects === undefined ? Option.none() : yield* projects.get(thread.projectId);
       const worktreePath = Option.exists(project, (entry) => entry.workspaceRoot === session.cwd)
         ? null
         : session.cwd;
