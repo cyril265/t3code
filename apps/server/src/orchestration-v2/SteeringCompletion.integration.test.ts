@@ -3174,11 +3174,8 @@ it.effect(
 const goalHarness = Effect.fn("goalHarness")(function* (
   name: string,
   nativeGoals?: boolean,
-<<<<<<< HEAD
   needsOwnTurn?: ProviderAdapter.ProviderAdapterV2["Service"]["needsOwnTurn"],
-=======
   messageText = (message: OrchestrationV2ConversationMessage | undefined) => message?.text,
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
 ) {
   const harness = yield* nextTurnSelectionHarness(
     name,
@@ -3453,10 +3450,6 @@ it.effect(
     }),
 );
 
-<<<<<<< HEAD
-// A fresh message skips compaction as its own turn, which steering a running turn would not.
-it.effect.each(["next"])("promoting %s into a compaction stops it and sends it next", (promoted) =>
-=======
 const resumeText = (message: OrchestrationV2ConversationMessage | undefined) =>
   message?.createdBy === "agent" &&
   message.creationSource === "server" &&
@@ -3466,7 +3459,7 @@ const resumeText = (message: OrchestrationV2ConversationMessage | undefined) =>
 
 // "agent steer" is how an MCP send steers: a steer mode with no delivery intent.
 const compactionHarness = Effect.fn("compactionHarness")(function* (name: string) {
-  const harness = yield* goalHarness(name, undefined, resumeText);
+  const harness = yield* goalHarness(name, undefined, undefined, resumeText);
   const send = (id: string, text: string, delivery: "queue" | "auto" | "steer" | "agent steer") =>
     delivery === "queue" || delivery === "auto"
       ? harness.send(id, text, delivery)
@@ -3721,8 +3714,8 @@ it.effect("promoting /compact into a compaction moves it first without stopping 
   }),
 );
 
-it.effect("stops a turn that is still starting when a goal is sent into it", () =>
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
+// A fresh message skips compaction as its own turn, which steering a running turn would not.
+it.effect.each(["next"])("promoting %s into a compaction stops it and sends it next", (promoted) =>
   Effect.gen(function* () {
     const { events, layer, send, read, started, steered, startFirstTurn } = yield* goalHarness(
       `compaction-promote-${promoted.length}`,
