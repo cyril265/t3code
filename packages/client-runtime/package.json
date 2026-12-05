@@ -488,7 +488,6 @@
       "types": "./src/state/threadInbox.ts",
       "default": "./src/state/threadInbox.ts"
     },
-<<<<<<< HEAD
     "./state/workspace": {
       "types": "./src/state/workspace.ts",
       "default": "./src/state/workspace.ts"
@@ -532,7 +531,7 @@
     "./state/thread-order": {
       "types": "./src/state/threadOrder.ts",
       "default": "./src/state/threadOrder.ts"
-=======
+    },
     "./state/external-waits": {
       "types": "./src/state/externalWaits.ts",
       "default": "./src/state/externalWaits.ts"
@@ -540,7 +539,6 @@
     "./state/turn-token-rate": {
       "types": "./src/state/turnTokenRate.ts",
       "default": "./src/state/turnTokenRate.ts"
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
     },
     "./state/thread-relationships": {
       "types": "./src/state/threadRelationships.ts",
