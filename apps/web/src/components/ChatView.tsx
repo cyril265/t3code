@@ -1745,17 +1745,10 @@ export default function ChatView(props: ChatViewProps) {
     activeThreadLiveTokenUsage,
     activeProviderThread,
   );
-<<<<<<< HEAD
-  const pendingBackgroundTasks = deriveThreadPendingBackgroundTasks(
-    serverProjection,
-    serverThreadShell,
-  );
-=======
   const pendingBackgroundTasks = [
-    ...deriveThreadPendingBackgroundTasks(serverProjection),
+    ...deriveThreadPendingBackgroundTasks(serverProjection, serverThreadShell),
     ...useExternalWaitTasks(environmentId, threadId),
   ];
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
   const activeWorkStartedAt =
     deriveActiveWorkStartedAt(activeActivityRun, activeRuntime, localDispatchStartedAt) ??
     runlessWorkStartedAt;
