@@ -42,6 +42,7 @@ import {
   type OrchestrationV2AppThread,
   type OrchestrationV2PendingBackgroundTask,
   OrchestrationV2ProviderThread,
+  OrchestrationV2ProviderTurnTokenUsage,
   ProjectId,
   ProviderInstanceId,
   type ResolvedProviderInstanceEnvironment,
@@ -862,8 +863,6 @@ describe("ClaudeAdapterV2 T3 tool instructions", () => {
   });
 });
 
-<<<<<<< HEAD
-=======
 const decodeProviderTurnTokenUsage = Schema.decodeSync(OrchestrationV2ProviderTurnTokenUsage);
 
 describe("ClaudeAdapterV2 context usage", () => {
@@ -908,7 +907,6 @@ describe("ClaudeAdapterV2 context usage", () => {
   });
 });
 
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
 describe("ClaudeAdapterV2 approval presentation", () => {
   it("marks asks that full access could not auto-allow and keeps the CLI's reason", () => {
     const presentation = ClaudeAdapterV2.claudeApprovalPresentation({
@@ -9310,9 +9308,6 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         : [],
     );
 
-<<<<<<< HEAD
-  it.effect.each([{ model: "gateway-model", reportedAs: "gateway-model" }] as const)(
-=======
   it.effect("measures Claude context from the last main-model pass in an advisor response", () =>
     Effect.gen(function* () {
       const harness = yield* makeWakeHarness;
@@ -9626,7 +9621,6 @@ describe("ClaudeAdapterV2 background wake turns", () => {
     // Claude Code drops `[1m]` from a Claude model id before sending it and reports usage under that id.
     { model: "gateway/claude-opus-5-5[1m]", reportedAs: "gateway/claude-opus-5-5" },
   ] as const)(
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
     "measures $model outside the catalog against the window Claude reports",
     ({ model, reportedAs }) =>
       Effect.gen(function* () {
@@ -10080,8 +10074,6 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       ),
   );
 
-<<<<<<< HEAD
-=======
   it.effect("reports an empty context when /clear resets the conversation", () =>
     Effect.gen(function* () {
       const harness = yield* makeWakeHarness;
@@ -10261,7 +10253,6 @@ describe("ClaudeAdapterV2 background wake turns", () => {
     ),
   );
 
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
   describe("warm process after the session changed outside T3", () => {
     const firstReply = "00000000-0000-4000-8000-000000000c01";
     const secondReply = "00000000-0000-4000-8000-000000000c02";
