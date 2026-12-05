@@ -11350,24 +11350,6 @@
   "916ef61df1b2381a": "Reintentar cargar más issues",
   "ceb3277ddbff1866": "Cargar más issues",
   "c0a2d58ea50122a3": "El gestor de issues lo rechazó.",
-<<<<<<< HEAD
-=======
-  "255cee0e782b345c": "Nuevo hilo en…",
-  "03bc8a7318d5c286": "Gestionar entornos",
-  "6c6f3fe0e66aed59": "Uso",
-  "9a9813c9ac981d18": "Analizar un problema",
-  "6c4164f24180e0ec": ["En ", ["environment"]],
-  "c994fd04f92ed6ed": "En esta máquina",
-  "abd95723403df0ca": ["Nuevo hilo en ", ["project"]],
-  "8253bf01dd74b3f5": "Ir al archivo",
-  "b0fa7077d63b1b71": "Abrir terminal",
-  "e5303c69b96c06dc": "Revisar cambios",
-  "d06b4f34bb41ab30": "Copiar enlace de la PR o hilo",
-  "ee6c5844f9bfa854": "Compartir con un invitado",
-  "37217296b2d03faf": "Mover a un proyecto…",
-  "338147cdb95ab166": "Continuar en otra máquina",
-  "4e5476e3ca5fb3ab": ["Nuevo hilo · ", ["environment"]],
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
   "f101ed3586e8039c": "Cerrar paleta de comandos",
   "fc080539514cc277": "Buscar comandos, proyectos e hilos",
   "dbc0288da29ce1d4": "Buscando mensajes…",
@@ -11385,61 +11367,7 @@
   "d80ba0b64baf79e6": "Estrechar panel",
   "8451b629b604f32b": [["width"], " puntos de ancho"],
   "f5e7433b460e2114": "No se añadió el proyecto",
-<<<<<<< HEAD
   "3b89afbe41e33667": "Ruta de la carpeta",
-=======
-  "87bead743baad3be": [
-    "Esta conexión no puede añadir proyectos ahora mismo. Los archivos existentes siguen en ",
-    ["path"],
-    "."
-  ],
-  "cb1112229fdd0e39": "Proyecto añadido",
-  "b7dc7d87177ab427": "El proyecto se creó, pero aún no ha llegado a este dispositivo. Aparecerá en la lista de proyectos cuando la conexión se ponga al día.",
-  "f547f83be0bbe900": "Creado sin un primer commit",
-  "9311d191093f2b50": ["No se pudo crear el repositorio de ", ["provider"]],
-  "3b89afbe41e33667": "Ruta de la carpeta",
-  "ea5758af01cd62b9": "Inicia o vuelve a conectar un entorno antes de añadir un proyecto.",
-  "e0d8f72e5eb2c0a9": ["Repositorio de ", ["provider"]],
-  "50202720d8a9c7b6": "Clonar desde una URL remota",
-  "43041d19ddc9da7c": ["Clonar ", ["provider"], " ", ["hint"]],
-  "feb51d2aa0bc4416": "Nuevo proyecto",
-  "cf93d7faa23297bd": "Crear un repositorio Git nuevo a partir de un nombre",
-  "49d1fea9aeb4b81f": "Carpeta local",
-  "ea32f6cc2405afb2": "Explorar una carpeta del disco",
-  "5082405bb2a3d920": "Esta conexión no puede añadir proyectos.",
-  "98c8a37e64c214c8": "Esta conexión no puede clonar proyectos.",
-  "3cdc82d6554f7846": "Continuar",
-  "6ed794c5b109c48f": "Buscar repositorio",
-  "48340d313b1ee61e": "Explorar carpetas",
-  "302a342c960809a4": "Esta conexión no puede explorar las carpetas del host.",
-  "12d14d309624aefd": "Esta carpeta aún no existe. Al clonar se crea.",
-  "14bbcad4e392e8f7": ["Crea ", ["path"], " en ", ["environment"]],
-  "7c3adb711cde1998": ["Crea ", ["path"]],
-  "3a406f232980d076": ["Va en ", ["path"], " en ", ["environment"]],
-  "aff931ed5de6d89b": ["Va en ", ["path"]],
-  "49220c6d90bbe648": ["Crear repositorio privado en ", ["provider"]],
-  "47d6ff1f1ce9259b": "Crear proyecto",
-  "773b27e0db18f18e": "Añadir proyecto existente",
-  "ba013365eeb16a3c": "Abre una carpeta o clona un repositorio",
-  "a2b6a9bf7a33afb7": "Cambiar la carpeta del proyecto",
-  "e7bd97e7e42f893c": "Elegir una carpeta de trabajo",
-  "39db243430e8a76e": "Usar esta carpeta",
-  "a0f6a0dbc5d114e1": "Todavía hay un mensaje pendiente de envío en este dispositivo. Envíalo o descártalo primero.",
-  "36ece9a6a959f73c": "No se pudo iniciar la clonación.",
-  "314c0ce228e82d6e": "Destino del clon",
-  "d9923c1b9b9b32f5": "Mover",
-  "ecda9fcf706022e0": "Añadir proyecto y mover",
-  "b32c7529737314e1": "Clonar proyecto",
-  "7fbd7ddab3647afc": ["Dar acceso a ", ["app"], " a ", ["owner"]],
-  "2705d52ee06ccf36": [
-    "No está instalada allí, así que las solicitudes a GitHub para ",
-    ["repository"],
-    " usan tu propio inicio de sesión y su límite de frecuencia más bajo."
-  ],
-  "096cc0de15e75327": "Instalar",
-  "45befddbe5a8053c": "No se pudo abrir el enlace",
-  "82527dc19c9b951d": "No se pudieron cargar los borradores, así que no se añadió el prompt.",
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
   "d9d9a3d7a0cf8739": ["PR #", ["number"]],
   "a648ff3ea5ccb1f3": "No se pudo copiar",
   "3446540566683f55": "Mencionar a un usuario",
@@ -12117,17 +12045,7 @@
   "b10ae6065e6c2f3f": "No disponible en esta plataforma",
   "2c4a1f91841daf05": "Un solo hilo, misma conversación",
   "f6073c3a3b8a7b7a": "Un solo hilo, sesión nueva",
-<<<<<<< HEAD
-=======
-  "34eb59d0956c8bd9": "Al recibir un webhook",
-  "4ca0309557e3e88e": ["Una vez, el ", ["date"], " a las ", ["time"]],
   "ad885e061b84a9aa": ["Cron: ", ["expression"]],
-  "dacb40d170b2af7d": "Todos los días",
-  "d233ff3336e524e0": [["days"], " a las ", ["time"]],
-  "40a6e4f62efd2581": [["days"], " a las ", ["time"], " ", ["zone"]],
-  "d1a4bc08377537c4": "Entre semana",
-  "3ee11581d8862b41": "Elegir días",
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
   "767c5d67fe1a1da5": [["label"], ", ", ["value"]],
   "3fd00c81db91d7e3": ["Quitar filtro ", ["number"]],
   "88811154ed734369": "Ningún entorno coincide con estos filtros. Cambia el filtro de arriba.",
@@ -12139,16 +12057,6 @@
   "a96c8598ac960564": "Descartar cambios",
   "ca125bcb6f054c11": "Conecta un entorno para crear una tarea programada.",
   "6736b8861264ef69": "Ningún entorno coincide con los filtros actuales. Cambia los filtros para crear una tarea.",
-<<<<<<< HEAD
-=======
-  "cc10e21581cfcf1b": "Límite de antigüedad no válido",
-  "7e3fe38a53ce718a": ["Introduce minutos enteros del 1 al ", ["max"], ", o déjalo en blanco."],
-  "5e234c337a1af33b": "Una vez no está disponible aquí",
-  "68c10cbbb0399ed2": [
-    "Este entorno ejecuta una versión antigua de ",
-    ["product"],
-    ". Actualízalo para programar una tarea única o elige otra programación."
-  ],
   "31bcf03b79fef6ff": "Cron no está disponible aquí",
   "b82cec405847175c": [
     "Este entorno usa una versión antigua de ",
@@ -12157,52 +12065,11 @@
   ],
   "5f7ca59ac6359398": "Expresión cron no válida",
   "59a76dc08f065cf7": "Usa cinco campos: minuto, hora, día del mes, mes y día de la semana.",
-  "a401b88ac0ef40f3": "Filtro no válido",
-  "29b296900c01419b": "Ajustes de webhook no válidos",
-  "01df4954e6f6ed98": "Cada clave de deduplicación debe contener un marcador de solicitud válido. La ventana de agrupación debe ser de segundos enteros entre 10 y 3600, o quedar en blanco.",
-  "cc96c451cbd93a5f": "Tarea incompleta",
-  "6b02d0bb48326582": "Añade un nombre, un prompt, un proyecto, un modelo, una programación válida y la ruta del checkout si hace falta.",
-  "8291edd601f8134e": "Proyecto no disponible",
-  "064fe3bf831fc9ef": "Elige un proyecto de este entorno.",
-  "aed7d9326b2354d5": "No se pudo guardar la tarea",
-  "54a91ff60df73f67": "Se ejecuta en",
-  "d4edf5fdae30568c": "Tarea",
-  "1381f649a54865d2": "Nombre",
-  "fcfef3208e148d3c": "Revisar incidencias",
-  "0311ab4e64a48fbf": "Contexto",
-  "614cb7779d6932a5": "No hay proyectos disponibles",
-  "a24d19fb446705f6": "No hay modelos disponibles",
-  "2103f4975328c00d": "Cada ejecución inicia un hilo nuevo.",
-  "afe23b12c7029da3": "Las ejecuciones continúan una misma conversación. La primera ejecución inicia el hilo. Al eliminarlo también se elimina esta tarea.",
-  "7727e51950850a6e": "Las ejecuciones continúan una misma conversación. Al eliminarla también se elimina esta tarea.",
-  "73c678900f43eb97": "Las ejecuciones comparten un hilo, cada una en una sesión nueva sin el contexto de las anteriores. La primera ejecución inicia el hilo. Al eliminarlo también se elimina esta tarea.",
-  "5e40373706a2f8cd": "Las ejecuciones comparten un hilo, cada una en una sesión nueva sin el contexto de las anteriores. Al eliminarlo también se elimina esta tarea.",
-  "77a5ed2fca169850": "Las ejecuciones van a",
-  "cdb305d7c5065a39": "Hilo",
-  "9d1b5fc49478c312": "Lo inicia la primera ejecución",
-  "d4b2f7ee5a355f8b": "Espacio de trabajo",
-  "a7b5526677a20ae6": "Ejecutar en",
-  "688481c7d3782a33": "Nuevo worktree",
-  "40c306c1398a9180": "Checkout del proyecto",
-  "e5cd49b83744005e": "Checkout concreto",
-  "855b8ea5de8616f2": "Ruta del checkout",
-  "9f0a7987478b5887": "Programación",
-  "39ca41c35271387c": "A una hora",
-  "c762ca23f1fbabe1": "Una vez",
-  "6fc1033f8bf7f4ed": "Intervalo",
   "68ecbf2aab3c0c28": "Cron",
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
   "88371b74f569f3ce": ["Hora, ", ["time"], " ", ["zone"]],
   "a274f39c481a4760": ["Hora, ", ["time"]],
   "350a8c37a8518226": "Repetición",
-<<<<<<< HEAD
-=======
-  "e3c6dbaa22519ac7": [
-    ["reason"],
-    " Cambia la tarea a un temporizador, o desactívala, para guardarla."
-  ],
   "d1c3bcd77f4def6f": "Minuto, hora, día del mes, mes, día de la semana",
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
   "cc181225a24c3e9a": ["Fecha, ", ["date"]],
   "6fd2a4b4beb6fdc4": "Tarea activada",
   "240d74d5b3cc8755": "Copiar URL del webhook",
@@ -12821,12 +12688,6 @@
   "95954cda3130bded": "Envía los comentarios de aprobación sin adjuntos ni contexto añadido.",
   "3dc87739c7bec663": "No se pudo editar el mensaje",
   "2d70e3b344c65591": "No se pudo mostrar la conversación",
-<<<<<<< HEAD
-=======
-  "84f4cf2931251360": "Envía comentarios para rechazar esta solicitud",
-  "071b8c1c6ac06f60": "Envía un mensaje para rechazar y redirigir al agente",
-  "4cf9f622f256004d": "Falta la carpeta de trabajo",
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
   "3931dd33281646aa": "Iniciando la tarea…",
   "1e4799a24780496c": "Copiar enlace del prompt",
   "c8b554791f39f200": [["title"], " ", ["before"], " → ", ["after"], " tokens"],
@@ -12994,28 +12855,10 @@
   ],
   "ad759f5617a56aad": "Su hilo aún no está disponible",
   "2a61b633ec5035a5": "Aún no hay agentes",
-<<<<<<< HEAD
-=======
-  "16b4c53c12aac779": "Elegir carpeta",
-  "73ec94623d406aa9": "Continuar sin proyecto",
-  "82bae19370780d87": "Volver a comprobar",
-  "498701a5b08b60f0": "Mover el hilo a un proyecto",
-  "fcd156036dc2d6e9": "No se pudo cambiar el espacio de trabajo.",
-  "6984eaf8ef935d1e": "Mover hilo",
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
   "0ee67c40e79362f8": "Falta la carpeta de trabajo",
   "2df76011417604dd": "Este hilo continuará en una carpeta vacía. La conversación se queda aquí.",
   "9ed416604a3e6a5f": "La conversación sigue en el hilo. Los archivos se quedan en su carpeta actual.",
   "6837963e9a802a65": "Carpeta actual",
-<<<<<<< HEAD
-=======
-  "d78f456d2f703d4b": ["Se reanuda ", ["date"], "."],
-  "d9bd02973d2041d5": ["Se restableció ", ["date"], "."],
-  "08dda9f2f412fd4b": ["Se restablece ", ["date"], "."],
-  "c91d9833437dbf90": "La hora de restablecimiento ya pasó. Vuelve a intentar el hilo manualmente.",
-  "830ed4961b01d18e": "No se pudo cambiar la recuperación tras el límite.",
-  "50a3c440d5b8a97c": "Copiar solicitud para el administrador",
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
   "e3c5b4c1821c139f": "No se pudo copiar la solicitud. Inténtalo de nuevo.",
   "e2dd1df33d37f171": "Se alcanzó el límite de uso de ChatGPT",
   "10521545b6e92148": "El proyecto seleccionado no está disponible. Vuelve a conectarte e inténtalo de nuevo.",
@@ -13695,7 +13538,6 @@
   "1ab119761e56e578": "Define las apariencias clara y oscura",
   "24acaf6376f08666": ["Tema ", ["theme"]],
   "fc81bc22e1922b68": ["Apariencia ", ["mode"]],
-<<<<<<< HEAD
   "8d545d54c0a9e950": "Oculta los comandos, ediciones y búsquedas que ejecutan los agentes. Ocultar las correctas mantiene los fallos. Zen solo muestra las respuestas finales. Las aprobaciones, preguntas y errores siempre se muestran.",
   "206e7ded56e57bd0": "Guardado en Fotos",
   "3ddbe29369a0f958": "El video es demasiado grande para compartirlo como archivo",
@@ -14078,6 +13920,7 @@
   "8aa9ad39cfb09049": "El relay está limitando las actualizaciones de actividad del agente de este entorno."
 =======
   ]
+<<<<<<< HEAD
 =======
   "07b88f0e514ec75b": "Esquema de colores",
   "8892e553d5365d77": "Temas",
@@ -14089,4 +13932,6 @@
   "8d545d54c0a9e950": "Oculta los comandos, ediciones y búsquedas que ejecutan los agentes. Ocultar las correctas mantiene los fallos. Zen solo muestra las respuestas finales. Las aprobaciones, preguntas y errores siempre se muestran."
 >>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
 >>>>>>> f49ecfc118 (feat: T3 Code fork features and self-build pipeline)
+=======
+>>>>>>> 5bb5b642eb (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
 }
