@@ -516,8 +516,6 @@ it.layer(NodeServices.layer)("AntigravityTextGeneration", (it) => {
       available: false,
     },
     { name: "hooks.json", value: "{}", available: true },
-<<<<<<< HEAD
-=======
     { name: "hooks.json", value: '{"hooks":{}}', available: true },
     {
       name: "mcp_config.json",
@@ -532,7 +530,6 @@ it.layer(NodeServices.layer)("AntigravityTextGeneration", (it) => {
     { name: "mcp_config.json", value: t3McpConfig({ "t3-code": t3McpServer }), available: true },
     { name: "mcp_config.json", value: '{"mcpServers":{}}', available: true },
     { name: "mcp_config.json", value: "", available: true },
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
   ])("checks $name before starting a helper, available=$available", ({ name, value, available }) =>
     Effect.gen(function* () {
       const fixture = yield* makeFixture();
