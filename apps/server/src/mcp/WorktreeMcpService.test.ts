@@ -42,6 +42,7 @@ import * as HostPowerMonitor from "../background/HostPowerMonitor.ts";
 import * as ServerConfig from "../config.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as GitWorkflowService from "../git/GitWorkflowService.ts";
+<<<<<<< HEAD
 import { ClaudeProviderCapabilities } from "../orchestration-v2/Adapters/ClaudeAdapter.ts";
 import * as CommandReceiptStore from "../orchestration-v2/CommandReceiptStore.ts";
 import * as EventSink from "../orchestration-v2/EventSink.ts";
@@ -50,6 +51,14 @@ import * as Orchestrator from "../orchestration-v2/Orchestrator.ts";
 import * as ProjectStore from "../orchestration-v2/ProjectStore.ts";
 import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
 import * as ProviderAdapterRegistry from "../orchestration-v2/ProviderAdapterRegistry.ts";
+=======
+import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
+import * as ServerConfig from "../config.ts";
+import {
+  OrchestratorDispatchError,
+  OrchestratorProjectionError,
+} from "../orchestration-v2/Orchestrator.ts";
+>>>>>>> 69d4ca857c (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
 import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
 import * as PeerLinks from "../peer/PeerLinks.ts";
 import { descriptorOf } from "../peer/PeerLinks.testkit.ts";
@@ -448,6 +457,9 @@ const expectTypedFailure = (exit: Exit.Exit<unknown, unknown>, expected: object)
   expect(reason.error).toMatchObject(expected);
 };
 
+const resolveService = (harness: ReturnType<typeof makeHarness>) =>
+  WorktreeMcpService.WorktreeMcpService.pipe(Effect.provide(harness.layer));
+
 const runHandoff = (
   harness: ReturnType<typeof makeHarness>,
   input: Parameters<WorktreeMcpService.WorktreeMcpService["Service"]["handoff"]>[1],
@@ -455,6 +467,12 @@ const runHandoff = (
   Effect.gen(function* () {
     const service = yield* WorktreeMcpService.WorktreeMcpService;
     return yield* service.handoff(harness.scope, input);
+  }).pipe(Effect.provide(harness.layer));
+
+const runStatus = (harness: ReturnType<typeof makeHarness>) =>
+  Effect.gen(function* () {
+    const service = yield* WorktreeMcpService.WorktreeMcpService;
+    return yield* service.status(harness.scope);
   }).pipe(Effect.provide(harness.layer));
 
 const decodeHandoffInput = Schema.decodeUnknownEffect(WorktreeMcpHandoffInput);
@@ -629,9 +647,6 @@ describe("t3_worktree_handoff", () => {
     });
   });
 
-<<<<<<< HEAD
-  it.effect("fails when the thread is already attached to a worktree", () => {
-=======
   it.effect("uses the fetched commit and remote PR base for an explicit local alias", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
@@ -687,7 +702,6 @@ describe("t3_worktree_handoff", () => {
   );
 
   it.effect("moves a thread that already has a worktree into a new one", () => {
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
     const harness = makeHarness({
       thread: { branch: "feature/existing", worktreePath: "/worktrees/project/existing" },
     });
@@ -765,17 +779,6 @@ describe("t3_worktree_handoff", () => {
     });
   });
 
-<<<<<<< HEAD
-  it.effect("skips the setup script when the handoff lacks project command permission", () => {
-    const harness = makeHarness({
-      thread: {
-        linkOrigin: {
-          sessionId: "mcp-session:linked",
-          label: "Linked laptop",
-          access: "auto-accept-edits",
-        },
-      },
-=======
   it.effect("re-checks attachment after creating the worktree and backs out on a race", () => {
     const harness = makeHarness({ threadAttachedOnRecheck: true });
     return Effect.gen(function* () {
@@ -793,7 +796,18 @@ describe("t3_worktree_handoff", () => {
         force: true,
       });
       expect(harness.dispatch).not.toHaveBeenCalled();
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
+    });
+  });
+
+  it.effect("skips the setup script when the handoff lacks project command permission", () => {
+    const harness = makeHarness({
+      thread: {
+        linkOrigin: {
+          sessionId: "mcp-session:linked",
+          label: "Linked laptop",
+          access: "auto-accept-edits",
+        },
+      },
     });
     return Effect.gen(function* () {
       const result = yield* runHandoff(harness, { branch: "feature/linked" });
@@ -842,8 +856,6 @@ describe("t3_worktree_handoff", () => {
       expect(result.worktreePath).toBe("/worktrees/project/feature/elsewhere");
     });
   });
-<<<<<<< HEAD
-=======
 
   it.effect("releases the per-thread guard after a failed handoff", () => {
     const harness = makeHarness({
@@ -947,7 +959,6 @@ describe("t3_worktree_list", () => {
       expect(harness.listRefs).not.toHaveBeenCalled();
     });
   });
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
 });
 
 describe("t3_worktree_status", () => {
