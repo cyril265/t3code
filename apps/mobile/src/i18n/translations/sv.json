@@ -11269,24 +11269,6 @@
   "916ef61df1b2381a": "Försök läsa in fler ärenden igen",
   "ceb3277ddbff1866": "Läs in fler ärenden",
   "c0a2d58ea50122a3": "Ärendehanteraren nekade.",
-<<<<<<< HEAD
-=======
-  "255cee0e782b345c": "Ny tråd i…",
-  "03bc8a7318d5c286": "Hantera miljöer",
-  "6c6f3fe0e66aed59": "Användning",
-  "9a9813c9ac981d18": "Triagera ett ärende",
-  "6c4164f24180e0ec": ["På ", ["environment"]],
-  "c994fd04f92ed6ed": "På den här datorn",
-  "abd95723403df0ca": ["Ny tråd i ", ["project"]],
-  "8253bf01dd74b3f5": "Gå till fil",
-  "b0fa7077d63b1b71": "Öppna terminal",
-  "e5303c69b96c06dc": "Granska ändringar",
-  "d06b4f34bb41ab30": "Kopiera PR-länk eller tråd",
-  "ee6c5844f9bfa854": "Dela med en gäst",
-  "37217296b2d03faf": "Flytta till projekt…",
-  "338147cdb95ab166": "Fortsätt på en annan dator",
-  "4e5476e3ca5fb3ab": ["Ny tråd · ", ["environment"]],
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
   "f101ed3586e8039c": "Stäng kommandopaletten",
   "fc080539514cc277": "Sök kommandon, projekt och trådar",
   "dbc0288da29ce1d4": "Söker i meddelanden…",
@@ -11304,61 +11286,7 @@
   "d80ba0b64baf79e6": "Gör panelen smalare",
   "8451b629b604f32b": [["width"], " punkter bred"],
   "f5e7433b460e2114": "Projektet lades inte till",
-<<<<<<< HEAD
   "3b89afbe41e33667": "Sökväg till mappen",
-=======
-  "87bead743baad3be": [
-    "Den här anslutningen kan inte lägga till projekt just nu. Befintliga filer finns kvar på ",
-    ["path"],
-    "."
-  ],
-  "cb1112229fdd0e39": "Projektet lades till",
-  "b7dc7d87177ab427": "Projektet skapades men har inte nått den här enheten än. Det visas i projektlistan när anslutningen har kommit ikapp.",
-  "f547f83be0bbe900": "Skapat utan en första commit",
-  "9311d191093f2b50": ["Kunde inte skapa ", ["provider"], "-repot"],
-  "3b89afbe41e33667": "Sökväg till mappen",
-  "ea5758af01cd62b9": "Starta eller återanslut en miljö innan du lägger till ett projekt.",
-  "e0d8f72e5eb2c0a9": [["provider"], "-repo"],
-  "50202720d8a9c7b6": "Klona från en fjärr-URL",
-  "43041d19ddc9da7c": ["Klona ", ["provider"], " ", ["hint"]],
-  "feb51d2aa0bc4416": "Nytt projekt",
-  "cf93d7faa23297bd": "Starta ett nytt Git-repo från ett namn",
-  "49d1fea9aeb4b81f": "Lokal mapp",
-  "ea32f6cc2405afb2": "Bläddra till en mapp på disken",
-  "5082405bb2a3d920": "Den här anslutningen kan inte lägga till projekt.",
-  "98c8a37e64c214c8": "Den här anslutningen kan inte klona projekt.",
-  "3cdc82d6554f7846": "Fortsätt",
-  "6ed794c5b109c48f": "Slå upp repo",
-  "48340d313b1ee61e": "Bläddra bland mappar",
-  "302a342c960809a4": "Den här anslutningen kan inte bläddra i värdens mappar.",
-  "12d14d309624aefd": "Mappen finns inte än. Kloningen skapar den.",
-  "14bbcad4e392e8f7": ["Skapar ", ["path"], " på ", ["environment"]],
-  "7c3adb711cde1998": ["Skapar ", ["path"]],
-  "3a406f232980d076": ["Hamnar i ", ["path"], " på ", ["environment"]],
-  "aff931ed5de6d89b": ["Hamnar i ", ["path"]],
-  "49220c6d90bbe648": ["Skapa privat repo på ", ["provider"]],
-  "47d6ff1f1ce9259b": "Skapa projekt",
-  "773b27e0db18f18e": "Lägg till befintligt projekt",
-  "ba013365eeb16a3c": "Öppna en mapp eller klona ett repo",
-  "a2b6a9bf7a33afb7": "Byt projektmapp",
-  "e7bd97e7e42f893c": "Välj en arbetsmapp",
-  "39db243430e8a76e": "Använd mapp",
-  "a0f6a0dbc5d114e1": "Ett meddelande väntar fortfarande på att skickas från den här enheten. Skicka eller kasta det först.",
-  "36ece9a6a959f73c": "Det gick inte att starta kloningen.",
-  "314c0ce228e82d6e": "Mål för kloning",
-  "d9923c1b9b9b32f5": "Flytta",
-  "ecda9fcf706022e0": "Lägg till projekt och flytta",
-  "b32c7529737314e1": "Klona projekt",
-  "7fbd7ddab3647afc": ["Ge ", ["app"], " åtkomst till ", ["owner"]],
-  "2705d52ee06ccf36": [
-    "Den är inte installerad där, så GitHub-begäranden för ",
-    ["repository"],
-    " använder din egen inloggning och dess lägre hastighetsgräns."
-  ],
-  "096cc0de15e75327": "Installera",
-  "45befddbe5a8053c": "Kunde inte öppna länken",
-  "82527dc19c9b951d": "Utkasten kunde inte läsas in, så prompten lades inte till.",
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
   "d9d9a3d7a0cf8739": ["PR #", ["number"]],
   "a648ff3ea5ccb1f3": "Kunde inte kopiera",
   "3446540566683f55": "Nämn en användare",
@@ -12017,17 +11945,7 @@
   "b10ae6065e6c2f3f": "Inte tillgängligt på den här plattformen",
   "2c4a1f91841daf05": "En tråd, samma konversation",
   "f6073c3a3b8a7b7a": "En tråd, ny session",
-<<<<<<< HEAD
-=======
-  "34eb59d0956c8bd9": "Vid webhook",
-  "4ca0309557e3e88e": ["En gång, ", ["date"], " kl. ", ["time"]],
   "ad885e061b84a9aa": ["Cron: ", ["expression"]],
-  "dacb40d170b2af7d": "Varje dag",
-  "d233ff3336e524e0": [["days"], " kl. ", ["time"]],
-  "40a6e4f62efd2581": [["days"], " kl. ", ["time"], " ", ["zone"]],
-  "d1a4bc08377537c4": "Vardagar",
-  "3ee11581d8862b41": "Välj dagar",
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
   "767c5d67fe1a1da5": [["label"], ", ", ["value"]],
   "3fd00c81db91d7e3": ["Ta bort filter ", ["number"]],
   "88811154ed734369": "Inga miljöer matchar de här filtren. Ändra filtret ovan.",
@@ -12039,16 +11957,6 @@
   "a96c8598ac960564": "Kasta ändringar",
   "ca125bcb6f054c11": "Anslut en miljö för att skapa en schemalagd uppgift.",
   "6736b8861264ef69": "Inga miljöer matchar de aktuella filtren. Ändra filtren för att skapa en uppgift.",
-<<<<<<< HEAD
-=======
-  "cc10e21581cfcf1b": "Ogiltig åldersgräns",
-  "7e3fe38a53ce718a": ["Ange hela minuter från 1 till ", ["max"], ", eller lämna tomt."],
-  "5e234c337a1af33b": "En gång är inte tillgängligt här",
-  "68c10cbbb0399ed2": [
-    "Den här miljön kör en äldre version av ",
-    ["product"],
-    ". Uppdatera den för att schemalägga en engångsuppgift, eller välj ett annat schema."
-  ],
   "31bcf03b79fef6ff": "Cron är inte tillgängligt här",
   "b82cec405847175c": [
     "Den här miljön kör en äldre version av ",
@@ -12057,52 +11965,11 @@
   ],
   "5f7ca59ac6359398": "Ogiltigt cron-uttryck",
   "59a76dc08f065cf7": "Använd fem fält: minut, timme, dag i månaden, månad och veckodag.",
-  "a401b88ac0ef40f3": "Ogiltigt filter",
-  "29b296900c01419b": "Ogiltiga webhook-inställningar",
-  "01df4954e6f6ed98": "Varje dedupliceringsnyckel måste innehålla en giltig platshållare för begäran. Sammanslagningsfönstret måste vara hela sekunder från 10 till 3600, eller tomt.",
-  "cc96c451cbd93a5f": "Ofullständig uppgift",
-  "6b02d0bb48326582": "Lägg till ett namn, en prompt, ett projekt, en modell, ett giltigt schema och vid behov en sökväg till utcheckningen.",
-  "8291edd601f8134e": "Projektet är inte tillgängligt",
-  "064fe3bf831fc9ef": "Välj ett projekt i den här miljön.",
-  "aed7d9326b2354d5": "Kunde inte spara uppgiften",
-  "54a91ff60df73f67": "Körs på",
-  "d4edf5fdae30568c": "Uppgift",
-  "1381f649a54865d2": "Namn",
-  "fcfef3208e148d3c": "Leta efter problem",
-  "0311ab4e64a48fbf": "Kontext",
-  "614cb7779d6932a5": "Inga projekt tillgängliga",
-  "a24d19fb446705f6": "Inga modeller tillgängliga",
-  "2103f4975328c00d": "Varje körning startar en ny tråd.",
-  "afe23b12c7029da3": "Körningar fortsätter en konversation. Den första körningen startar tråden. Om den tas bort tas även den här uppgiften bort.",
-  "7727e51950850a6e": "Körningar fortsätter en konversation. Om den tas bort tas även den här uppgiften bort.",
-  "73c678900f43eb97": "Körningar delar en tråd, var och en i en ny session utan kontext från tidigare körningar. Den första körningen startar tråden. Om den tas bort tas även den här uppgiften bort.",
-  "5e40373706a2f8cd": "Körningar delar en tråd, var och en i en ny session utan kontext från tidigare körningar. Om den tas bort tas även den här uppgiften bort.",
-  "77a5ed2fca169850": "Körningar hamnar i",
-  "cdb305d7c5065a39": "Tråd",
-  "9d1b5fc49478c312": "Startas av den första körningen",
-  "d4b2f7ee5a355f8b": "Arbetsyta",
-  "a7b5526677a20ae6": "Kör i",
-  "688481c7d3782a33": "Ny worktree",
-  "40c306c1398a9180": "Projektets utcheckning",
-  "e5cd49b83744005e": "Specifik utcheckning",
-  "855b8ea5de8616f2": "Sökväg till utcheckning",
-  "9f0a7987478b5887": "Schema",
-  "39ca41c35271387c": "Vid en tid",
-  "c762ca23f1fbabe1": "En gång",
-  "6fc1033f8bf7f4ed": "Intervall",
   "68ecbf2aab3c0c28": "Cron",
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
   "88371b74f569f3ce": ["Tid, ", ["time"], " ", ["zone"]],
   "a274f39c481a4760": ["Tid, ", ["time"]],
   "350a8c37a8518226": "Upprepa",
-<<<<<<< HEAD
-=======
-  "e3c6dbaa22519ac7": [
-    ["reason"],
-    " Byt uppgiften till en timer, eller stäng av den, för att spara den."
-  ],
   "d1c3bcd77f4def6f": "Minut, timme, dag i månaden, månad, veckodag",
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
   "cc181225a24c3e9a": ["Datum, ", ["date"]],
   "6fd2a4b4beb6fdc4": "Uppgiften är aktiverad",
   "240d74d5b3cc8755": "Kopiera webhook-URL",
@@ -12718,12 +12585,6 @@
   "95954cda3130bded": "Skicka feedback om godkännandet utan bilagor eller tillagd kontext.",
   "3dc87739c7bec663": "Kunde inte redigera meddelandet",
   "2d70e3b344c65591": "Konversationen kunde inte visas",
-<<<<<<< HEAD
-=======
-  "84f4cf2931251360": "Skicka feedback för att avböja den här begäran",
-  "071b8c1c6ac06f60": "Skicka ett meddelande för att avböja och styra om agenten",
-  "4cf9f622f256004d": "Arbetsmappen saknas",
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
   "3931dd33281646aa": "Startar uppgiften…",
   "1e4799a24780496c": "Kopiera promptlänk",
   "c8b554791f39f200": [["title"], " ", ["before"], " → ", ["after"], " token"],
@@ -12891,28 +12752,10 @@
   ],
   "ad759f5617a56aad": "Dess tråd är inte tillgänglig än",
   "2a61b633ec5035a5": "Inga agenter än",
-<<<<<<< HEAD
-=======
-  "16b4c53c12aac779": "Välj mapp",
-  "73ec94623d406aa9": "Fortsätt utan projekt",
-  "82bae19370780d87": "Kontrollera igen",
-  "498701a5b08b60f0": "Flytta tråden till ett projekt",
-  "fcd156036dc2d6e9": "Det gick inte att byta arbetsyta.",
-  "6984eaf8ef935d1e": "Flytta tråd",
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
   "0ee67c40e79362f8": "Arbetsmappen saknas",
   "2df76011417604dd": "Tråden fortsätter i en tom mapp. Konversationen finns kvar här.",
   "9ed416604a3e6a5f": "Konversationen följer med tråden. Filerna ligger kvar i den nuvarande mappen.",
   "6837963e9a802a65": "Nuvarande mapp",
-<<<<<<< HEAD
-=======
-  "d78f456d2f703d4b": ["Återupptas ", ["date"], "."],
-  "d9bd02973d2041d5": ["Återställdes ", ["date"], "."],
-  "08dda9f2f412fd4b": ["Återställs ", ["date"], "."],
-  "c91d9833437dbf90": "Återställningstiden har passerat. Försök med tråden igen manuellt.",
-  "830ed4961b01d18e": "Kunde inte ändra återhämtning efter gräns.",
-  "50a3c440d5b8a97c": "Kopiera begäran till administratören",
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
   "e3c5b4c1821c139f": "Kunde inte kopiera begäran. Försök igen.",
   "e2dd1df33d37f171": "Användningsgränsen för ChatGPT har nåtts",
   "10521545b6e92148": "Det valda projektet är inte tillgängligt. Återanslut och försök igen.",
@@ -13553,7 +13396,6 @@
   "1ab119761e56e578": "Anger både ljust och mörkt utseende",
   "24acaf6376f08666": ["Temat ", ["theme"]],
   "fc81bc22e1922b68": ["Utseende ", ["mode"]],
-<<<<<<< HEAD
   "8d545d54c0a9e950": "Dölj kommandon, redigeringar och sökningar som agenter kör. Dölj lyckade behåller misslyckanden. Zen visar bara slutliga svar. Godkännanden, frågor och fel visas alltid.",
   "206e7ded56e57bd0": "Sparat i Bilder",
   "3ddbe29369a0f958": "Videon är för stor för att delas som fil",
@@ -13926,6 +13768,7 @@
   "8aa9ad39cfb09049": "Reläet begränsar uppdateringar av agentaktivitet från den här miljön."
 =======
   ]
+<<<<<<< HEAD
 =======
   "07b88f0e514ec75b": "Färgschema",
   "8892e553d5365d77": "Teman",
@@ -13937,4 +13780,6 @@
   "8d545d54c0a9e950": "Dölj kommandon, redigeringar och sökningar som agenter kör. Dölj lyckade behåller misslyckanden. Zen visar bara slutliga svar. Godkännanden, frågor och fel visas alltid."
 >>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
 >>>>>>> f49ecfc118 (feat: T3 Code fork features and self-build pipeline)
+=======
+>>>>>>> 5bb5b642eb (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
 }

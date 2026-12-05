@@ -1,5 +1,6 @@
 {
 <<<<<<< HEAD
+<<<<<<< HEAD
   "claudeSystemAppendBytes": 6348,
   "codexAdditionalContextBytes": 7936,
 <<<<<<< HEAD
@@ -12,4 +13,9 @@
   "mcpToolListJsonBytes": 64877
 >>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
 >>>>>>> f49ecfc118 (feat: T3 Code fork features and self-build pipeline)
+=======
+  "claudeSystemAppendBytes": 6536,
+  "codexAdditionalContextBytes": 8124,
+  "mcpToolListJsonBytes": 64845
+>>>>>>> 5bb5b642eb (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
 }

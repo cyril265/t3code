@@ -11400,24 +11400,6 @@
   "916ef61df1b2381a": "Réessayer de charger plus de tickets",
   "ceb3277ddbff1866": "Charger plus de tickets",
   "c0a2d58ea50122a3": "Le gestionnaire de tickets l’a refusé.",
-<<<<<<< HEAD
-=======
-  "255cee0e782b345c": "Nouveau fil dans…",
-  "03bc8a7318d5c286": "Gérer les environnements",
-  "6c6f3fe0e66aed59": "Utilisation",
-  "9a9813c9ac981d18": "Trier un ticket",
-  "6c4164f24180e0ec": ["Sur ", ["environment"]],
-  "c994fd04f92ed6ed": "Sur cette machine",
-  "abd95723403df0ca": ["Nouveau fil dans ", ["project"]],
-  "8253bf01dd74b3f5": "Aller au fichier",
-  "b0fa7077d63b1b71": "Ouvrir le terminal",
-  "e5303c69b96c06dc": "Vérifier les modifications",
-  "d06b4f34bb41ab30": "Copier le lien de la PR ou le fil",
-  "ee6c5844f9bfa854": "Partager avec un invité",
-  "37217296b2d03faf": "Déplacer vers un projet…",
-  "338147cdb95ab166": "Continuer sur une autre machine",
-  "4e5476e3ca5fb3ab": ["Nouveau fil · ", ["environment"]],
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
   "f101ed3586e8039c": "Fermer la palette de commandes",
   "fc080539514cc277": "Rechercher des commandes, des projets et des fils",
   "dbc0288da29ce1d4": "Recherche dans les messages…",
@@ -11435,61 +11417,7 @@
   "d80ba0b64baf79e6": "Rétrécir le volet",
   "8451b629b604f32b": [["width"], " points de large"],
   "f5e7433b460e2114": "Projet non ajouté",
-<<<<<<< HEAD
   "3b89afbe41e33667": "Chemin du dossier",
-=======
-  "87bead743baad3be": [
-    "Cette connexion ne peut pas ajouter de projets pour le moment. Les fichiers existants restent dans ",
-    ["path"],
-    "."
-  ],
-  "cb1112229fdd0e39": "Projet ajouté",
-  "b7dc7d87177ab427": "Le projet a été créé mais n’est pas encore arrivé sur cet appareil. Il apparaîtra dans la liste des projets dès que la connexion aura rattrapé son retard.",
-  "f547f83be0bbe900": "Créé sans premier commit",
-  "9311d191093f2b50": ["Impossible de créer le dépôt ", ["provider"]],
-  "3b89afbe41e33667": "Chemin du dossier",
-  "ea5758af01cd62b9": "Démarrez ou reconnectez un environnement avant d’ajouter un projet.",
-  "e0d8f72e5eb2c0a9": ["Dépôt ", ["provider"]],
-  "50202720d8a9c7b6": "Cloner depuis une URL distante",
-  "43041d19ddc9da7c": ["Cloner ", ["provider"], " ", ["hint"]],
-  "feb51d2aa0bc4416": "Nouveau projet",
-  "cf93d7faa23297bd": "Créer un nouveau dépôt Git à partir d’un nom",
-  "49d1fea9aeb4b81f": "Dossier local",
-  "ea32f6cc2405afb2": "Parcourir un dossier sur le disque",
-  "5082405bb2a3d920": "Cette connexion ne peut pas ajouter de projets.",
-  "98c8a37e64c214c8": "Cette connexion ne peut pas cloner de projets.",
-  "3cdc82d6554f7846": "Continuer",
-  "6ed794c5b109c48f": "Rechercher le dépôt",
-  "48340d313b1ee61e": "Parcourir les dossiers",
-  "302a342c960809a4": "Cette connexion ne peut pas parcourir les dossiers de l’hôte.",
-  "12d14d309624aefd": "Ce dossier n’existe pas encore. Le clonage le crée.",
-  "14bbcad4e392e8f7": ["Crée ", ["path"], " sur ", ["environment"]],
-  "7c3adb711cde1998": ["Crée ", ["path"]],
-  "3a406f232980d076": ["Va dans ", ["path"], " sur ", ["environment"]],
-  "aff931ed5de6d89b": ["Va dans ", ["path"]],
-  "49220c6d90bbe648": ["Créer un dépôt privé sur ", ["provider"]],
-  "47d6ff1f1ce9259b": "Créer le projet",
-  "773b27e0db18f18e": "Ajouter un projet existant",
-  "ba013365eeb16a3c": "Ouvrir un dossier ou cloner un dépôt",
-  "a2b6a9bf7a33afb7": "Changer le dossier du projet",
-  "e7bd97e7e42f893c": "Choisir un dossier de travail",
-  "39db243430e8a76e": "Utiliser ce dossier",
-  "a0f6a0dbc5d114e1": "Un message attend encore d’être envoyé depuis cet appareil. Envoyez-le ou supprimez-le d’abord.",
-  "36ece9a6a959f73c": "Impossible de lancer le clonage.",
-  "314c0ce228e82d6e": "Destination du clone",
-  "d9923c1b9b9b32f5": "Déplacer",
-  "ecda9fcf706022e0": "Ajouter le projet et déplacer",
-  "b32c7529737314e1": "Cloner le projet",
-  "7fbd7ddab3647afc": ["Donner à ", ["app"], " l’accès à ", ["owner"]],
-  "2705d52ee06ccf36": [
-    "L’app n’y est pas installée, les requêtes GitHub pour ",
-    ["repository"],
-    " utilisent donc votre propre connexion et sa limite de débit plus basse."
-  ],
-  "096cc0de15e75327": "Installer",
-  "45befddbe5a8053c": "Impossible d’ouvrir le lien",
-  "82527dc19c9b951d": "Les brouillons n’ont pas pu être chargés, le prompt n’a donc pas été ajouté.",
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
   "d9d9a3d7a0cf8739": ["PR #", ["number"]],
   "a648ff3ea5ccb1f3": "Copie impossible",
   "3446540566683f55": "Mentionner un utilisateur",
@@ -12167,17 +12095,7 @@
   "b10ae6065e6c2f3f": "Indisponible sur cette plateforme",
   "2c4a1f91841daf05": "Un seul fil, même conversation",
   "f6073c3a3b8a7b7a": "Un seul fil, nouvelle session",
-<<<<<<< HEAD
-=======
-  "34eb59d0956c8bd9": "Sur webhook",
-  "4ca0309557e3e88e": ["Une fois, le ", ["date"], " à ", ["time"]],
   "ad885e061b84a9aa": ["Cron : ", ["expression"]],
-  "dacb40d170b2af7d": "Tous les jours",
-  "d233ff3336e524e0": [["days"], " à ", ["time"]],
-  "40a6e4f62efd2581": [["days"], " à ", ["time"], " ", ["zone"]],
-  "d1a4bc08377537c4": "En semaine",
-  "3ee11581d8862b41": "Choisir les jours",
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
   "767c5d67fe1a1da5": [["label"], ", ", ["value"]],
   "3fd00c81db91d7e3": ["Supprimer le filtre ", ["number"]],
   "88811154ed734369": "Aucun environnement ne correspond à ces filtres. Modifiez le filtre ci-dessus.",
@@ -12189,20 +12107,6 @@
   "a96c8598ac960564": "Abandonner les modifications",
   "ca125bcb6f054c11": "Connectez un environnement pour créer une tâche planifiée.",
   "6736b8861264ef69": "Aucun environnement ne correspond aux filtres actuels. Modifiez les filtres pour créer une tâche.",
-<<<<<<< HEAD
-=======
-  "cc10e21581cfcf1b": "Limite d’âge non valide",
-  "7e3fe38a53ce718a": [
-    "Saisissez un nombre entier de minutes entre 1 et ",
-    ["max"],
-    ", ou laissez vide."
-  ],
-  "5e234c337a1af33b": "Une fois n’est pas disponible ici",
-  "68c10cbbb0399ed2": [
-    "Cet environnement exécute une ancienne version de ",
-    ["product"],
-    ". Mettez-le à jour pour planifier une tâche ponctuelle, ou choisissez une autre planification."
-  ],
   "31bcf03b79fef6ff": "Cron n’est pas disponible ici",
   "b82cec405847175c": [
     "Cet environnement utilise une ancienne version de ",
@@ -12211,52 +12115,11 @@
   ],
   "5f7ca59ac6359398": "Expression cron non valide",
   "59a76dc08f065cf7": "Utilisez cinq champs : minute, heure, jour du mois, mois et jour de la semaine.",
-  "a401b88ac0ef40f3": "Filtre non valide",
-  "29b296900c01419b": "Paramètres du webhook non valides",
-  "01df4954e6f6ed98": "Chaque clé de déduplication doit contenir un espace réservé de requête valide. La fenêtre de regroupement doit être un nombre entier de secondes entre 10 et 3600, ou vide.",
-  "cc96c451cbd93a5f": "Tâche incomplète",
-  "6b02d0bb48326582": "Ajoutez un nom, un prompt, un projet, un modèle, une planification valide et un chemin de checkout si nécessaire.",
-  "8291edd601f8134e": "Projet indisponible",
-  "064fe3bf831fc9ef": "Choisissez un projet dans cet environnement.",
-  "aed7d9326b2354d5": "Impossible d’enregistrer la tâche",
-  "54a91ff60df73f67": "S’exécute sur",
-  "d4edf5fdae30568c": "Tâche",
-  "1381f649a54865d2": "Nom",
-  "fcfef3208e148d3c": "Vérifier les problèmes",
-  "0311ab4e64a48fbf": "Contexte",
-  "614cb7779d6932a5": "Aucun projet disponible",
-  "a24d19fb446705f6": "Aucun modèle disponible",
-  "2103f4975328c00d": "Chaque exécution démarre un nouveau fil.",
-  "afe23b12c7029da3": "Les exécutions poursuivent une même conversation. La première exécution démarre le fil. Supprimer le fil supprime aussi cette tâche.",
-  "7727e51950850a6e": "Les exécutions poursuivent une même conversation. Supprimer le fil supprime aussi cette tâche.",
-  "73c678900f43eb97": "Les exécutions partagent un même fil, chacune dans une nouvelle session sans le contexte des exécutions précédentes. La première exécution démarre le fil. Supprimer le fil supprime aussi cette tâche.",
-  "5e40373706a2f8cd": "Les exécutions partagent un même fil, chacune dans une nouvelle session sans le contexte des exécutions précédentes. Supprimer le fil supprime aussi cette tâche.",
-  "77a5ed2fca169850": "Les exécutions vont dans",
-  "cdb305d7c5065a39": "Fil",
-  "9d1b5fc49478c312": "Démarré par la première exécution",
-  "d4b2f7ee5a355f8b": "Espace de travail",
-  "a7b5526677a20ae6": "Exécuter dans",
-  "688481c7d3782a33": "Nouveau worktree",
-  "40c306c1398a9180": "Checkout du projet",
-  "e5cd49b83744005e": "Checkout précis",
-  "855b8ea5de8616f2": "Chemin du checkout",
-  "9f0a7987478b5887": "Planification",
-  "39ca41c35271387c": "À une heure",
-  "c762ca23f1fbabe1": "Une fois",
-  "6fc1033f8bf7f4ed": "Intervalle",
   "68ecbf2aab3c0c28": "Cron",
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
   "88371b74f569f3ce": ["Heure, ", ["time"], " ", ["zone"]],
   "a274f39c481a4760": ["Heure, ", ["time"]],
   "350a8c37a8518226": "Répétition",
-<<<<<<< HEAD
-=======
-  "e3c6dbaa22519ac7": [
-    ["reason"],
-    " Passez la tâche sur un minuteur, ou désactivez-la, pour l’enregistrer."
-  ],
   "d1c3bcd77f4def6f": "Minute, heure, jour du mois, mois, jour de la semaine",
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
   "cc181225a24c3e9a": ["Date, ", ["date"]],
   "6fd2a4b4beb6fdc4": "Tâche activée",
   "240d74d5b3cc8755": "Copier l’URL du webhook",
@@ -12872,12 +12735,6 @@
   "95954cda3130bded": "Envoyez votre réponse à l’approbation sans pièces jointes ni contexte ajouté.",
   "3dc87739c7bec663": "Impossible de modifier le message",
   "2d70e3b344c65591": "La conversation n’a pas pu être affichée",
-<<<<<<< HEAD
-=======
-  "84f4cf2931251360": "Envoyez un commentaire pour refuser cette demande",
-  "071b8c1c6ac06f60": "Envoyez un message pour refuser et réorienter l’agent",
-  "4cf9f622f256004d": "Dossier de travail introuvable",
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
   "3931dd33281646aa": "Démarrage de la tâche…",
   "1e4799a24780496c": "Copier le lien du prompt",
   "c8b554791f39f200": [["title"], " ", ["before"], " → ", ["after"], " jetons"],
@@ -13045,28 +12902,10 @@
   ],
   "ad759f5617a56aad": "Son fil n’est pas encore disponible",
   "2a61b633ec5035a5": "Pas encore d’agent",
-<<<<<<< HEAD
-=======
-  "16b4c53c12aac779": "Choisir un dossier",
-  "73ec94623d406aa9": "Continuer sans projet",
-  "82bae19370780d87": "Vérifier à nouveau",
-  "498701a5b08b60f0": "Déplacer la conversation vers un projet",
-  "fcd156036dc2d6e9": "Impossible de changer l’espace de travail.",
-  "6984eaf8ef935d1e": "Déplacer la conversation",
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
   "0ee67c40e79362f8": "Dossier de travail introuvable",
   "2df76011417604dd": "Cette conversation continuera dans un dossier vide. Son historique reste ici.",
   "9ed416604a3e6a5f": "L’historique de la conversation est conservé. Les fichiers restent dans leur dossier actuel.",
   "6837963e9a802a65": "Dossier actuel",
-<<<<<<< HEAD
-=======
-  "d78f456d2f703d4b": ["Reprise le ", ["date"], "."],
-  "d9bd02973d2041d5": ["Réinitialisé le ", ["date"], "."],
-  "08dda9f2f412fd4b": ["Réinitialisation le ", ["date"], "."],
-  "c91d9833437dbf90": "L’heure de réinitialisation est passée. Relancez le fil manuellement.",
-  "830ed4961b01d18e": "Impossible de modifier la récupération après limite.",
-  "50a3c440d5b8a97c": "Copier la demande pour l’administrateur",
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
   "e3c5b4c1821c139f": "Impossible de copier la demande. Réessayez.",
   "e2dd1df33d37f171": "Limite d’utilisation ChatGPT atteinte",
   "10521545b6e92148": "Le projet sélectionné n’est pas disponible. Reconnectez-vous et réessayez.",
@@ -13744,7 +13583,6 @@
   "1ab119761e56e578": "Définit les apparences claire et sombre",
   "24acaf6376f08666": ["Thème ", ["theme"]],
   "fc81bc22e1922b68": ["Apparence ", ["mode"]],
-<<<<<<< HEAD
   "8d545d54c0a9e950": "Masque les commandes, modifications et recherches lancées par les agents. Masquer les réussis garde les échecs. Zen n’affiche que les réponses finales. Les approbations, questions et erreurs s’affichent toujours.",
   "206e7ded56e57bd0": "Enregistré dans Photos",
   "3ddbe29369a0f958": "La vidéo est trop volumineuse pour être partagée en tant que fichier",
@@ -14125,6 +13963,7 @@
   "8aa9ad39cfb09049": "Le relais limite les mises à jour d'activité de l'agent provenant de cet environnement."
 =======
   ]
+<<<<<<< HEAD
 =======
   "07b88f0e514ec75b": "Jeu de couleurs",
   "8892e553d5365d77": "Thèmes",
@@ -14136,4 +13975,6 @@
   "8d545d54c0a9e950": "Masque les commandes, modifications et recherches lancées par les agents. Masquer les réussis garde les échecs. Zen n’affiche que les réponses finales. Les approbations, questions et erreurs s’affichent toujours."
 >>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
 >>>>>>> f49ecfc118 (feat: T3 Code fork features and self-build pipeline)
+=======
+>>>>>>> 5bb5b642eb (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
 }
