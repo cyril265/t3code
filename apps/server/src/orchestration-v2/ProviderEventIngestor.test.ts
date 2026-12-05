@@ -28,6 +28,7 @@ import {
   TurnItemId,
 } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
+import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
 import * as Fiber from "effect/Fiber";
 import * as Effect from "effect/Effect";
@@ -1551,17 +1552,26 @@ layer("ProviderEventIngestorV2", (it) => {
   );
 
   it.effect.each([
-    { previousCwd: "/repo", restored: null },
-    { previousCwd: "/worktrees/previous", restored: "/worktrees/previous" },
+    { previousCwd: "/repo", restored: null, projectMetadata: true },
+    { previousCwd: "/worktrees/previous", restored: "/worktrees/previous", projectMetadata: true },
+    { previousCwd: "/repo", restored: "/repo", projectMetadata: false },
   ])(
-    "points the thread back at the provider's directory after a refused move ($previousCwd)",
-    ({ previousCwd, restored }) =>
+    "points the thread back at the provider's directory after a refused move ($previousCwd, project metadata: $projectMetadata)",
+    ({ previousCwd, restored, projectMetadata }) =>
       Effect.gen(function* () {
         const now = yield* DateTime.now;
         const eventSink = yield* EventSink.EventSinkV2;
         const projectionStore = yield* ProjectionStore.ProjectionStoreV2;
         const projects = yield* ProjectStore.ProjectStoreV2;
-        const ingestor = yield* ProviderEventIngestor.ProviderEventIngestorV2;
+        const ingestor = yield* projectMetadata
+          ? ProviderEventIngestor.ProviderEventIngestorV2
+          : ProviderEventIngestor.ProviderEventIngestorV2.pipe(
+              Effect.provide(Layer.fresh(ProviderEventIngestor.layer)),
+              Effect.updateContext(
+                (context: Context.Context<Layer.Services<typeof ProviderEventIngestor.layer>>) =>
+                  Context.omit(ProjectStore.ProjectStoreV2)(context),
+              ),
+            );
         const idAllocator = yield* IdAllocator.IdAllocatorV2;
         const created = yield* threadCreatedEvent(now);
         if (created.type !== "thread.created") return assert.fail("expected a thread fixture");
