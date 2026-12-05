@@ -23,6 +23,7 @@ import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as SqlError from "effect/sql/SqlError";
 
@@ -268,7 +269,6 @@ export const layer: Layer.Layer<
   | GitVcsDriver.GitVcsDriver
   | IdAllocator.IdAllocatorV2
   | ProjectionStore.ProjectionStoreV2
-  | ProjectStore.ProjectStoreV2
   | ThreadCommandExecutor.ThreadCommandExecutor
   | ProviderInstanceRegistry.ProviderInstanceRegistry
 > = Layer.effect(
@@ -324,7 +324,7 @@ export const layer: Layer.Layer<
 
     const restoreThreadDirectory = makeRestoreThreadDirectory(
       projections,
-      yield* ProjectStore.ProjectStoreV2,
+      Option.getOrUndefined(yield* Effect.serviceOption(ProjectStore.ProjectStoreV2)),
       makeDomainEvent,
     );
 
