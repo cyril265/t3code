@@ -1,11 +1,12 @@
 /* oxlint-disable t3code/no-untranslated-copy -- fork-only copy stays English: the fork does not add to upstream translation catalogs. */
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
+import { hasUnseenCompletion } from "@t3tools/client-runtime/state/thread-status";
 import { useState, type ReactNode } from "react";
 import { useShallow } from "zustand/react/shallow";
 
 import { useUiStateStore } from "../uiStateStore";
-import { hasUnseenCompletion, resolveThreadLastVisitedAt } from "./Sidebar.logic";
+import { resolveThreadLastVisitedAt } from "./Sidebar.logic";
 
 function threadShellKey(thread: Pick<EnvironmentThreadShell, "environmentId" | "id">): string {
   return scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
