@@ -355,11 +355,7 @@ export function QueuedRunsControl({
                                 ? gt`Move this command to the front of the queue`
                                 : gt`Send into the current turn`
                       }
-                      {...queuedCompactionSendNowLabelProps(
-                        workflow,
-                        item,
-                        props.steerShortcutLabel,
-                      )}
+                      {...queuedCompactionSendNowLabelProps(workflow, item, steerShortcutLabel)}
                     >
                       <Button
                         size="xs"

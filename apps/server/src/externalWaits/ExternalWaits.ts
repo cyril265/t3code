@@ -204,4 +204,4 @@ export const layer = Layer.effect(
     yield* scheduler.register("external-waits", service.expire);
     return service;
   }),
-);
+).pipe(Layer.provide(Scheduler.layer), Layer.provide(ProcessRunner.layer));
