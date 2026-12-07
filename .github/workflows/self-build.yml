@@ -6,6 +6,8 @@ on:
     paths-ignore: [".github/**", "docs/**", "**/*.md"]
   schedule:
     - cron: "4,19,34,49 * * * *"
+    - cron: "0 9 * * *"
+      timezone: Europe/Berlin
   workflow_dispatch:
     inputs:
       tag:
@@ -55,25 +57,42 @@ jobs:
           RELEASE: ${{ inputs.release || github.event_name == 'push' }}
         run: |
           upstream_latest="$(gh release view --repo pingdotgg/t3code --json tagName --jq .tagName)"
-          tag="${INPUT_TAG:-$upstream_latest}"
-          if [[ "$tag" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
-            prefix="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}." first=$(( BASH_REMATCH[3] * 100 ))
-          elif [[ "$tag" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)-nightly\.([0-9]{8})\.([0-9]+)$ ]]; then
-            prefix="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.$(( BASH_REMATCH[3] * 100 ))-nightly.${BASH_REMATCH[4]}."
-            first=$(( BASH_REMATCH[5] * 100 ))
-          else
-            echo "$tag is not an X.Y.Z or X.Y.Z-nightly.YYYYMMDD.N release" >&2
-            exit 1
-          fi
-          last=-1
           # A draft is a release whose assets never finished uploading; the next build reuses its number.
           existing_tags="$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1000 --exclude-drafts --json tagName --jq '.[].tagName')"
-          for existing in $existing_tags; do
-            if [[ "$existing" =~ ^v${prefix//./\\.}([0-9]+)$ ]]; then
-              n=$(( BASH_REMATCH[1] - first ))
-              if (( n >= 0 && n < 100 && n > last )); then last=$n; fi
+          find_last_build() {
+            if [[ "$tag" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+              prefix="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}." first=$(( BASH_REMATCH[3] * 100 ))
+            elif [[ "$tag" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)-nightly\.([0-9]{8})\.([0-9]+)$ ]]; then
+              prefix="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.$(( BASH_REMATCH[3] * 100 ))-nightly.${BASH_REMATCH[4]}."
+              first=$(( BASH_REMATCH[5] * 100 ))
+            else
+              echo "$tag is not an X.Y.Z or X.Y.Z-nightly.YYYYMMDD.N release" >&2
+              exit 1
             fi
-          done
+            last=-1
+            for existing in $existing_tags; do
+              if [[ "$existing" =~ ^v${prefix//./\\.}([0-9]+)$ ]]; then
+                n=$(( BASH_REMATCH[1] - first ))
+                if (( n >= 0 && n < 100 && n > last )); then last=$n; fi
+              fi
+            done
+          }
+          tag="${INPUT_TAG:-$upstream_latest}"
+          find_last_build
+          # GitHub drops most scheduled runs, so after 09:00 Berlin each scheduled run builds the newest nightly until one is published that day.
+          nightly_due="$(TZ=Europe/Berlin date -d 09:00 +%s)"
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]] && (( last >= 0 && $(date +%s) >= nightly_due )); then
+            last_nightly_published="$(gh release list --repo "$GITHUB_REPOSITORY" --limit 20 --exclude-drafts --json tagName,publishedAt \
+              --jq 'first(.[] | select(.tagName | test("-nightly\\.")) | .publishedAt)')"
+            if (( $(date -d "${last_nightly_published:-@0}" +%s) < nightly_due )); then
+              upstream_tags="$(gh release list --repo pingdotgg/t3code --limit 20 --exclude-drafts --json tagName --jq '.[].tagName')"
+              # Only a nightly cut after the latest stable is newer than it.
+              for upstream_tag in $upstream_tags; do
+                if [[ "$upstream_tag" == "$upstream_latest" ]]; then break; fi
+                if [[ "$upstream_tag" == *-nightly.* ]]; then tag="$upstream_tag"; find_last_build; break; fi
+              done
+            fi
+          fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "latest=$([[ "$tag" == "$upstream_latest" ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
           if (( last >= 0 )) && [[ "$RELEASE" != "true" ]]; then
