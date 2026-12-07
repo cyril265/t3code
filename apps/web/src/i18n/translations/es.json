@@ -23024,7 +23024,6 @@
       "t": "span"
     }
   ],
-<<<<<<< HEAD
   "26aafec418058787": "En este dispositivo",
   "6793112a0a873441": "Gestionar clave",
   "172bd168010e1783": "Ningún modelo de voz coincide.",
@@ -23032,13 +23031,4 @@
   "466fedece1f482ae": "Modelo",
   "b04d07a7e53f477b": "El modelo de OpenRouter que transcribe tu dictado.",
   "e7099a2abf7a2773": "tts texto a voz hablar leer en voz alta voz reproducción Grok OpenRouter ElevenLabs"
-=======
-  "4ffc7bec32e0b867": ["Elementos de navegación: ", ["enabled"], " de ", ["total"], " activados"]
-<<<<<<< HEAD
-=======
-  "f105ebba00bd4f07": "No se pudo iniciar una guía de revisión"
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
->>>>>>> f49ecfc118 (feat: T3 Code fork features and self-build pipeline)
-=======
->>>>>>> 5bb5b642eb (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
 }

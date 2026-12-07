@@ -13820,7 +13820,6 @@
         "other": [["count"], " Threads konnten nicht aufgeweckt werden"]
       }
     ]
-<<<<<<< HEAD
   ],
   "589c51f650ba0b4d": [
     [
@@ -13944,20 +13943,4 @@
   ],
   "aee6ee218f9a6d73": "Hebt die Auswahl dieses Threads auf.",
   "7e2ae05570ad9a39": "Wählt diesen Thread aus."
-=======
-  ]
-<<<<<<< HEAD
-=======
-  "07b88f0e514ec75b": "Farbschema",
-  "8892e553d5365d77": "Designs",
-  "74f2a3cac928b01b": "Alle anzeigen",
-  "99143ca58211f28b": "Erfolgreiche ausblenden",
-  "729aee320c60dae6": "Alle ausblenden",
-  "85e05be6a9ae3c23": "Zen",
-  "9ef3a733ac26bb62": "Tool-Aufrufe im Chat",
-  "8d545d54c0a9e950": "Die Befehle, Bearbeitungen und Suchen ausblenden, die Agenten ausführen. „Erfolgreiche ausblenden“ behält Fehler. „Zen“ zeigt nur endgültige Antworten. Genehmigungen, Fragen und Fehler werden immer angezeigt."
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
->>>>>>> f49ecfc118 (feat: T3 Code fork features and self-build pipeline)
-=======
->>>>>>> 5bb5b642eb (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
 }

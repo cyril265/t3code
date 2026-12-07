@@ -21847,7 +21847,6 @@
       "v": "v"
     }
   ],
-<<<<<<< HEAD
   "26aafec418058787": "이 기기에서",
   "6793112a0a873441": "키 관리",
   "172bd168010e1783": "일치하는 음성 모델이 없습니다.",
@@ -21855,31 +21854,4 @@
   "466fedece1f482ae": "모델",
   "b04d07a7e53f477b": "받아쓰기를 전사하는 OpenRouter 모델입니다.",
   "e7099a2abf7a2773": "tts 텍스트 음성 변환 소리 내어 읽기 음성 재생 Grok OpenRouter ElevenLabs"
-=======
-  "b9a1b086b2f18ed6": [
-    [
-      "count",
-      "plural",
-      {
-        "other": ["MCP 서버 ", ["count"], "개 제거를 시도함"]
-      }
-    ]
-  ],
-  "888e374f90f72c5c": [
-    [
-      "count",
-      "plural",
-      {
-        "other": ["MCP 서버 확인을 ", ["count"], "회 시도함"]
-      }
-    ]
-  ],
-  "4ffc7bec32e0b867": ["탐색 항목: ", ["total"], "개 중 ", ["enabled"], "개 켜짐"]
-<<<<<<< HEAD
-=======
-  "f105ebba00bd4f07": "검토 가이드를 시작할 수 없습니다"
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
->>>>>>> f49ecfc118 (feat: T3 Code fork features and self-build pipeline)
-=======
->>>>>>> 5bb5b642eb (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
 }

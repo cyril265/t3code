@@ -22738,7 +22738,6 @@
       ]
     }
   ],
-<<<<<<< HEAD
   "26aafec418058787": "On this device",
   "6793112a0a873441": "Manage key",
   "172bd168010e1783": "No speech model matches.",
@@ -22746,13 +22745,4 @@
   "466fedece1f482ae": "Model",
   "b04d07a7e53f477b": "The OpenRouter model that transcribes your dictation.",
   "e7099a2abf7a2773": "tts text to speech speak read aloud Grok OpenRouter ElevenLabs voice playback"
-=======
-  "4ffc7bec32e0b867": ["Navigation entries: ", ["enabled"], " of ", ["total"], " on"]
-<<<<<<< HEAD
-=======
-  "f105ebba00bd4f07": "Could not start a review guide"
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
->>>>>>> f49ecfc118 (feat: T3 Code fork features and self-build pipeline)
-=======
->>>>>>> 5bb5b642eb (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
 }
