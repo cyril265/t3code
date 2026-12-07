@@ -14847,7 +14847,6 @@
         "other": ["Nie udało się obudzić ", ["count"], " wątków"]
       }
     ]
-<<<<<<< HEAD
   ],
   "589c51f650ba0b4d": [
     [
@@ -14993,20 +14992,4 @@
   ],
   "aee6ee218f9a6d73": "Odznacza ten wątek.",
   "7e2ae05570ad9a39": "Zaznacza ten wątek."
-=======
-  ]
-<<<<<<< HEAD
-=======
-  "07b88f0e514ec75b": "Schemat kolorów",
-  "8892e553d5365d77": "Motywy",
-  "74f2a3cac928b01b": "Pokaż wszystko",
-  "99143ca58211f28b": "Ukryj udane",
-  "729aee320c60dae6": "Ukryj wszystko",
-  "85e05be6a9ae3c23": "Zen",
-  "9ef3a733ac26bb62": "Wywołania narzędzi na czacie",
-  "8d545d54c0a9e950": "Ukrywa polecenia, edycje i wyszukiwania uruchamiane przez agentów. Ukryj udane zachowuje niepowodzenia. Zen pokazuje tylko końcowe odpowiedzi. Zatwierdzenia, pytania i błędy są zawsze widoczne."
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
->>>>>>> f49ecfc118 (feat: T3 Code fork features and self-build pipeline)
-=======
->>>>>>> 5bb5b642eb (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
 }
