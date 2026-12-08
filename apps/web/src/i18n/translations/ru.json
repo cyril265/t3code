@@ -24733,7 +24733,6 @@
       "t": "span"
     }
   ],
-<<<<<<< HEAD
   "26aafec418058787": "На этом устройстве",
   "6793112a0a873441": "Управление ключом",
   "172bd168010e1783": "Нет подходящих моделей речи.",
@@ -24949,6 +24948,7 @@
   "a9de1f058a7e1f55": ["Вывод: ", ["tokens"]]
 =======
   "8aa9ad39cfb09049": "Relay ограничивает обновления активности агента из этой среды."
+<<<<<<< HEAD
 =======
   "4ffc7bec32e0b867": ["Элементы навигации: включено ", ["enabled"], " из ", ["total"]]
 <<<<<<< HEAD
@@ -24965,5 +24965,10 @@
 =======
 >>>>>>> 5bb5b642eb (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
 >>>>>>> 3deb81d7a5 (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
+<<<<<<< HEAD
 >>>>>>> 69d4ca857c (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
+=======
+=======
+>>>>>>> 1f8c10ead6 (fix: resolve conflicts with pingdotgg/t3code v0.1.15)
+>>>>>>> b9f3d48c25 (fix: resolve conflicts with pingdotgg/t3code v0.1.15)
 }
