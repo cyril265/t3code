@@ -13646,7 +13646,6 @@
         "other": ["Kunde inte väcka ", ["count"], " trådar"]
       }
     ]
-<<<<<<< HEAD
   ],
   "589c51f650ba0b4d": [
     [
@@ -13768,20 +13767,4 @@
   "3b4425712658dc07": "Tillåt T3 Code att lägga till bilder i Inställningar.",
   "9cbfb8fc9be6b579": ["Bevakar pull requests ", ["references"]],
   "8aa9ad39cfb09049": "Reläet begränsar uppdateringar av agentaktivitet från den här miljön."
-=======
-  ]
-<<<<<<< HEAD
-=======
-  "07b88f0e514ec75b": "Färgschema",
-  "8892e553d5365d77": "Teman",
-  "74f2a3cac928b01b": "Visa alla",
-  "99143ca58211f28b": "Dölj lyckade",
-  "729aee320c60dae6": "Dölj alla",
-  "85e05be6a9ae3c23": "Zen",
-  "9ef3a733ac26bb62": "Verktygsanrop i chatten",
-  "8d545d54c0a9e950": "Dölj kommandon, redigeringar och sökningar som agenter kör. Dölj lyckade behåller misslyckanden. Zen visar bara slutliga svar. Godkännanden, frågor och fel visas alltid."
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
->>>>>>> f49ecfc118 (feat: T3 Code fork features and self-build pipeline)
-=======
->>>>>>> 5bb5b642eb (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
 }

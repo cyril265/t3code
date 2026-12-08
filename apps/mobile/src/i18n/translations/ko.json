@@ -12955,7 +12955,6 @@
         "other": ["스레드 ", ["count"], "개를 깨울 수 없습니다"]
       }
     ]
-<<<<<<< HEAD
   ],
   "589c51f650ba0b4d": [
     [
@@ -13066,20 +13065,4 @@
   "3b4425712658dc07": "설정에서 T3 Code가 사진을 추가하도록 허용하세요.",
   "9cbfb8fc9be6b579": ["풀 리퀘스트 ", ["references"], " 감시 중"],
   "8aa9ad39cfb09049": "릴레이가 이 환경의 에이전트 활동 업데이트를 제한하고 있습니다."
-=======
-  ]
-<<<<<<< HEAD
-=======
-  "07b88f0e514ec75b": "색 구성표",
-  "8892e553d5365d77": "테마",
-  "74f2a3cac928b01b": "모두 표시",
-  "99143ca58211f28b": "성공한 항목 숨기기",
-  "729aee320c60dae6": "모두 숨기기",
-  "85e05be6a9ae3c23": "Zen",
-  "9ef3a733ac26bb62": "채팅의 도구 호출",
-  "8d545d54c0a9e950": "에이전트가 실행하는 명령, 편집, 검색을 숨깁니다. 성공한 항목 숨기기는 실패를 남겨 둡니다. Zen은 최종 답변만 표시합니다. 승인, 질문, 오류는 항상 표시됩니다."
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
->>>>>>> f49ecfc118 (feat: T3 Code fork features and self-build pipeline)
-=======
->>>>>>> 5bb5b642eb (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
 }

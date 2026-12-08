@@ -632,10 +632,6 @@ function useSidebarThreads(input: {
     activeThreads,
     doneThreads,
     threads,
-<<<<<<< HEAD
-=======
-    workingShelfEnabled: activeTimeOrdered,
->>>>>>> f49ecfc118 (feat: T3 Code fork features and self-build pipeline)
     searchableThreads: [
       ...doneThreads,
       ...pinnedThreads,

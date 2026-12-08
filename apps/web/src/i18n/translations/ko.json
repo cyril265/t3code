@@ -21875,7 +21875,6 @@
       "v": "v"
     }
   ],
-<<<<<<< HEAD
   "26aafec418058787": "이 기기에서",
   "6793112a0a873441": "키 관리",
   "172bd168010e1783": "일치하는 음성 모델이 없습니다.",
@@ -21885,31 +21884,4 @@
   "e7099a2abf7a2773": "tts 텍스트 음성 변환 소리 내어 읽기 음성 재생 Grok OpenRouter ElevenLabs",
   "9cbfb8fc9be6b579": ["풀 리퀘스트 ", ["references"], " 감시 중"],
   "8aa9ad39cfb09049": "릴레이가 이 환경의 에이전트 활동 업데이트를 제한하고 있습니다."
-=======
-  "b9a1b086b2f18ed6": [
-    [
-      "count",
-      "plural",
-      {
-        "other": ["MCP 서버 ", ["count"], "개 제거를 시도함"]
-      }
-    ]
-  ],
-  "888e374f90f72c5c": [
-    [
-      "count",
-      "plural",
-      {
-        "other": ["MCP 서버 확인을 ", ["count"], "회 시도함"]
-      }
-    ]
-  ],
-  "4ffc7bec32e0b867": ["탐색 항목: ", ["total"], "개 중 ", ["enabled"], "개 켜짐"]
-<<<<<<< HEAD
-=======
-  "f105ebba00bd4f07": "검토 가이드를 시작할 수 없습니다"
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
->>>>>>> f49ecfc118 (feat: T3 Code fork features and self-build pipeline)
-=======
->>>>>>> 5bb5b642eb (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
 }
