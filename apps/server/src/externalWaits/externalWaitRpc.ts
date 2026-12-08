@@ -1,5 +1,7 @@
 import { EXTERNAL_WAIT_WS_METHODS, type ExternalWaitStopInput } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
+import * as Stream from "effect/Stream";
 
 import * as ExternalWaits from "./ExternalWaits.ts";
 
@@ -9,10 +11,13 @@ export const EXTERNAL_WAIT_RPC_AGGREGATES = {
 } as const;
 
 export const externalWaitRpcHandlers = Effect.gen(function* () {
-  const externalWaits = yield* ExternalWaits.ExternalWaits;
+  const externalWaits = Option.getOrUndefined(
+    yield* Effect.serviceOption(ExternalWaits.ExternalWaits),
+  );
   return {
-    [EXTERNAL_WAIT_WS_METHODS.subscribe]: () => externalWaits.subscribe(),
+    [EXTERNAL_WAIT_WS_METHODS.subscribe]: () =>
+      externalWaits?.subscribe() ?? Stream.succeed({ waits: [] }),
     [EXTERNAL_WAIT_WS_METHODS.stop]: (input: ExternalWaitStopInput) =>
-      externalWaits.stop(input.threadId).pipe(Effect.as({})),
+      (externalWaits?.stop(input.threadId) ?? Effect.void).pipe(Effect.as({})),
   };
 });
