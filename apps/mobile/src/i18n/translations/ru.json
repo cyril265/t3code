@@ -14753,7 +14753,6 @@
         "other": ["Не удалось разбудить ", ["count"], " тредов"]
       }
     ]
-<<<<<<< HEAD
   ],
   "589c51f650ba0b4d": [
     [
@@ -15299,6 +15298,7 @@
   "a8edc9a3b31cf829": "Убрать из очереди?"
 =======
   "8aa9ad39cfb09049": "Relay ограничивает обновления активности агента из этой среды."
+<<<<<<< HEAD
 =======
   ]
 <<<<<<< HEAD
@@ -15322,5 +15322,10 @@
 =======
 >>>>>>> 5bb5b642eb (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
 >>>>>>> 3deb81d7a5 (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
+<<<<<<< HEAD
 >>>>>>> 69d4ca857c (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
+=======
+=======
+>>>>>>> 1f8c10ead6 (fix: resolve conflicts with pingdotgg/t3code v0.1.15)
+>>>>>>> b9f3d48c25 (fix: resolve conflicts with pingdotgg/t3code v0.1.15)
 }

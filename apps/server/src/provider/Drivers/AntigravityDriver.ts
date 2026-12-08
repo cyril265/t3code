@@ -83,12 +83,7 @@ import {
   antigravityModelOptions,
   antigravityServesT3Code,
   antigravitySessionMode,
-<<<<<<< HEAD
   legacyAntigravityFamily,
-  makeAntigravityAcpRuntime,
-=======
-  antigravityThinkingConfig,
->>>>>>> f49ecfc118 (feat: T3 Code fork features and self-build pipeline)
   OPEN_MODEL_ACCESS_RELEASE,
   readAntigravityProfileMcpNames,
   type AntigravityAcpRuntimeInput,
