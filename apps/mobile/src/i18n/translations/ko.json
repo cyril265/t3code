@@ -13026,7 +13026,6 @@
         "other": ["스레드 ", ["count"], "개를 깨울 수 없습니다"]
       }
     ]
-<<<<<<< HEAD
   ],
   "589c51f650ba0b4d": [
     [
@@ -13256,6 +13255,7 @@
   ]
 =======
   "8aa9ad39cfb09049": "릴레이가 이 환경의 에이전트 활동 업데이트를 제한하고 있습니다."
+<<<<<<< HEAD
 =======
   ]
 <<<<<<< HEAD
@@ -13276,4 +13276,6 @@
 =======
 >>>>>>> 5bb5b642eb (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
 >>>>>>> 3deb81d7a5 (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
+=======
+>>>>>>> 1f8c10ead6 (fix: resolve conflicts with pingdotgg/t3code v0.1.15)
 }

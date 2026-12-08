@@ -23146,7 +23146,6 @@
       "t": "span"
     }
   ],
-<<<<<<< HEAD
   "26aafec418058787": "En este dispositivo",
   "6793112a0a873441": "Gestionar clave",
   "172bd168010e1783": "Ningún modelo de voz coincide.",
@@ -23226,6 +23225,7 @@
   "4817dcff4ca87b3a": ["Debería haberse usado un ", ["elapsed"], "% a estas alturas"]
 =======
   "8aa9ad39cfb09049": "El relay está limitando las actualizaciones de actividad del agente de este entorno."
+<<<<<<< HEAD
 =======
   "4ffc7bec32e0b867": ["Elementos de navegación: ", ["enabled"], " de ", ["total"], " activados"]
 <<<<<<< HEAD
@@ -23239,4 +23239,6 @@
 =======
 >>>>>>> 5bb5b642eb (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
 >>>>>>> 3deb81d7a5 (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
+=======
+>>>>>>> 1f8c10ead6 (fix: resolve conflicts with pingdotgg/t3code v0.1.15)
 }

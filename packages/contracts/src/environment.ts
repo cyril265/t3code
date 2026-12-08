@@ -251,13 +251,10 @@ export const ExecutionEnvironmentCapabilities = Schema.Struct({
   issueLinkedThreads: Schema.optionalKey(Schema.Boolean),
   /** Keeps more than one account per standalone issue tracker; older servers keep one. */
   issueTrackerAccounts: Schema.optionalKey(Schema.Boolean),
-<<<<<<< HEAD
   /** Max count-windowed stream chunks a single WebSocket Ack releases when `?ackWindow=<n>` is set. */
   wsAckWindow: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThanOrEqualTo(1))),
-=======
   /** Server accepts `{ type: "cron" }` scheduled tasks; older servers reject them on save. */
   cronSchedules: Schema.optionalKey(Schema.Boolean),
->>>>>>> f49ecfc118 (feat: T3 Code fork features and self-build pipeline)
 });
 export type ExecutionEnvironmentCapabilities = typeof ExecutionEnvironmentCapabilities.Type;
 
