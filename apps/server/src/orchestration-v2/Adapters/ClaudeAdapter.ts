@@ -203,6 +203,7 @@ import {
 import * as ProviderInstallationGate from "../../provider/ProviderInstallationGate.ts";
 import {
 <<<<<<< HEAD:apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts
+<<<<<<< HEAD:apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts
   hasClaudeInChromeExtension,
   readClaudeInChromeDefaultEnabled,
 } from "../../provider/Drivers/ClaudeChrome.ts";
@@ -212,6 +213,8 @@ import {
 >>>>>>> 81a5218dc9 (feat: T3 Code fork features and self-build pipeline):apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.ts
   hasClaudeSkillMention,
 =======
+=======
+>>>>>>> b9f3d48c25 (fix: resolve conflicts with pingdotgg/t3code v0.1.15):apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.ts
   claudeRunningTurnUsage,
   addClaudeOutputTokens,
 } from "../../provider/liveTurnTokenUsage.ts";
@@ -225,7 +228,7 @@ import {
 } from "./claudeWorkspaceSwitch.ts";
 import { recordClaudeRequestModel } from "./claudePromptCacheMiss.ts";
 import {
->>>>>>> f49ecfc118 (feat: T3 Code fork features and self-build pipeline)
+  hasClaudeSkillMention,
   planClaudeSkillDispatch,
   type ClaudeSkillTarget,
 } from "../../provider/Drivers/ClaudeSkillDispatch.ts";
@@ -6195,13 +6198,8 @@ interface ClaudeLiveQueryContext {
   // What the process was opened with; a background compaction runs its copy the same way.
   readonly options: ClaudeAgentSdkQueryOptions;
   readonly queryPolicy: ClaudeRuntimeQueryPolicy;
-<<<<<<< HEAD
   nativeThreadId: string;
-  readonly settingsCwd: string | null;
-=======
-  readonly nativeThreadId: string;
   settingsCwd: string | null;
->>>>>>> f49ecfc118 (feat: T3 Code fork features and self-build pipeline)
   readonly launchArgSettings: ClaudeSdkSettings | undefined;
   readonly query: ClaudeAgentSdkQuerySession;
   readonly queryPolicyKey: string;
@@ -16186,24 +16184,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
               ],
               { concurrency: "unbounded" },
             );
-<<<<<<< HEAD
-<<<<<<< HEAD
-=======
-<<<<<<< HEAD
-=======
->>>>>>> 5bb5b642eb (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
-            if (skills !== undefined) {
-              runningTurnSkills.set(turnInput.providerThread.id, {
-                providerTurnId,
-                skills,
-              });
-            }
             const workspacePrompt = yield* makeClaudeWorkspacePrompt(sessionScope);
-<<<<<<< HEAD
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
->>>>>>> f49ecfc118 (feat: T3 Code fork features and self-build pipeline)
-=======
->>>>>>> 5bb5b642eb (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
             const pdfReservation = yield* reserveClaudePdfBudget(
               pdfBudgets.get(nativeThreadId)!,
               persistAttachmentBudget(nativeThreadId),
