@@ -22016,7 +22016,6 @@
       "t": "span"
     }
   ],
-<<<<<<< HEAD
   "26aafec418058787": "このデバイス上",
   "6793112a0a873441": "キーを管理",
   "172bd168010e1783": "一致する音声モデルはありません。",
@@ -22026,22 +22025,4 @@
   "e7099a2abf7a2773": "tts 音声合成 読み上げ 音声 再生 Grok OpenRouter ElevenLabs",
   "9cbfb8fc9be6b579": ["プルリクエスト ", ["references"], " を監視中"],
   "8aa9ad39cfb09049": "リレーがこの環境からのエージェントアクティビティの更新を制限しています。"
-=======
-  "888e374f90f72c5c": [
-    [
-      "count",
-      "plural",
-      {
-        "other": ["MCP サーバーの確認を ", ["count"], " 回試みました"]
-      }
-    ]
-  ],
-  "4ffc7bec32e0b867": ["ナビゲーション項目: ", ["total"], " 個中 ", ["enabled"], " 個がオン"]
-<<<<<<< HEAD
-=======
-  "f105ebba00bd4f07": "レビューガイドを開始できませんでした"
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
->>>>>>> f49ecfc118 (feat: T3 Code fork features and self-build pipeline)
-=======
->>>>>>> 5bb5b642eb (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
 }
