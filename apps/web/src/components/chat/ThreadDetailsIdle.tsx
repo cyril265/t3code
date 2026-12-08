@@ -5,6 +5,7 @@ import { useGT } from "gt-react";
 
 import { usePrimarySettings } from "../../hooks/useSettings";
 import { useNowMinute } from "../../hooks/useNowMinute";
+import { useFormattingLocale } from "../../i18n/I18nProvider";
 import { formatContextWindowTokens } from "../../lib/contextWindow";
 import { cn } from "../../lib/utils";
 import { formatUpcomingTimestamp } from "../../timestampFormat";
@@ -76,10 +77,12 @@ function IdleRow({
   readonly miss: CacheMiss | null;
 }) {
   const timestampFormat = usePrimarySettings((settings) => settings.timestampFormat);
+  const formattingLocale = useFormattingLocale();
   const nowMinute = useNowMinute();
   const now = Date.parse(`${nowMinute}:00Z`);
   const idle = since === null ? "working" : formatIdle(now - since);
-  const missTokens = miss === null ? null : formatContextWindowTokens(miss.tokens);
+  const missTokens =
+    miss === null ? null : formatContextWindowTokens(miss.tokens, formattingLocale);
   const missCost =
     miss?.costUsd !== undefined && miss.costUsd >= 0.01 ? `$${miss.costUsd.toFixed(2)}` : null;
   const missReason =
