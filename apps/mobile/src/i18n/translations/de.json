@@ -13921,7 +13921,6 @@
         "other": [["count"], " Threads konnten nicht aufgeweckt werden"]
       }
     ]
-<<<<<<< HEAD
   ],
   "589c51f650ba0b4d": [
     [
@@ -14194,6 +14193,7 @@
   "cdba86ce40c29852": "Übergeben"
 =======
   "8aa9ad39cfb09049": "Das Relay begrenzt Agentenaktivitäts-Updates von dieser Umgebung."
+<<<<<<< HEAD
 =======
   ]
 <<<<<<< HEAD
@@ -14214,4 +14214,6 @@
 =======
 >>>>>>> 5bb5b642eb (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
 >>>>>>> 3deb81d7a5 (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
+=======
+>>>>>>> 1f8c10ead6 (fix: resolve conflicts with pingdotgg/t3code v0.1.15)
 }
