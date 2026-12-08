@@ -27,6 +27,7 @@
 =======
   "claudeSystemAppendBytes": 6536,
   "codexAdditionalContextBytes": 8124,
+<<<<<<< HEAD
   "mcpToolListJsonBytes": 64845
 >>>>>>> 5bb5b642eb (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
 >>>>>>> 3deb81d7a5 (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
@@ -35,4 +36,7 @@
   "codexAdditionalContextBytes": 8124,
   "mcpToolListJsonBytes": 64845
 >>>>>>> 1f8c10ead6 (fix: resolve conflicts with pingdotgg/t3code v0.1.15)
+=======
+  "mcpToolListJsonBytes": 64544
+>>>>>>> 95ca3277fd (fix: build with pingdotgg/t3code v0.1.15)
 }
