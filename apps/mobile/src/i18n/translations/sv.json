@@ -13719,7 +13719,6 @@
         "other": ["Kunde inte väcka ", ["count"], " trådar"]
       }
     ]
-<<<<<<< HEAD
   ],
   "589c51f650ba0b4d": [
     [
@@ -13862,6 +13861,7 @@
   "20102b1884591f73": "Inga agenter än"
 =======
   "8aa9ad39cfb09049": "Reläet begränsar uppdateringar av agentaktivitet från den här miljön."
+<<<<<<< HEAD
 =======
   ]
 <<<<<<< HEAD
@@ -13882,4 +13882,6 @@
 =======
 >>>>>>> 5bb5b642eb (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
 >>>>>>> 3deb81d7a5 (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
+=======
+>>>>>>> 1f8c10ead6 (fix: resolve conflicts with pingdotgg/t3code v0.1.15)
 }

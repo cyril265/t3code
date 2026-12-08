@@ -22840,7 +22840,6 @@
       ]
     }
   ],
-<<<<<<< HEAD
   "26aafec418058787": "On this device",
   "6793112a0a873441": "Manage key",
   "172bd168010e1783": "No speech model matches.",
@@ -22891,6 +22890,7 @@
   "03f05e395eb0ecad": "proactive automatically open subagents agents diff pull request pr right panel agent completion"
 =======
   "8aa9ad39cfb09049": "Relay is limiting agent activity updates from this environment."
+<<<<<<< HEAD
 =======
   "4ffc7bec32e0b867": ["Navigation entries: ", ["enabled"], " of ", ["total"], " on"]
 <<<<<<< HEAD
@@ -22904,4 +22904,6 @@
 =======
 >>>>>>> 5bb5b642eb (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
 >>>>>>> 3deb81d7a5 (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
+=======
+>>>>>>> 1f8c10ead6 (fix: resolve conflicts with pingdotgg/t3code v0.1.15)
 }
