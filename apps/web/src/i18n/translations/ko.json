@@ -22041,7 +22041,6 @@
       "v": "v"
     }
   ],
-<<<<<<< HEAD
   "26aafec418058787": "이 기기에서",
   "6793112a0a873441": "키 관리",
   "172bd168010e1783": "일치하는 음성 모델이 없습니다.",
@@ -22224,6 +22223,7 @@
   "a9de1f058a7e1f55": ["출력: ", ["tokens"]]
 =======
   "8aa9ad39cfb09049": "릴레이가 이 환경의 에이전트 활동 업데이트를 제한하고 있습니다."
+<<<<<<< HEAD
 =======
   "b9a1b086b2f18ed6": [
     [
@@ -22255,4 +22255,6 @@
 =======
 >>>>>>> 5bb5b642eb (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
 >>>>>>> 3deb81d7a5 (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
+=======
+>>>>>>> 1f8c10ead6 (fix: resolve conflicts with pingdotgg/t3code v0.1.15)
 }
