@@ -23150,7 +23150,6 @@
   "b04d07a7e53f477b": "O modelo do OpenRouter que transcreve seu ditado.",
   "e7099a2abf7a2773": "tts texto para fala ler em voz alta voz reprodução Grok OpenRouter ElevenLabs",
   "9cbfb8fc9be6b579": ["Monitorando os pull requests ", ["references"]],
-<<<<<<< HEAD
   "8aa9ad39cfb09049": "O relay está limitando as atualizações de atividade do agente deste ambiente.",
   "a00650204a67f954": "Só é possível parear diretamente um endereço encontrado pelo T3 Connect.",
   "3706b4712aa54731": "Conecte-se a este ambiente antes de parear diretamente.",
@@ -23190,22 +23189,4 @@
   "1108860eb12b1a2c": "Abrir os painéis de subagentes, pull requests e alterações proativamente",
   "5343a6d5a58c9fee": "Abre primeiro os subagentes ativos e os pull requests vinculados. Caso contrário, abre Alterações para edições em pelo menos 3 arquivos ou 50 linhas.",
   "03f05e395eb0ecad": "proativo abrir automaticamente subagentes agentes diff pull request pr painel direito agente conclusão"
-=======
-  "8aa9ad39cfb09049": "O relay está limitando as atualizações de atividade do agente deste ambiente."
-<<<<<<< HEAD
-=======
-  "4ffc7bec32e0b867": ["Itens de navegação: ", ["enabled"], " de ", ["total"], " ativados"]
-<<<<<<< HEAD
-=======
-  "f105ebba00bd4f07": "Não foi possível iniciar um guia de revisão"
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
->>>>>>> f49ecfc118 (feat: T3 Code fork features and self-build pipeline)
-<<<<<<< HEAD
->>>>>>> 6449383194 (feat: T3 Code fork features and self-build pipeline)
-=======
-=======
->>>>>>> 5bb5b642eb (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
->>>>>>> 3deb81d7a5 (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
-=======
->>>>>>> 1f8c10ead6 (fix: resolve conflicts with pingdotgg/t3code v0.1.15)
 }

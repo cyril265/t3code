@@ -21955,7 +21955,6 @@
   "b04d07a7e53f477b": "받아쓰기를 전사하는 OpenRouter 모델입니다.",
   "e7099a2abf7a2773": "tts 텍스트 음성 변환 소리 내어 읽기 음성 재생 Grok OpenRouter ElevenLabs",
   "9cbfb8fc9be6b579": ["풀 리퀘스트 ", ["references"], " 감시 중"],
-<<<<<<< HEAD
   "8aa9ad39cfb09049": "릴레이가 이 환경의 에이전트 활동 업데이트를 제한하고 있습니다.",
   "a00650204a67f954": "T3 Connect가 찾은 주소만 직접 페어링할 수 있습니다.",
   "3706b4712aa54731": "직접 페어링하기 전에 이 환경에 연결하세요.",
@@ -21995,40 +21994,4 @@
   "1108860eb12b1a2c": "서브에이전트, 풀 리퀘스트 및 변경 사항 패널 미리 열기",
   "5343a6d5a58c9fee": "활성 서브에이전트와 연결된 풀 리퀘스트를 먼저 엽니다. 없으면 3개 이상의 파일 또는 50줄 이상이 편집되었을 때 변경 사항을 엽니다.",
   "03f05e395eb0ecad": "자동 열기 서브에이전트 에이전트 변경 사항 풀 리퀘스트 PR 오른쪽 패널 완료"
-=======
-  "8aa9ad39cfb09049": "릴레이가 이 환경의 에이전트 활동 업데이트를 제한하고 있습니다."
-<<<<<<< HEAD
-=======
-  "b9a1b086b2f18ed6": [
-    [
-      "count",
-      "plural",
-      {
-        "other": ["MCP 서버 ", ["count"], "개 제거를 시도함"]
-      }
-    ]
-  ],
-  "888e374f90f72c5c": [
-    [
-      "count",
-      "plural",
-      {
-        "other": ["MCP 서버 확인을 ", ["count"], "회 시도함"]
-      }
-    ]
-  ],
-  "4ffc7bec32e0b867": ["탐색 항목: ", ["total"], "개 중 ", ["enabled"], "개 켜짐"]
-<<<<<<< HEAD
-=======
-  "f105ebba00bd4f07": "검토 가이드를 시작할 수 없습니다"
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
->>>>>>> f49ecfc118 (feat: T3 Code fork features and self-build pipeline)
-<<<<<<< HEAD
->>>>>>> 6449383194 (feat: T3 Code fork features and self-build pipeline)
-=======
-=======
->>>>>>> 5bb5b642eb (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
->>>>>>> 3deb81d7a5 (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
-=======
->>>>>>> 1f8c10ead6 (fix: resolve conflicts with pingdotgg/t3code v0.1.15)
 }
