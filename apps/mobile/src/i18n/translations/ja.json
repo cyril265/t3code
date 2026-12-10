@@ -13216,7 +13216,6 @@
   "ee904ce2d9eb12e8": "この画像を読み込めませんでした。",
   "3b4425712658dc07": "設定で T3 Code に写真の追加を許可してください。",
   "9cbfb8fc9be6b579": ["プルリクエスト ", ["references"], " を監視中"],
-<<<<<<< HEAD
   "8aa9ad39cfb09049": "リレーがこの環境からのエージェントアクティビティの更新を制限しています。",
   "a00650204a67f954": "直接ペアリングできるのは T3 Connect が見つけたアドレスだけです。",
   "3706b4712aa54731": "直接ペアリングする前に、この環境に接続してください。",
@@ -13334,29 +13333,4 @@
     },
     "% 使用済み"
   ]
-=======
-  "8aa9ad39cfb09049": "リレーがこの環境からのエージェントアクティビティの更新を制限しています。"
-<<<<<<< HEAD
-=======
-  ]
-<<<<<<< HEAD
-=======
-  "07b88f0e514ec75b": "配色",
-  "8892e553d5365d77": "テーマ",
-  "74f2a3cac928b01b": "すべて表示",
-  "99143ca58211f28b": "成功したものを非表示",
-  "729aee320c60dae6": "すべて非表示",
-  "85e05be6a9ae3c23": "Zen",
-  "9ef3a733ac26bb62": "チャット内のツール呼び出し",
-  "8d545d54c0a9e950": "エージェントが実行するコマンド、編集、検索を非表示にします。「成功したものを非表示」では失敗は表示されます。Zen では最終的な回答だけを表示します。承認、質問、エラーは常に表示されます。"
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
->>>>>>> f49ecfc118 (feat: T3 Code fork features and self-build pipeline)
-<<<<<<< HEAD
->>>>>>> 6449383194 (feat: T3 Code fork features and self-build pipeline)
-=======
-=======
->>>>>>> 5bb5b642eb (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
->>>>>>> 3deb81d7a5 (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
-=======
->>>>>>> 1f8c10ead6 (fix: resolve conflicts with pingdotgg/t3code v0.1.15)
 }

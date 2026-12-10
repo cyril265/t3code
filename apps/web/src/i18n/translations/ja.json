@@ -22133,7 +22133,6 @@
   "b04d07a7e53f477b": "音声入力を文字起こしする OpenRouter のモデル。",
   "e7099a2abf7a2773": "tts 音声合成 読み上げ 音声 再生 Grok OpenRouter ElevenLabs",
   "9cbfb8fc9be6b579": ["プルリクエスト ", ["references"], " を監視中"],
-<<<<<<< HEAD
   "8aa9ad39cfb09049": "リレーがこの環境からのエージェントアクティビティの更新を制限しています。",
   "a00650204a67f954": "直接ペアリングできるのは T3 Connect が見つけたアドレスだけです。",
   "3706b4712aa54731": "直接ペアリングする前に、この環境に接続してください。",
@@ -22195,31 +22194,4 @@
   "39b83a62239554fc": "使用量上限バーの方向をデフォルトにリセット",
   "1d28859f957f9a4b": "使用済み",
   "4817dcff4ca87b3a": ["現時点で ", ["elapsed"], "% 使用済み"]
-=======
-  "8aa9ad39cfb09049": "リレーがこの環境からのエージェントアクティビティの更新を制限しています。"
-<<<<<<< HEAD
-=======
-  "888e374f90f72c5c": [
-    [
-      "count",
-      "plural",
-      {
-        "other": ["MCP サーバーの確認を ", ["count"], " 回試みました"]
-      }
-    ]
-  ],
-  "4ffc7bec32e0b867": ["ナビゲーション項目: ", ["total"], " 個中 ", ["enabled"], " 個がオン"]
-<<<<<<< HEAD
-=======
-  "f105ebba00bd4f07": "レビューガイドを開始できませんでした"
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
->>>>>>> f49ecfc118 (feat: T3 Code fork features and self-build pipeline)
-<<<<<<< HEAD
->>>>>>> 6449383194 (feat: T3 Code fork features and self-build pipeline)
-=======
-=======
->>>>>>> 5bb5b642eb (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
->>>>>>> 3deb81d7a5 (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
-=======
->>>>>>> 1f8c10ead6 (fix: resolve conflicts with pingdotgg/t3code v0.1.15)
 }

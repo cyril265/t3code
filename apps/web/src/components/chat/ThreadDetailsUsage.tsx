@@ -475,13 +475,8 @@ export function UsageRow({
         <span
           className={cn(
             // Text-only rows span the bar column so they never widen the shared value column.
-<<<<<<< HEAD
             "text-end font-medium whitespace-nowrap tabular-nums",
-            fill === null && "col-span-2",
-=======
-            "text-end font-medium tabular-nums",
             fill === null && detail === null && "col-span-2",
->>>>>>> 6449383194 (feat: T3 Code fork features and self-build pipeline)
             tone === "error"
               ? "text-error-foreground"
               : tone === "warning"
