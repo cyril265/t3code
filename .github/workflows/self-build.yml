@@ -142,29 +142,45 @@ jobs:
           git config user.name self-build
           git config user.email self-build@localhost
           echo "SOURCE_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
-          if ! git rebase --onto "upstream-$TAG" "$base"; then
-            conflicted="" unsupported="" steps=0
-            while [[ -d .git/rebase-merge || -d .git/rebase-apply ]]; do
-              if (( ++steps > 500 )); then echo "::error::Rebase did not finish" >&2; exit 1; fi
-              while IFS= read -r -d '' entry; do
-                code="${entry:0:2}" path="${entry:3}"
-                if [[ "$code" == UU || "$code" == AA ]] && grep -qE '^<<<<<<< ' -- "$path"; then
-                  conflicted+="$path"$'\n'
-                else
-                  unsupported+="$code $path"$'\n'
+          : > "$RUNNER_TEMP/conflicts.txt"
+          : > "$RUNNER_TEMP/deleted-tests.txt"
+          rebase=(--onto "upstream-$TAG" "$base")
+          steps=0
+          until git -c core.editor=true rebase "${rebase[@]}"; do
+            if (( ++steps > 500 )); then echo "::error::Rebase did not finish" >&2; exit 1; fi
+            paths=()
+            git status --porcelain=v1 --no-renames -uno -z > "$RUNNER_TEMP/status"
+            while IFS= read -r -d '' entry; do
+              code="${entry:0:2}" path="${entry:3}"
+              [[ "$code" =~ ^(DD|AU|UD|UA|DU|AA|UU)$ ]] || continue
+              if [[ -f "$path" && ! -L "$path" && "$path" != .github/* && "$path" != *$'\n'* ]]; then
+                if [[ "$code" == UU || "$code" == AA ]] && grep -IqE '^<<<<<<< ' -- "$path"; then
+                  printf '%s\n' "$path" >> "$RUNNER_TEMP/conflicts.txt"
+                  paths+=("$path")
+                  continue
                 fi
-              done < <(git status --porcelain=v1 -z | grep -zE '^(DD|AU|UD|UA|DU|AA|UU) ')
-              if [[ -n "$unsupported" ]]; then
-                git rebase --abort
-                echo "::error::Conflicts without text markers (binary, delete or rename) need a manual fix: ${unsupported//$'\n'/; }" >&2
-                exit 1
+                # DU leaves the fork copy in place. Replay later edits and test it before asking for repairs.
+                if [[ "$code" == DU && "$path" == apps/server/*.test.ts ]] &&
+                   git diff --numstat ":1:$path" ":3:$path" | grep -qE '^[0-9]+'; then
+                  echo "::notice::Keeping fork tests removed upstream: $path"
+                  echo "$path" >> "$RUNNER_TEMP/deleted-tests.txt"
+                  paths+=("$path")
+                  continue
+                fi
               fi
-              git add -A
-              if ! git -c core.editor=true rebase --continue && [[ -z "$(git diff --name-only --diff-filter=U)" ]]; then
-                git rebase --skip || true
-              fi
-            done
-            printf '%s' "$conflicted" | sort -u | sed '/^$/d' > "$RUNNER_TEMP/conflicts.txt"
+              echo "::error::Unsupported rebase conflict: $code $path" >&2
+              git rebase --abort
+              exit 1
+            done < "$RUNNER_TEMP/status"
+            if (( ${#paths[@]} == 0 )); then
+              echo "::error::Rebase failed without resolvable conflicts" >&2
+              exit 1
+            fi
+            git --literal-pathspecs add -- "${paths[@]}"
+            rebase=(--continue)
+          done
+          if [[ -s "$RUNNER_TEMP/conflicts.txt" ]]; then
+            sort -u -o "$RUNNER_TEMP/conflicts.txt" "$RUNNER_TEMP/conflicts.txt"
             echo "CONFLICTS=true" >> "$GITHUB_ENV"
             echo "::warning::Rebase onto $TAG conflicted in: $(tr '\n' ' ' < "$RUNNER_TEMP/conflicts.txt")"
           fi
@@ -206,6 +222,7 @@ jobs:
             exit 1
           fi
           git add -A
+          if git diff --cached --quiet; then exit 0; fi
           git commit --no-verify -m "fix: resolve conflicts with pingdotgg/t3code $TAG" -m "Resolved by Codex ($CODEX_MODEL) in the self-build workflow."
           echo "CHANGED=true" >> "$GITHUB_ENV"
 
@@ -214,18 +231,26 @@ jobs:
           install-args: --filter=@t3tools/desktop... --filter=t3... --filter=@t3tools/scripts...
 
       # Fork code can break on a new release without any conflict, e.g. when upstream tightens a lint rule.
-      - name: Type check and start the server, fixing failures with Codex
+      - name: Check the build and recovered tests, fixing failures with Codex
         env:
           CODEX_AUTH_JSON: ${{ secrets.CODEX_AUTH_JSON }}
           GH_TOKEN: ${{ secrets.SELF_BUILD_TOKEN }}
           CODEX_MODEL: ${{ vars.CODEX_MODEL || 'gpt-6.1-sol' }}
         run: |
-          typecheck=(vp run --filter "@t3tools/desktop..." --filter "t3..." typecheck)
+          # Newer upstream releases dropped the per-package typecheck tasks.
+          typecheck=(vp exec --filter "@t3tools/desktop..." --filter "t3..." --fail-if-no-match -- effect-tsgo tsrs --noEmit)
+          mapfile -t recovered < "$RUNNER_TEMP/deleted-tests.txt"
           [[ -n "${REBASED_SHA:-}" ]] || echo "REBASED_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
           # Codex may only change what this fork already changes, so it cannot remove an upstream check.
           git diff --name-only "upstream-$TAG" HEAD | grep -v '^\.github/' > "$RUNNER_TEMP/fork-files.txt" || true
           echo apps/server/src/provider/agentContextBudget.json >> "$RUNNER_TEMP/fork-files.txt"
           for round in 0 1 2; do
+            for file in "${recovered[@]}"; do
+              if [[ ! -s "$file" || ! -f "$file" || -L "$file" ]]; then
+                echo "::error::Missing fork test after conflict resolution: $file" >&2
+                exit 1
+              fi
+            done
             if ! "${typecheck[@]}" > "$RUNNER_TEMP/check.log" 2>&1; then
               check="\`${typecheck[*]}\`"
               errors="$(grep -E ': error TS[0-9]+:' "$RUNNER_TEMP/check.log" | sort -u | head -n 200 || true)"
@@ -237,6 +262,9 @@ jobs:
             elif ! (cd apps/server && vp test run src/provider/AgentContextBudget.test.ts) > "$RUNNER_TEMP/check.log" 2>&1; then
               check="\`vp test run src/provider/AgentContextBudget.test.ts\` in apps/server"
               errors="$(tail -n 60 "$RUNNER_TEMP/check.log")"
+            elif (( ${#recovered[@]} )) && ! vp test run "${recovered[@]}" > "$RUNNER_TEMP/check.log" 2>&1; then
+              check="\`vp test run ${recovered[*]}\` (preserve the fork's test coverage)"
+              errors="$(tail -n 100 "$RUNNER_TEMP/check.log")"
             else
               break
             fi
@@ -689,7 +717,7 @@ jobs:
       - uses: ./.github/actions/setup-ci-deps
 
       - name: Type check mobile and packaging scripts
-        run: vp run --filter @t3tools/mobile --filter @t3tools/scripts typecheck
+        run: vp exec --filter @t3tools/mobile --filter @t3tools/scripts --fail-if-no-match -- effect-tsgo tsrs --noEmit
 
       - name: Run the tests this fork changes
         run: |
