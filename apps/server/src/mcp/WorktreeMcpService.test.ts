@@ -831,6 +831,7 @@ describe("t3_worktree_handoff", () => {
 describe("t3_worktree_status", () => {
   it.effect("reports an attached thread's worktree and branch", () => {
     const harness = makeHarness({
+      git: { currentBranch: () => Effect.succeed("feature/existing") },
       thread: {
         worktreePath: "/worktrees/project/existing",
         branch: "feature/existing",
