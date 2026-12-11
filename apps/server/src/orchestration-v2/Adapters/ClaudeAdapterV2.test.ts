@@ -8860,16 +8860,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         yield* Queue.offer(harness.sdkMessages, frame);
       assert.equal((yield* Queue.take(harness.terminalReceipts)).status, "completed");
       assert.deepEqual(reportedContextTokens(harness.events), [545196, 545196]);
-    }).pipe(
-      Effect.provide(
-        Layer.mergeAll(
-          IdAllocator.layer,
-          McpProviderSessions.layer,
-          NodeServices.layer,
-          NodeCrypto.layer,
-        ),
-      ),
-    ),
+    }).pipe(Effect.provide(layerAdapterTest)),
   );
 
   it.effect("reports context from final stream usage when the request starts at zero", () =>
@@ -8923,16 +8914,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       const terminal = yield* Queue.take(harness.terminalReceipts);
       assert.equal(terminal.status, "completed");
       assert.deepEqual(reportedContextTokens(harness.events), [38_123]);
-    }).pipe(
-      Effect.provide(
-        Layer.mergeAll(
-          IdAllocator.layer,
-          McpProviderSessions.layer,
-          NodeServices.layer,
-          NodeCrypto.layer,
-        ),
-      ),
-    ),
+    }).pipe(Effect.provide(layerAdapterTest)),
   );
 
   it.effect("reports running output tokens and elapsed time from stream and snapshot usage", () =>
@@ -9013,16 +8995,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
           [202, 2_000],
         ],
       );
-    }).pipe(
-      Effect.provide(
-        Layer.mergeAll(
-          IdAllocator.layer,
-          McpProviderSessions.layer,
-          NodeServices.layer,
-          NodeCrypto.layer,
-        ),
-      ),
-    ),
+    }).pipe(Effect.provide(layerAdapterTest)),
   );
 
   it.effect("ignores empty stream usage frames and accepts partial usage deltas from proxies", () =>
@@ -9097,16 +9070,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
           { usedTokens: 12_640, inputTokens: 12_600, outputTokens: 40, cachedInputTokens: 0 },
         ],
       );
-    }).pipe(
-      Effect.provide(
-        Layer.mergeAll(
-          IdAllocator.layer,
-          McpProviderSessions.layer,
-          NodeServices.layer,
-          NodeCrypto.layer,
-        ),
-      ),
-    ),
+    }).pipe(Effect.provide(layerAdapterTest)),
   );
 
   it.effect.each([
@@ -9607,16 +9571,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         "the newest context report after /clear must be the cleared turn's empty context",
       );
       assert.equal(latest?.maxTokens, contextReports[0]?.maxTokens);
-    }).pipe(
-      Effect.provide(
-        Layer.mergeAll(
-          IdAllocator.layer,
-          McpProviderSessions.layer,
-          NodeServices.layer,
-          NodeCrypto.layer,
-        ),
-      ),
-    ),
+    }).pipe(Effect.provide(layerAdapterTest)),
   );
 
   it.effect("moves a reused Claude query and reads settings from its current directory", () =>
@@ -9699,16 +9654,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         [117_000, 147_000, 117_000],
       );
       assert.deepEqual(moves, [second, first]);
-    }).pipe(
-      Effect.provide(
-        Layer.mergeAll(
-          IdAllocator.layer,
-          McpProviderSessions.layer,
-          NodeServices.layer,
-          NodeCrypto.layer,
-        ),
-      ),
-    ),
+    }).pipe(Effect.provide(layerAdapterTest)),
   );
 
   describe("warm process after the session changed outside T3", () => {
@@ -9957,16 +9903,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
           assert.lengthOf(harness.offeredMessages, 1);
           assert.lengthOf(moves, 1);
         }
-      }).pipe(
-        Effect.provide(
-          Layer.mergeAll(
-            IdAllocator.layer,
-            McpProviderSessions.layer,
-            NodeServices.layer,
-            NodeCrypto.layer,
-          ),
-        ),
-      ),
+      }).pipe(Effect.provide(layerAdapterTest)),
   );
 
   it.effect("shows a hook-dropped Claude prompt once and skips info-level lines", () =>
