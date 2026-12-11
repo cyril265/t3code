@@ -4097,29 +4097,32 @@ it.layer(McpProviderSessions.layer)("OpenCode2 adapter", (it) => {
 
   it.effect("ends a turn before re-reading a model list that never answers", () =>
     Effect.gen(function* () {
-      const runtime = yield* openCode2ReplayRuntimeWithInstructions([
-        out("event.subscribe"),
-        out("model.list", "<any>"),
-        reply("model.list", { location: { directory: WORK }, data: [] }),
-        out("session.get", { sessionID: SESSION }),
-        replyData("session.get", sessionInfo()),
-        ...noOpenRequests,
-        out("session.prompt", { sessionID: SESSION, text: "<any>" }),
-        promptAccepted,
-        event("session.execution.succeeded", { sessionID: SESSION }),
-        out("model.list", "<any>"),
-        reply("model.list", "<hang>"),
-      ]);
-      const thread = yield* runtime.resumeThread({
-        providerThread: providerThread(yield* DateTime.now),
-        threadId,
-        modelSelection: bigPickle,
-        runtimePolicy: policy(),
-      });
+      const refreshing = yield* Deferred.make<void>();
+      let opened = false;
+      const { runtime, thread } = yield* resumed(
+        [
+          out("session.switchModel", {
+            sessionID: SESSION,
+            model: { providerID: "opencode", id: "uncatalogued" },
+          }),
+          reply("session.switchModel", null),
+          out("session.prompt", { sessionID: SESSION, text: "<any>" }),
+          promptAccepted,
+          event("session.execution.succeeded", { sessionID: SESSION }),
+          ...directoryModels(WORK),
+        ],
+        {
+          beforeResponse: (path) =>
+            opened && path === "/api/model"
+              ? Deferred.succeed(refreshing, undefined).pipe(Effect.andThen(Effect.never))
+              : Effect.void,
+        },
+      );
+      opened = true;
       const terminal = yield* terminalOf(runtime).pipe(Effect.forkScoped);
-      yield* runtime.startTurn(turnInput(thread));
+      yield* runtime.startTurn(turnInput(thread, { instanceId, model: "opencode/uncatalogued" }));
+      yield* Deferred.await(refreshing);
       assert.equal((yield* Fiber.join(terminal))?.status, "completed");
-      for (let i = 0; i < 20; i++) yield* Effect.yieldNow;
     }),
   );
 
