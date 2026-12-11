@@ -3215,7 +3215,6 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
           turn.usage.cacheWrite += tokens.cache.write;
           turn.usage.output += tokens.output + tokens.reasoning;
           turn.usage.reasoning += tokens.reasoning;
-<<<<<<< HEAD
           const stepWindow = windowOf(
             turn.input.runtimePolicy.cwd,
             turn.input.modelSelection.model,
@@ -3223,18 +3222,19 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
           if (stepWindow === undefined) {
             yield* startModelRefresh(directoryOf(turn.input.runtimePolicy.cwd));
           }
-          // A long turn, like a subagent's only one, would otherwise show no context usage until it ends.
-          return yield* emitProviderTurn(turn, {
-            ...turn.providerTurn,
-            tokenUsage: stepTokenUsage(tokens, stepWindow, yield* DateTime.now),
-          });
-=======
           const now = yield* DateTime.now;
+          // A long turn, like a subagent's only one, would otherwise show no context usage until it ends.
           return yield* emitProviderTurn(
             turn,
-            withLiveUsage(turn.providerTurn, turnTokenUsage(turn, "running"), now),
+            withLiveUsage(
+              {
+                ...turn.providerTurn,
+                tokenUsage: stepTokenUsage(tokens, stepWindow, now),
+              },
+              turnTokenUsage(turn, "running"),
+              now,
+            ),
           );
->>>>>>> 6449383194 (feat: T3 Code fork features and self-build pipeline)
         }
         case "session.retry.scheduled":
           return yield* updateRetry(state, turn, event.data, event.data.at - event.created);

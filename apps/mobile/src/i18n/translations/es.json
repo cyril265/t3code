@@ -14015,7 +14015,6 @@
   "ee904ce2d9eb12e8": "No se pudo cargar esta imagen.",
   "3b4425712658dc07": "Permite que T3 Code añada fotos en Ajustes.",
   "9cbfb8fc9be6b579": ["Siguiendo las solicitudes de incorporación ", ["references"]],
-<<<<<<< HEAD
   "8aa9ad39cfb09049": "El relay está limitando las actualizaciones de actividad del agente de este entorno.",
   "a00650204a67f954": "Solo se puede emparejar directamente una dirección que haya encontrado T3 Connect.",
   "3706b4712aa54731": "Conéctate a este entorno antes de emparejar directamente.",
@@ -14161,29 +14160,4 @@
   "b751a2090c6d9411": "Se ejecuta antes de cada ejecución programada. El agente solo empieza si termina con 0.",
   "41c31c6ea26aba37": "Organizar",
   "cdba86ce40c29852": "Transferir"
-=======
-  "8aa9ad39cfb09049": "El relay está limitando las actualizaciones de actividad del agente de este entorno."
-<<<<<<< HEAD
-=======
-  ]
-<<<<<<< HEAD
-=======
-  "07b88f0e514ec75b": "Esquema de colores",
-  "8892e553d5365d77": "Temas",
-  "74f2a3cac928b01b": "Mostrar todo",
-  "99143ca58211f28b": "Ocultar las correctas",
-  "729aee320c60dae6": "Ocultar todo",
-  "85e05be6a9ae3c23": "Zen",
-  "9ef3a733ac26bb62": "Llamadas a herramientas en el chat",
-  "8d545d54c0a9e950": "Oculta los comandos, ediciones y búsquedas que ejecutan los agentes. Ocultar las correctas mantiene los fallos. Zen solo muestra las respuestas finales. Las aprobaciones, preguntas y errores siempre se muestran."
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
->>>>>>> f49ecfc118 (feat: T3 Code fork features and self-build pipeline)
-<<<<<<< HEAD
->>>>>>> 6449383194 (feat: T3 Code fork features and self-build pipeline)
-=======
-=======
->>>>>>> 5bb5b642eb (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
->>>>>>> 3deb81d7a5 (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
-=======
->>>>>>> 1f8c10ead6 (fix: resolve conflicts with pingdotgg/t3code v0.1.15)
 }

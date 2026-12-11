@@ -753,14 +753,8 @@ export const AntigravityDriver: ProviderDriver<
       const { processEnvironment: threadEnvironment, profileMcpLogFile, ...runtimeInput } = input;
       const { executable, spawn, profileMcpNames } = yield* prepareSpawn(
         runtimeInput.cwd,
-<<<<<<< HEAD
-        threadEnvironment === undefined
-          ? processEnvironment
-          : { ...processEnvironment, ...threadEnvironment },
-        profileMcpLogFile,
-=======
         threadEnvironment === undefined ? baseEnv : { ...baseEnv, ...threadEnvironment },
->>>>>>> 6449383194 (feat: T3 Code fork features and self-build pipeline)
+        profileMcpLogFile,
       );
       const runtime = yield* makeAcpRuntime(executable, {
         ...runtimeInput,

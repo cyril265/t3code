@@ -807,13 +807,10 @@ function TaskForm({
     config?.environment.capabilities.oneTimeSchedules === true ||
     draft.task?.schedule.type === "once";
   const offersThreadModes = config?.environment.capabilities.scheduledTaskThreadModes === true;
-<<<<<<< HEAD
   const offersGateScripts = config?.environment.capabilities.scheduledTaskGateScripts === true;
-=======
   const offersCron =
     config?.environment.capabilities.cronSchedules === true || draft.task?.schedule.type === "cron";
   const cronScheduleSavable = useCronScheduleSaveCheck();
->>>>>>> 6449383194 (feat: T3 Code fork features and self-build pipeline)
   const save = async () => {
     const current = readEditor();
     if (!current || current.environmentId !== environmentId) return;

@@ -1614,14 +1614,11 @@ function ScheduledTaskEditorForm({
     task?.schedule.type === "once";
   const offersThreadModes =
     environment?.serverConfig?.environment.capabilities.scheduledTaskThreadModes === true;
-<<<<<<< HEAD
   const offersGateScripts =
     environment?.serverConfig?.environment.capabilities.scheduledTaskGateScripts === true;
-=======
   const offersCron =
     environment?.serverConfig?.environment.capabilities.cronSchedules === true ||
     task?.schedule.type === "cron";
->>>>>>> 6449383194 (feat: T3 Code fork features and self-build pipeline)
   const connected =
     environment?.connection.phase === "connected" && environment.serverConfig !== null;
   const tasksQuery = useEnvironmentQuery(
