@@ -82,13 +82,10 @@ export interface AntigravityAcpRuntimeInput extends Omit<
   /** Client MCP servers whose tools the model sees directly instead of via `call_mcp_tool`. */
   readonly eagerMcpServers?: ReadonlyArray<string>;
   readonly authMethod?: AntigravityAuthMethod;
-<<<<<<< HEAD
   /** Servers the profile's own config already loads; agy keeps a session copy as `<name>_<hash>`. */
   readonly profileMcpNames?: ReadonlyArray<string>;
-=======
   /** Conversational sessions run T3's lean agent where the runtime supports it. */
   readonly t3Agent?: boolean;
->>>>>>> 6449383194 (feat: T3 Code fork features and self-build pipeline)
 }
 
 <<<<<<< HEAD

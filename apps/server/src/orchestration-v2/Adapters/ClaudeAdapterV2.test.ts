@@ -112,15 +112,12 @@ import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter"
 import type * as ProviderContinuationRequests from "@t3tools/provider-core/server/ProviderContinuationRequests";
 import { makeProviderFailure } from "@t3tools/provider-core/server/failure";
 import * as ClaudeAdapterV2 from "./ClaudeAdapterV2.ts";
-<<<<<<< HEAD
 import {
   claudeCompactionCutPoint,
   claudePreparedCompactionTail,
 } from "./claudePreparedCompaction.ts";
-=======
 import { CLAUDE_NATIVE_WORKTREE_TOOLS } from "./claudeWorkspaceSwitch.ts";
 import { WORKSPACE_CHANGE_FAILED_CODE } from "../workspaceSwitch.ts";
->>>>>>> 6449383194 (feat: T3 Code fork features and self-build pipeline)
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as ProviderInstallationGate from "../../provider/ProviderInstallationGate.ts";
 import { withInlineContext } from "../ContextHandoffDelivery.ts";
