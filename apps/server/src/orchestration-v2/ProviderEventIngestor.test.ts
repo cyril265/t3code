@@ -110,7 +110,7 @@ const makeLayerTest = <E>(
         ),
       ),
     ),
-  );
+  ).pipe(Layer.provideMerge(NodeCrypto.layer));
 const layerTest = makeLayerTest(layerTestEventSink);
 
 // EventSink reports a lock that outlasted busy_timeout at BEGIN IMMEDIATE this way.
