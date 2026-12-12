@@ -14055,7 +14055,6 @@
   "ee904ce2d9eb12e8": "Não foi possível carregar esta imagem.",
   "3b4425712658dc07": "Permita que o T3 Code adicione fotos nos Ajustes.",
   "9cbfb8fc9be6b579": ["Monitorando os pull requests ", ["references"]],
-<<<<<<< HEAD
   "8aa9ad39cfb09049": "O relay está limitando as atualizações de atividade do agente deste ambiente.",
   "a00650204a67f954": "Só é possível parear diretamente um endereço encontrado pelo T3 Connect.",
   "3706b4712aa54731": "Conecte-se a este ambiente antes de parear diretamente.",
@@ -14432,6 +14431,7 @@
   "8e371011c030c973": ["+", ["percent"], "% em ", ["duration"]]
 =======
   "a8edc9a3b31cf829": "Remover da fila?"
+<<<<<<< HEAD
 =======
   "8aa9ad39cfb09049": "O relay está limitando as atualizações de atividade do agente deste ambiente."
 <<<<<<< HEAD
@@ -14464,4 +14464,6 @@
 =======
 >>>>>>> 1f8c10ead6 (fix: resolve conflicts with pingdotgg/t3code v0.1.15)
 >>>>>>> b9f3d48c25 (fix: resolve conflicts with pingdotgg/t3code v0.1.15)
+=======
+>>>>>>> 4489490ffb (fix: resolve conflicts with pingdotgg/t3code v0.1.16)
 }
