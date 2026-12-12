@@ -244,7 +244,7 @@ const makeLayerTest = <E>(
         ),
       ),
     ),
-  );
+  ).pipe(Layer.provide(NodeCrypto.layerSecureRandom));
 const layerTest = makeLayerTest(layerTestEventSink);
 
 // EventSink reports a lock that outlasted busy_timeout at BEGIN IMMEDIATE this way.
