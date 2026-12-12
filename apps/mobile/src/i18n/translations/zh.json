@@ -12850,7 +12850,6 @@
   "ee904ce2d9eb12e8": "无法加载此图片。",
   "3b4425712658dc07": "请在“设置”中允许 T3 Code 添加照片。",
   "9cbfb8fc9be6b579": ["正在监视拉取请求 ", ["references"]],
-<<<<<<< HEAD
   "8aa9ad39cfb09049": "中继正在限制来自此环境的智能体活动更新。",
   "a00650204a67f954": "只有 T3 Connect 找到的地址才能直接配对。",
   "3706b4712aa54731": "请先连接到此环境，再进行直接配对。",
@@ -13018,6 +13017,7 @@
   "eaf3beb8101eccd9": "未选择任何选项"
 =======
   "a8edc9a3b31cf829": "移出队列？"
+<<<<<<< HEAD
 =======
   "8aa9ad39cfb09049": "中继正在限制来自此环境的智能体活动更新。"
 <<<<<<< HEAD
@@ -13050,4 +13050,6 @@
 =======
 >>>>>>> 1f8c10ead6 (fix: resolve conflicts with pingdotgg/t3code v0.1.15)
 >>>>>>> b9f3d48c25 (fix: resolve conflicts with pingdotgg/t3code v0.1.15)
+=======
+>>>>>>> 4489490ffb (fix: resolve conflicts with pingdotgg/t3code v0.1.16)
 }

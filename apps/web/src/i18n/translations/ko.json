@@ -22062,7 +22062,6 @@
   "b04d07a7e53f477b": "받아쓰기를 전사하는 OpenRouter 모델입니다.",
   "e7099a2abf7a2773": "tts 텍스트 음성 변환 소리 내어 읽기 음성 재생 Grok OpenRouter ElevenLabs",
   "9cbfb8fc9be6b579": ["풀 리퀘스트 ", ["references"], " 감시 중"],
-<<<<<<< HEAD
   "8aa9ad39cfb09049": "릴레이가 이 환경의 에이전트 활동 업데이트를 제한하고 있습니다.",
   "a00650204a67f954": "T3 Connect가 찾은 주소만 직접 페어링할 수 있습니다.",
   "3706b4712aa54731": "직접 페어링하기 전에 이 환경에 연결하세요.",
@@ -22242,6 +22241,7 @@
   "eaf3beb8101eccd9": "선택한 항목 없음"
 =======
   "a9de1f058a7e1f55": ["출력: ", ["tokens"]]
+<<<<<<< HEAD
 =======
   "8aa9ad39cfb09049": "릴레이가 이 환경의 에이전트 활동 업데이트를 제한하고 있습니다."
 <<<<<<< HEAD
@@ -22285,4 +22285,6 @@
 =======
 >>>>>>> 1f8c10ead6 (fix: resolve conflicts with pingdotgg/t3code v0.1.15)
 >>>>>>> b9f3d48c25 (fix: resolve conflicts with pingdotgg/t3code v0.1.15)
+=======
+>>>>>>> 4489490ffb (fix: resolve conflicts with pingdotgg/t3code v0.1.16)
 }

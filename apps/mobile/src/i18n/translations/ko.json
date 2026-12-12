@@ -13159,7 +13159,6 @@
   "ee904ce2d9eb12e8": "이 이미지를 불러올 수 없습니다.",
   "3b4425712658dc07": "설정에서 T3 Code가 사진을 추가하도록 허용하세요.",
   "9cbfb8fc9be6b579": ["풀 리퀘스트 ", ["references"], " 감시 중"],
-<<<<<<< HEAD
   "8aa9ad39cfb09049": "릴레이가 이 환경의 에이전트 활동 업데이트를 제한하고 있습니다.",
   "a00650204a67f954": "T3 Connect가 찾은 주소만 직접 페어링할 수 있습니다.",
   "3706b4712aa54731": "직접 페어링하기 전에 이 환경에 연결하세요.",
@@ -13327,6 +13326,7 @@
   "eaf3beb8101eccd9": "선택한 항목 없음"
 =======
   "a8edc9a3b31cf829": "대기열에서 제거?"
+<<<<<<< HEAD
 =======
   "8aa9ad39cfb09049": "릴레이가 이 환경의 에이전트 활동 업데이트를 제한하고 있습니다."
 <<<<<<< HEAD
@@ -13359,4 +13359,6 @@
 =======
 >>>>>>> 1f8c10ead6 (fix: resolve conflicts with pingdotgg/t3code v0.1.15)
 >>>>>>> b9f3d48c25 (fix: resolve conflicts with pingdotgg/t3code v0.1.15)
+=======
+>>>>>>> 4489490ffb (fix: resolve conflicts with pingdotgg/t3code v0.1.16)
 }
