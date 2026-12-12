@@ -132,11 +132,8 @@ const layerProviderEventIngestorProvided = ProviderEventIngestor.layer.pipe(
     Layer.mergeAll(
       layerEventSink,
       IdAllocator.layer,
-<<<<<<< HEAD
-=======
       ProjectionStore.layer,
       ProjectStore.layer,
->>>>>>> 6449383194 (feat: T3 Code fork features and self-build pipeline)
       ThreadCommandExecutor.layer,
       GitVcsDriver.layer,
     ),
@@ -447,12 +444,7 @@ export const layerProduction = Layer.mergeAll(
   ),
   layerAgentSessionScannerProvided,
   layerAgentSessionImporterProvided,
-<<<<<<< HEAD
-=======
   ExternalWaits.layer,
-  // Terminal launch restores through it, so turn start still runs setup.
-  layerThreadWorktreeRestore,
->>>>>>> 6449383194 (feat: T3 Code fork features and self-build pipeline)
   EffectOutbox.layerPruneWorker.pipe(Layer.provide(EffectOutbox.layer)),
 ).pipe(
   Layer.provide(ResourceCleanupService.layer.pipe(Layer.provide(layerScheduledTaskProvided))),

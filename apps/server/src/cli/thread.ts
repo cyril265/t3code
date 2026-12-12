@@ -1160,11 +1160,7 @@ const threadSendCommand = Command.make("send", {
   mode: threadSendModeFlag,
 }).pipe(
   Command.withDescription(
-<<<<<<< HEAD
-    "Send a message to a thread. A busy thread gets it as its next turn; nothing is interrupted. A thread waiting on a question gets it as the answer.",
-=======
-    "Send a message to a thread. By default a busy thread gets it as its next turn; nothing is interrupted.",
->>>>>>> 6449383194 (feat: T3 Code fork features and self-build pipeline)
+    "Send a message to a thread. By default a busy thread gets it as its next turn; nothing is interrupted. A thread waiting on a question gets it as the answer.",
   ),
   Command.withHandler((flags) =>
     Effect.gen(function* () {
@@ -1338,9 +1334,7 @@ export const threadCommand = Command.make("thread").pipe(
     threadStartCommand,
     threadSendCommand,
     threadShowCommand,
-<<<<<<< HEAD
     threadConfigureCommand,
-=======
     makeThreadWaitStatusCommand({
       thread: threadArgument,
       decodeThreadId,
@@ -1348,6 +1342,5 @@ export const threadCommand = Command.make("thread").pipe(
       reportThreadErrors,
       withThreadTools,
     }),
->>>>>>> 6449383194 (feat: T3 Code fork features and self-build pipeline)
   ]),
 );
