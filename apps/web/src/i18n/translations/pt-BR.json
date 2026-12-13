@@ -23452,37 +23452,6 @@
   "020d18c320e5dd3f": "Mover para baixo",
   "f706aecb14cff5d5": ["Entrada: ", ["tokens"], ", ", ["cached"], " em cache"],
   "4dfea773d58f15a8": ["Entrada: ", ["tokens"]],
-<<<<<<< HEAD
   "a9de1f058a7e1f55": ["Saída: ", ["tokens"]],
   "eaf3beb8101eccd9": "Nenhuma opção selecionada"
-=======
-  "a9de1f058a7e1f55": ["Saída: ", ["tokens"]]
-<<<<<<< HEAD
-=======
-  "8aa9ad39cfb09049": "O relay está limitando as atualizações de atividade do agente deste ambiente."
-<<<<<<< HEAD
-=======
-  "4ffc7bec32e0b867": ["Itens de navegação: ", ["enabled"], " de ", ["total"], " ativados"]
-<<<<<<< HEAD
-=======
-  "f105ebba00bd4f07": "Não foi possível iniciar um guia de revisão"
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
->>>>>>> f49ecfc118 (feat: T3 Code fork features and self-build pipeline)
-<<<<<<< HEAD
->>>>>>> 6449383194 (feat: T3 Code fork features and self-build pipeline)
-<<<<<<< HEAD
->>>>>>> 81a5218dc9 (feat: T3 Code fork features and self-build pipeline)
-=======
-=======
-=======
->>>>>>> 5bb5b642eb (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
->>>>>>> 3deb81d7a5 (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
-<<<<<<< HEAD
->>>>>>> 69d4ca857c (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
-=======
-=======
->>>>>>> 1f8c10ead6 (fix: resolve conflicts with pingdotgg/t3code v0.1.15)
->>>>>>> b9f3d48c25 (fix: resolve conflicts with pingdotgg/t3code v0.1.15)
-=======
->>>>>>> 4489490ffb (fix: resolve conflicts with pingdotgg/t3code v0.1.16)
 }

@@ -77,19 +77,7 @@ Enable **Settings → Labs → Thread groups** for each machine. The setting bel
 
 While the setting is off for a machine, its threads list as normal threads on every device, and its agents cannot see or change groups. The threads keep their groups, which show again when you turn the setting on. A group with threads on several machines shows only the threads from machines that have it on.
 
-<<<<<<< HEAD
 Mobile cannot start a thread in a group, drag threads, add several selected threads to a group, or pin, settle, or snooze a whole group; use web or desktop for those. Threads on a machine with an older server cannot join a group until you update it. Rename and ungroup do not reach archived threads, or older settled threads this device has not loaded.
-=======
-Mobile shows groups. Create and edit them on web or desktop. Threads on a machine with an older server cannot join a group until you update it. Rename and ungroup do not reach archived threads, or older settled threads this device has not loaded.
-<<<<<<< HEAD
-=======
-To get that order without folding working threads away, turn on **Settings → General → Order by
-last response** on web and desktop. Active threads then sort by when the agent last finished or
-you last sent to them, and you cannot drag threads within the active list.
->>>>>>> 6449383194 (feat: T3 Code fork features and self-build pipeline)
->>>>>>> 81a5218dc9 (feat: T3 Code fork features and self-build pipeline)
-=======
->>>>>>> 4489490ffb (fix: resolve conflicts with pingdotgg/t3code v0.1.16)
 
 ### Group threads by project (beta)
 

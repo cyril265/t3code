@@ -198,19 +198,10 @@ import {
 } from "../../provider/Drivers/ClaudeExecutable.ts";
 import * as ProviderInstallationGate from "../../provider/ProviderInstallationGate.ts";
 import {
-<<<<<<< HEAD
-<<<<<<< HEAD
   hasClaudeInChromeExtension,
   readClaudeInChromeDefaultEnabled,
 } from "../../provider/Drivers/ClaudeChrome.ts";
 import {
-=======
-<<<<<<< HEAD
->>>>>>> 81a5218dc9 (feat: T3 Code fork features and self-build pipeline)
-  hasClaudeSkillMention,
-=======
-=======
->>>>>>> b9f3d48c25 (fix: resolve conflicts with pingdotgg/t3code v0.1.15)
   claudeRunningTurnUsage,
   addClaudeOutputTokens,
 } from "../../provider/liveTurnTokenUsage.ts";
