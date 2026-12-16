@@ -302,14 +302,8 @@ interface OpenPiSubagentTask {
 }
 
 interface ActivePiTurn {
-<<<<<<< HEAD
   readonly turnInput: ProviderAdapter.ProviderAdapterTurnInput;
-  readonly providerTurn: OrchestrationV2ProviderTurn;
-=======
-  readonly turnInput: ProviderAdapter.ProviderAdapterV2TurnInput;
-  /** Carries the latest assistant message's `provider/model`, matching Pi's model slugs. */
   providerTurn: OrchestrationV2ProviderTurn;
->>>>>>> 81a5218dc9 (feat: T3 Code fork features and self-build pipeline)
   readonly startedAt: DateTime.Utc;
   readonly itemOrdinals: Map<string, number>;
   nextItemOrdinal: number;

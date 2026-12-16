@@ -22452,7 +22452,6 @@
   "020d18c320e5dd3f": "下へ移動",
   "f706aecb14cff5d5": ["入力: ", ["tokens"], ", ", ["cached"], " キャッシュ済み"],
   "4dfea773d58f15a8": ["入力: ", ["tokens"]],
-<<<<<<< HEAD
   "a9de1f058a7e1f55": ["出力: ", ["tokens"]],
   "eaf3beb8101eccd9": "選択なし",
   "6a1d62b29c4562f0": "Labs の機能は安定していません",
@@ -22533,20 +22532,10 @@
     ]
   ],
   "b4ed5e8267765416": [
-=======
-  "a9de1f058a7e1f55": ["出力: ", ["tokens"]]
-<<<<<<< HEAD
-=======
-  "8aa9ad39cfb09049": "リレーがこの環境からのエージェントアクティビティの更新を制限しています。"
-<<<<<<< HEAD
-=======
-  "888e374f90f72c5c": [
->>>>>>> 81a5218dc9 (feat: T3 Code fork features and self-build pipeline)
     [
       "count",
       "plural",
       {
-<<<<<<< HEAD
         "other": ["ホーム画面ウィジェットを ", ["count"], " 回設定しました"]
       }
     ]
@@ -22607,32 +22596,4 @@
   "1d39176684bf17b3": "スキルの指示を挿入できませんでした。読み取り可能な完全なローカルスキルファイルを選択してください。",
   "215ec8bfe5df602c": "スキルの指示をまだこのメッセージに挿入しています。",
   "3f03e263cdc77407": "下書きに表示されたら、もう一度送信してください。"
-=======
-        "other": ["MCP サーバーの確認を ", ["count"], " 回試みました"]
-      }
-    ]
-  ],
-  "4ffc7bec32e0b867": ["ナビゲーション項目: ", ["total"], " 個中 ", ["enabled"], " 個がオン"]
-<<<<<<< HEAD
-=======
-  "f105ebba00bd4f07": "レビューガイドを開始できませんでした"
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
->>>>>>> f49ecfc118 (feat: T3 Code fork features and self-build pipeline)
-<<<<<<< HEAD
->>>>>>> 6449383194 (feat: T3 Code fork features and self-build pipeline)
-<<<<<<< HEAD
->>>>>>> 81a5218dc9 (feat: T3 Code fork features and self-build pipeline)
-=======
-=======
-=======
->>>>>>> 5bb5b642eb (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
->>>>>>> 3deb81d7a5 (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
-<<<<<<< HEAD
->>>>>>> 69d4ca857c (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
-=======
-=======
->>>>>>> 1f8c10ead6 (fix: resolve conflicts with pingdotgg/t3code v0.1.15)
->>>>>>> b9f3d48c25 (fix: resolve conflicts with pingdotgg/t3code v0.1.15)
-=======
->>>>>>> 4489490ffb (fix: resolve conflicts with pingdotgg/t3code v0.1.16)
 }

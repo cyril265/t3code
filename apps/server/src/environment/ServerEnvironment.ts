@@ -298,14 +298,7 @@ export const make = Effect.gen(function* () {
       oneTimeSchedules: true,
       freshContext: true,
       scheduledTaskThreadModes: true,
-<<<<<<< HEAD
-<<<<<<< HEAD
       scheduledTaskSendMode: true,
-=======
-<<<<<<< HEAD
->>>>>>> 81a5218dc9 (feat: T3 Code fork features and self-build pipeline)
-=======
->>>>>>> 4489490ffb (fix: resolve conflicts with pingdotgg/t3code v0.1.16)
       scheduledTaskGateScripts: true,
       cronSchedules: true,
       npmReleaseLookup: true,

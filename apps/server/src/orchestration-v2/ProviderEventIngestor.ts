@@ -323,17 +323,13 @@ export const layer: Layer.Layer<
         );
       });
 
-<<<<<<< HEAD
-    const dismissNativeRequests = Effect.fn("ProviderEventIngestor.dismissNativeRequests")(
-=======
     const restoreThreadDirectory = makeRestoreThreadDirectory(
       projections,
       Option.getOrUndefined(yield* Effect.serviceOption(ProjectStore.ProjectStoreV2)),
       makeDomainEvent,
     );
 
-    const dismissNativeUserInputs = Effect.fn("ProviderEventIngestor.dismissNativeUserInputs")(
->>>>>>> 81a5218dc9 (feat: T3 Code fork features and self-build pipeline)
+    const dismissNativeRequests = Effect.fn("ProviderEventIngestor.dismissNativeRequests")(
       function* (
         input: ProviderEventIngestInput,
         providerTurnId: ProviderTurnId,

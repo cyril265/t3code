@@ -200,19 +200,10 @@ import {
 } from "../../provider/Drivers/ClaudeExecutable.ts";
 import * as ProviderInstallationGate from "../../provider/ProviderInstallationGate.ts";
 import {
-<<<<<<< HEAD:apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts
-<<<<<<< HEAD:apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts
   hasClaudeInChromeExtension,
   readClaudeInChromeDefaultEnabled,
 } from "../../provider/Drivers/ClaudeChrome.ts";
 import {
-=======
-<<<<<<< HEAD
->>>>>>> 81a5218dc9 (feat: T3 Code fork features and self-build pipeline):apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.ts
-  hasClaudeSkillMention,
-=======
-=======
->>>>>>> b9f3d48c25 (fix: resolve conflicts with pingdotgg/t3code v0.1.15):apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.ts
   claudeRunningTurnUsage,
   addClaudeOutputTokens,
 } from "../../provider/liveTurnTokenUsage.ts";
@@ -319,7 +310,7 @@ import {
   CLAUDE_QUERY_ENDED_BEFORE_TURN_DETAIL,
   ClaudeAgentSdkQueryRunner,
   ClaudeAgentSdkQueryRunnerError,
-  ClaudeProviderCapabilities,
+  ClaudeProviderCapabilities as BaseClaudeProviderCapabilities,
   ClaudeSettingsLaunchArgError,
   layerQueryRunner,
   readClaudeLaunchArgSettings,
@@ -327,7 +318,7 @@ import {
   type ClaudeAgentSdkQueryOpenInput,
   type ClaudeAgentSdkQueryOptions,
   type ClaudeAgentSdkQueryRunnerShape,
-  type ClaudeAgentSdkQuerySession,
+  type ClaudeAgentSdkQuerySession as BaseClaudeAgentSdkQuerySession,
   type ClaudeAgentSdkSessionForkInput,
   type ClaudeAgentSdkSubagentLookupInput,
   type ClaudeAgentSdkThreadIdentity,
@@ -360,6 +351,18 @@ export {
   type ClaudeAgentSdkSessionForkInput,
   type ClaudeAgentSdkSubagentLookupInput,
   type ClaudePermissionRule,
+};
+
+const ClaudeProviderCapabilities = {
+  ...BaseClaudeProviderCapabilities,
+  sessions: {
+    ...BaseClaudeProviderCapabilities.sessions,
+    supportsWorkspaceSwitchInSession: true,
+  },
+};
+
+type ClaudeAgentSdkQuerySession = BaseClaudeAgentSdkQuerySession & {
+  readonly setCwd?: ClaudeSetCwd<ClaudeAgentSdkQueryRunnerError>;
 };
 
 const CLAUDE_AGENT_SDK_QUERY_PROTOCOL = "claude-agent-sdk.query" as const;
@@ -869,110 +872,6 @@ export function makeClaudeDescendantPoll(
   };
 }
 
-<<<<<<< HEAD:apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts
-=======
-export const ClaudeProviderCapabilitiesV2 = {
-  sessions: {
-    supportsWorkspaceSwitchInSession: true,
-    supportsMultipleProviderThreadsPerSession: false,
-    supportsModelSwitchInSession: true,
-    supportsProviderSwitchingViaHandoff: true,
-    supportsRuntimeModeSwitchInSession: false,
-    pendingRequestsSurviveRestart: false,
-  },
-  threads: {
-    canCreateEmptyThread: true,
-    canReadThreadSnapshot: false,
-    canRollbackThread: true,
-    canForkThread: true,
-    canForkFromTurn: true,
-    canForkWhileSourceRunning: true,
-    canForkFromSubagentThread: false,
-    exposesNativeThreadId: true,
-  },
-  turns: {
-    exposesNativeTurnId: false,
-    emitsTurnStarted: true,
-    emitsTurnCompleted: true,
-    supportsInterrupt: true,
-    supportsNativeResume: true,
-    supportsActiveSteering: true,
-    activeSteeringInterruptsTools: false,
-    // A "next" steer waits in Claude Code until the compaction ends, then joins the same turn.
-    activeSteeringDuringCompaction: true,
-    supportsSteeringByInterruptRestart: false,
-    supportsQueuedMessages: true,
-    terminalStatusQuality: "strong",
-  },
-  streaming: {
-    streamsAssistantText: true,
-    streamsReasoning: true,
-    streamsToolOutput: false,
-    streamsPlanText: false,
-    emitsMessageCompleted: true,
-  },
-  tools: {
-    exposesToolItemIds: true,
-    emitsToolStarted: true,
-    emitsToolCompleted: true,
-    emitsToolOutput: true,
-    supportsMcpTools: true,
-    supportsDynamicToolCallbacks: true,
-    supportsBackgroundWait: true,
-  },
-  approvals: {
-    supportsCommandApproval: true,
-    supportsFileReadApproval: true,
-    supportsFileChangeApproval: true,
-    supportsApplyPatchApproval: false,
-    approvalsHaveNativeRequestIds: true,
-    approvalCallbacksAreLiveOnly: true,
-    approvalsCanOriginateFromSubagents: false,
-  },
-  planning: {
-    emitsPlanUpdated: true,
-    emitsTodoList: true,
-    emitsProposedPlan: true,
-    supportsStructuredQuestions: true,
-    planDeltasHaveItemIds: false,
-  },
-  subagents: {
-    supportsSubagents: true,
-    exposesSubagentThreadIds: false,
-    emitsSubagentLifecycle: true,
-    canWaitForSubagents: false,
-    canCloseSubagents: false,
-    canForkSubagentThread: false,
-  },
-  context: {
-    acceptsSystemContext: true,
-    acceptsDeveloperContext: true,
-    acceptsSyntheticUserContext: true,
-    canGenerateSummaries: true,
-    canConsumeHandoffSummaries: true,
-    supportsDeltaHandoff: true,
-    supportsFullThreadHandoff: true,
-    maxRecommendedHandoffChars: null,
-  },
-  checkpointing: {
-    appCanCheckpointFilesystem: true,
-    supportsNestedCheckpointScopes: true,
-    providerCanRollbackConversation: true,
-    providerRollbackReturnsSnapshot: true,
-    providerCanReadConversationSnapshot: false,
-  },
-  identity: {
-    nativeThreadIds: "strong",
-    nativeTurnIds: "weak",
-    nativeItemIds: "strong",
-    nativeRequestIds: "strong",
-  },
-  runtimePolicy: {
-    enforcement: "native",
-  },
-} satisfies OrchestrationV2ProviderCapabilities;
-
->>>>>>> 81a5218dc9 (feat: T3 Code fork features and self-build pipeline):apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.ts
 const CLAUDE_CODE_PRESET_TOOLS = {
   type: "preset",
   preset: "claude_code",
@@ -1002,98 +901,6 @@ function isClaudeAgentSdkQueryToolList(
   return Array.isArray(tools);
 }
 
-<<<<<<< HEAD:apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts
-=======
-type ClaudeAgentSdkThreadIdentity =
-  | {
-      readonly sessionId: string;
-      readonly resume?: never;
-    }
-  | {
-      readonly sessionId?: never;
-      readonly resume: string;
-    };
-
-export type ClaudeAgentSdkQueryOptions = Omit<
-  ClaudeQueryOptions,
-  "maxTurns" | "model" | "permissionMode" | "resume" | "sessionId" | "tools"
-> & {
-  readonly model: string;
-  readonly tools: NonNullable<ClaudeQueryOptions["tools"]>;
-  readonly permissionMode: NonNullable<ClaudeQueryOptions["permissionMode"]>;
-} & ClaudeAgentSdkThreadIdentity;
-
-export interface ClaudeAgentSdkQueryOpenInput {
-  readonly resume?: true;
-  /** A helper process beside the thread's agent: Force stop and OOM reports keep the agent's. */
-  readonly untracked?: true;
-  readonly options: ClaudeAgentSdkQueryOptions;
-  readonly threadId: ThreadId;
-  readonly providerSessionId: OrchestrationV2ProviderSession["id"];
-  /** Reports the step the CLI is on before the turn can start, such as `mcp`; `undefined` ends it. */
-  readonly onStartupPhase?: (phase: string | undefined) => Effect.Effect<void>;
-}
-
-export interface ClaudeAgentSdkQuerySession {
-  readonly messages: Stream.Stream<SDKMessage, ClaudeAgentSdkQueryRunnerError>;
-  readonly offer: (
-    message: SDKUserMessage,
-    onQueued?: () => void,
-  ) => Effect.Effect<void, ClaudeAgentSdkQueryRunnerError>;
-  readonly setModel: (model: string) => Effect.Effect<void, ClaudeAgentSdkQueryRunnerError>;
-  readonly applyFlagSettings: (
-    settings: ClaudeFlagSettings,
-  ) => Effect.Effect<void, ClaudeAgentSdkQueryRunnerError>;
-  readonly setPermissionMode: (
-    mode: PermissionMode,
-  ) => Effect.Effect<void, ClaudeAgentSdkQueryRunnerError>;
-  readonly renameSession: (title: string) => Effect.Effect<void, ClaudeAgentSdkQueryRunnerError>;
-  readonly setCwd?: ClaudeSetCwd<ClaudeAgentSdkQueryRunnerError>;
-  readonly stopTask: (taskId: string) => Effect.Effect<void, ClaudeAgentSdkQueryRunnerError>;
-  readonly backgroundTasks: (
-    toolUseId: string,
-  ) => Effect.Effect<boolean, ClaudeAgentSdkQueryRunnerError>;
-  readonly mcpServerStatus: Effect.Effect<
-    ReadonlyArray<ClaudeMcpServerStatus>,
-    ClaudeAgentSdkQueryRunnerError
-  >;
-  readonly readMcpResource: (input: {
-    readonly server: string;
-    readonly uri: string;
-  }) => Effect.Effect<
-    { readonly contents: ReadonlyArray<unknown> },
-    ClaudeAgentSdkQueryRunnerError
-  >;
-  /** Starts an MCP server's sign-in. The CLI never opens a browser; null means none is needed. */
-  readonly mcpAuthenticate: (
-    server: string,
-  ) => Effect.Effect<string | null, ClaudeAgentSdkQueryRunnerError>;
-  /** Finishes it with the address the browser was sent to; the CLI checks its state. */
-  readonly mcpSubmitOAuthCallbackUrl: (input: {
-    readonly server: string;
-    readonly callbackUrl: string;
-  }) => Effect.Effect<void, ClaudeAgentSdkQueryRunnerError>;
-  readonly reconnectMcpServer: (
-    server: string,
-  ) => Effect.Effect<void, ClaudeAgentSdkQueryRunnerError>;
-  /** Runs an MCP tool without a model turn and returns the server's raw `CallToolResult`. */
-  readonly callMcpTool: (input: {
-    readonly tool: string;
-    readonly arguments: Record<string, unknown>;
-  }) => Effect.Effect<unknown, ClaudeAgentSdkQueryRunnerError>;
-  /** Where Claude auto-compacts this session, or undefined with auto-compaction off. */
-  readonly autoCompactThreshold?: Effect.Effect<number | undefined, ClaudeAgentSdkQueryRunnerError>;
-  readonly listPermissionRules: Effect.Effect<
-    ReadonlyArray<ClaudePermissionRule>,
-    ClaudeAgentSdkQueryRunnerError
-  >;
-  readonly interrupt: Effect.Effect<void, ClaudeAgentSdkQueryRunnerError>;
-  readonly close: Effect.Effect<void, ClaudeAgentSdkQueryRunnerError>;
-  /** Completes once the CLI process has exited, after its last transcript write. */
-  readonly exited?: Effect.Effect<void>;
-}
-
->>>>>>> 81a5218dc9 (feat: T3 Code fork features and self-build pipeline):apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.ts
 type ClaudeQueryStreamExit = Exit.Exit<void, ClaudeAgentSdkQueryRunnerError>;
 
 export class ClaudeCodeRootRefusalError extends Schema.TaggedError<ClaudeCodeRootRefusalError>()(

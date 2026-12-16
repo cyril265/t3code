@@ -23562,7 +23562,6 @@
   "020d18c320e5dd3f": "Nach unten",
   "f706aecb14cff5d5": ["Eingabe: ", ["tokens"], ", ", ["cached"], " im Cache"],
   "4dfea773d58f15a8": ["Eingabe: ", ["tokens"]],
-<<<<<<< HEAD
   "a9de1f058a7e1f55": ["Ausgabe: ", ["tokens"]],
   "eaf3beb8101eccd9": "Nichts ausgewählt",
   "6a1d62b29c4562f0": "Labs-Funktionen sind nicht stabil",
@@ -23741,34 +23740,4 @@
   "1d39176684bf17b3": "Die Skill-Anweisungen konnten nicht eingefügt werden. Wähle eine vollständige, lesbare lokale Skill-Datei.",
   "215ec8bfe5df602c": "Die Skill-Anweisungen werden noch in diese Nachricht eingefügt.",
   "3f03e263cdc77407": "Sende erneut, sobald sie im Entwurf erscheinen."
-=======
-  "a9de1f058a7e1f55": ["Ausgabe: ", ["tokens"]]
-<<<<<<< HEAD
-=======
-  "8aa9ad39cfb09049": "Das Relay begrenzt Agentenaktivitäts-Updates von dieser Umgebung."
-<<<<<<< HEAD
-=======
-  "4ffc7bec32e0b867": ["Navigationseinträge: ", ["enabled"], " von ", ["total"], " an"]
-<<<<<<< HEAD
-=======
-  "f105ebba00bd4f07": "Review-Leitfaden konnte nicht gestartet werden"
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
->>>>>>> f49ecfc118 (feat: T3 Code fork features and self-build pipeline)
-<<<<<<< HEAD
->>>>>>> 6449383194 (feat: T3 Code fork features and self-build pipeline)
-<<<<<<< HEAD
->>>>>>> 81a5218dc9 (feat: T3 Code fork features and self-build pipeline)
-=======
-=======
-=======
->>>>>>> 5bb5b642eb (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
->>>>>>> 3deb81d7a5 (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
-<<<<<<< HEAD
->>>>>>> 69d4ca857c (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
-=======
-=======
->>>>>>> 1f8c10ead6 (fix: resolve conflicts with pingdotgg/t3code v0.1.15)
->>>>>>> b9f3d48c25 (fix: resolve conflicts with pingdotgg/t3code v0.1.15)
-=======
->>>>>>> 4489490ffb (fix: resolve conflicts with pingdotgg/t3code v0.1.16)
 }

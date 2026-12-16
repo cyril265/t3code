@@ -3412,7 +3412,47 @@ it.layer(
       ),
     );
 
-<<<<<<< HEAD
+    it.effect.each([
+      {
+        source: "inherited HTTPS endpoint",
+        baseUrl: "https://proxy.example/api",
+        overrides: [],
+        endpoint: "https://proxy.example",
+      },
+      {
+        source: "instance HTTP endpoint overriding Anthropic",
+        baseUrl: "https://api.anthropic.com",
+        overrides: [
+          { name: "ANTHROPIC_BASE_URL", value: "http://localhost:8080", sensitive: false },
+        ],
+        endpoint: "http://localhost:8080",
+      },
+    ])("reports the custom endpoint's origin: $source", ({ baseUrl, overrides, endpoint }) =>
+      Effect.gen(function* () {
+        const environment = yield* mergeProviderInstanceEnvironment(overrides, {
+          ANTHROPIC_BASE_URL: baseUrl,
+        });
+        const status = yield* checkClaudeProviderStatus(
+          defaultClaudeSettings,
+          claudeCapabilities({
+            tokenSource: "none",
+            apiKeySource: "none",
+            apiProvider: "firstParty",
+          }),
+          environment,
+        );
+        assert.strictEqual(status.auth.endpoint, endpoint);
+      }).pipe(
+        Effect.provide(
+          layerMockSpawner((args) => {
+            const joined = args.join(" ");
+            if (joined === "--version") return { stdout: "1.0.0\n", stderr: "", code: 0 };
+            throw new Error(`Unexpected args: ${joined}`);
+          }),
+        ),
+      ),
+    );
+
     it.effect("uses the settings endpoint before the process endpoint", () =>
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
@@ -3444,38 +3484,6 @@ it.layer(
         assert.strictEqual(status.auth.type, "customEndpoint");
         assert.strictEqual(status.auth.label, "Custom API endpoint");
         assert.strictEqual(status.auth.endpoint, "https://hub.example.ts.net:8317");
-=======
-    it.effect.each([
-      {
-        source: "inherited HTTPS endpoint",
-        baseUrl: "https://proxy.example/api",
-        overrides: [],
-        endpoint: "https://proxy.example",
-      },
-      {
-        source: "instance HTTP endpoint overriding Anthropic",
-        baseUrl: "https://api.anthropic.com",
-        overrides: [
-          { name: "ANTHROPIC_BASE_URL", value: "http://localhost:8080", sensitive: false },
-        ],
-        endpoint: "http://localhost:8080",
-      },
-    ])("reports the custom endpoint's origin: $source", ({ baseUrl, overrides, endpoint }) =>
-      Effect.gen(function* () {
-        const environment = yield* mergeProviderInstanceEnvironment(overrides, {
-          ANTHROPIC_BASE_URL: baseUrl,
-        });
-        const status = yield* checkClaudeProviderStatus(
-          defaultClaudeSettings,
-          claudeCapabilities({
-            tokenSource: "none",
-            apiKeySource: "none",
-            apiProvider: "firstParty",
-          }),
-          environment,
-        );
-        assert.strictEqual(status.auth.endpoint, endpoint);
->>>>>>> 81a5218dc9 (feat: T3 Code fork features and self-build pipeline)
       }).pipe(
         Effect.provide(
           layerMockSpawner((args) => {
@@ -3483,60 +3491,6 @@ it.layer(
             if (joined === "--version") return { stdout: "1.0.0\n", stderr: "", code: 0 };
             throw new Error(`Unexpected args: ${joined}`);
           }),
-<<<<<<< HEAD
-=======
-        ),
-      ),
-    );
-
-    it.effect.each([
-      {
-        settings: { env: { ANTHROPIC_BASE_URL: "https://hub.example.ts.net:8317" } },
-        baseUrl: "https://api.anthropic.com",
-        type: "customEndpoint",
-        label: "Custom API endpoint",
-      },
-    ])(
-      "uses the settings endpoint before the process endpoint: $type / $baseUrl",
-      ({ settings, baseUrl, type, label }) =>
-        Effect.gen(function* () {
-          const fileSystem = yield* FileSystem.FileSystem;
-          const path = yield* Path.Path;
-          const configDir = yield* fileSystem.makeTempDirectoryScoped({
-            prefix: "t3-claude-settings-",
-          });
-          yield* fileSystem.writeFileString(
-            path.join(configDir, "settings.json"),
-            JSON.stringify(settings),
-          );
-          const stateDir = yield* fileSystem.makeTempDirectoryScoped();
-          yield* fileSystem.makeDirectory(path.join(stateDir, ".claude"));
-          yield* fileSystem.writeFileString(
-            path.join(stateDir, ".claude", "settings.json"),
-            JSON.stringify({ env: { ANTHROPIC_BASE_URL: "https://state-dir.example" } }),
-          );
-          const status = yield* checkClaudeProviderStatus(
-            { ...defaultClaudeSettings, homePath: configDir },
-            claudeCapabilities({
-              tokenSource: "ANTHROPIC_AUTH_TOKEN",
-              apiKeySource: "none",
-              apiProvider: "firstParty",
-            }),
-            { ANTHROPIC_BASE_URL: baseUrl },
-            stateDir,
-          );
-          assert.strictEqual(status.status, "ready");
-          assert.strictEqual(status.auth.type, type);
-          assert.strictEqual(status.auth.label, label);
-        }).pipe(
-          Effect.provide(
-            layerMockSpawner((args) => {
-              const joined = args.join(" ");
-              if (joined === "--version") return { stdout: "1.0.0\n", stderr: "", code: 0 };
-              throw new Error(`Unexpected args: ${joined}`);
-            }),
-          ),
->>>>>>> 81a5218dc9 (feat: T3 Code fork features and self-build pipeline)
         ),
       ),
     );
