@@ -53,11 +53,25 @@ import {
   t3McpServerName,
 } from "@t3tools/provider-opencode/testing";
 import { resolveAttachmentPath } from "../../attachmentStore.ts";
-import { openCode2ReplayRuntime } from "./OpenCode2AdapterV2.testkit.ts";
+import { openCode2ReplayAdapter } from "./OpenCode2Adapter.testkit.ts";
 import {
   makeProviderReplayGate,
   type ProviderReplayGate,
 } from "@t3tools/provider-testing/replayGate";
+
+const openCode2ReplayRuntime = (
+  entries: ReadonlyArray<ProviderReplayEntry>,
+  options?: Parameters<typeof openCode2ReplayAdapter>[1],
+) =>
+  Effect.gen(function* () {
+    const adapter = yield* openCode2ReplayAdapter(entries, options);
+    return yield* adapter.openSession({
+      threadId,
+      providerSessionId: ProviderSessionId.make("provider-session:opencode2-adapter"),
+      modelSelection: bigPickle,
+      runtimePolicy: policy(),
+    });
+  });
 
 const SESSION = "ses_f148ca2deffeJcwCnRQtb0YFNX";
 const WORK = "/work/opencode2";
@@ -444,13 +458,13 @@ const resumed = (
     return { runtime, thread };
   });
 
-const requestOf = (runtime: ProviderAdapter.ProviderAdapterV2SessionRuntime) =>
+const requestOf = (runtime: ProviderAdapter.ProviderAdapterSessionRuntime) =>
   runtime.events.pipe(
     Stream.filter(
       (
         event,
       ): event is Extract<
-        ProviderAdapter.ProviderAdapterV2Event,
+        ProviderAdapter.ProviderAdapterEvent,
         { type: "runtime_request.updated" }
       > => event.type === "runtime_request.updated",
     ),
@@ -459,12 +473,10 @@ const requestOf = (runtime: ProviderAdapter.ProviderAdapterV2SessionRuntime) =>
     Effect.map(Option.getOrUndefined),
   );
 
-const terminalOf = (runtime: ProviderAdapter.ProviderAdapterV2SessionRuntime) =>
+const terminalOf = (runtime: ProviderAdapter.ProviderAdapterSessionRuntime) =>
   runtime.events.pipe(
     Stream.filter(
-      (
-        event,
-      ): event is Extract<ProviderAdapter.ProviderAdapterV2Event, { type: "turn.terminal" }> =>
+      (event): event is Extract<ProviderAdapter.ProviderAdapterEvent, { type: "turn.terminal" }> =>
         event.type === "turn.terminal",
     ),
     Stream.runHead,
@@ -799,7 +811,7 @@ it.layer(Layer.merge(McpProviderSessions.layer, NodeCrypto.layer))("OpenCode2 ad
     },
   });
   const CHILD = "ses_f1485c529ffea4URrYruwEg0Ja";
-  const watchBackgroundTurn = (runtime: ProviderAdapter.ProviderAdapterV2SessionRuntime) =>
+  const watchBackgroundTurn = (runtime: ProviderAdapter.ProviderAdapterSessionRuntime) =>
     Effect.gen(function* () {
       const attached = yield* Deferred.make<void>();
       const terminal = yield* runtime.events.pipe(
@@ -811,7 +823,7 @@ it.layer(Layer.merge(McpProviderSessions.layer, NodeCrypto.layer))("OpenCode2 ad
         Stream.filter(
           (
             event,
-          ): event is Extract<ProviderAdapter.ProviderAdapterV2Event, { type: "turn.terminal" }> =>
+          ): event is Extract<ProviderAdapter.ProviderAdapterEvent, { type: "turn.terminal" }> =>
             event.type === "turn.terminal",
         ),
         Stream.runHead,
@@ -1137,7 +1149,7 @@ it.layer(Layer.merge(McpProviderSessions.layer, NodeCrypto.layer))("OpenCode2 ad
           replayGate: gate,
         },
       );
-      const items: Array<ProviderAdapter.ProviderAdapterV2Event> = [];
+      const items: Array<ProviderAdapter.ProviderAdapterEvent> = [];
       const shellEnded = yield* Deferred.make<void>();
       const rosterEnded = yield* Deferred.make<void>();
       yield* runtime.events.pipe(
@@ -1438,7 +1450,7 @@ it.layer(Layer.merge(McpProviderSessions.layer, NodeCrypto.layer))("OpenCode2 ad
         Stream.filter(
           (
             event,
-          ): event is Extract<ProviderAdapter.ProviderAdapterV2Event, { type: "turn.terminal" }> =>
+          ): event is Extract<ProviderAdapter.ProviderAdapterEvent, { type: "turn.terminal" }> =>
             event.type === "turn.terminal",
         ),
         Stream.tap(() => Deferred.succeed(firstEnded, undefined)),
@@ -1525,7 +1537,7 @@ it.layer(Layer.merge(McpProviderSessions.layer, NodeCrypto.layer))("OpenCode2 ad
       },
     });
   const watchCalls = (
-    runtime: ProviderAdapter.ProviderAdapterV2SessionRuntime,
+    runtime: ProviderAdapter.ProviderAdapterSessionRuntime,
     thread: OrchestrationV2ProviderThread,
   ) =>
     Effect.gen(function* () {
@@ -1671,7 +1683,7 @@ it.layer(Layer.merge(McpProviderSessions.layer, NodeCrypto.layer))("OpenCode2 ad
             runtimePolicy: policy(),
           });
         const childUpdates: Array<
-          Extract<ProviderAdapter.ProviderAdapterV2Event, { type: "provider_thread.updated" }>
+          Extract<ProviderAdapter.ProviderAdapterEvent, { type: "provider_thread.updated" }>
         > = [];
         const watch = yield* watchCalls(
           {
@@ -1822,7 +1834,7 @@ it.layer(Layer.merge(McpProviderSessions.layer, NodeCrypto.layer))("OpenCode2 ad
     }),
     event("session.execution.succeeded", { sessionID: SESSION }),
   ];
-  const watchNested = (runtime: ProviderAdapter.ProviderAdapterV2SessionRuntime) =>
+  const watchNested = (runtime: ProviderAdapter.ProviderAdapterSessionRuntime) =>
     Effect.gen(function* () {
       const deep: Array<string> = [];
       const middleTurns = new Map<string, string>();
@@ -1934,7 +1946,7 @@ it.layer(Layer.merge(McpProviderSessions.layer, NodeCrypto.layer))("OpenCode2 ad
     attemptId: RunAttemptId.make("attempt:opencode2-adapter:2"),
   });
   const stopFirstTurn = (
-    runtime: ProviderAdapter.ProviderAdapterV2SessionRuntime,
+    runtime: ProviderAdapter.ProviderAdapterSessionRuntime,
     thread: OrchestrationV2ProviderThread,
   ) =>
     Effect.gen(function* () {
@@ -1945,12 +1957,12 @@ it.layer(Layer.merge(McpProviderSessions.layer, NodeCrypto.layer))("OpenCode2 ad
       yield* TestClock.adjust("11 seconds");
       yield* Fiber.join(interrupt).pipe(Effect.flip);
     });
-  const terminals = (runtime: ProviderAdapter.ProviderAdapterV2SessionRuntime, count: number) =>
+  const terminals = (runtime: ProviderAdapter.ProviderAdapterSessionRuntime, count: number) =>
     runtime.events.pipe(
       Stream.filter(
         (
           event,
-        ): event is Extract<ProviderAdapter.ProviderAdapterV2Event, { type: "turn.terminal" }> =>
+        ): event is Extract<ProviderAdapter.ProviderAdapterEvent, { type: "turn.terminal" }> =>
           event.type === "turn.terminal",
       ),
       Stream.take(count),
@@ -1998,7 +2010,7 @@ it.layer(Layer.merge(McpProviderSessions.layer, NodeCrypto.layer))("OpenCode2 ad
         Stream.filter(
           (
             event,
-          ): event is Extract<ProviderAdapter.ProviderAdapterV2Event, { type: "turn.terminal" }> =>
+          ): event is Extract<ProviderAdapter.ProviderAdapterEvent, { type: "turn.terminal" }> =>
             event.type === "turn.terminal",
         ),
         Stream.tap(() => Deferred.succeed(lateEnd, undefined)),
@@ -2352,7 +2364,7 @@ it.layer(Layer.merge(McpProviderSessions.layer, NodeCrypto.layer))("OpenCode2 ad
     replyData("session.form.list", forms),
   ];
 
-  const turnItems = (collected: ReadonlyArray<ProviderAdapter.ProviderAdapterV2Event>) =>
+  const turnItems = (collected: ReadonlyArray<ProviderAdapter.ProviderAdapterEvent>) =>
     collected.flatMap((event) =>
       event.type === "turn_item.updated" ? [`${event.turnItem.type}:${event.turnItem.status}`] : [],
     );
@@ -2810,7 +2822,7 @@ it.layer(Layer.merge(McpProviderSessions.layer, NodeCrypto.layer))("OpenCode2 ad
               : Effect.void,
         },
       );
-      const collected: Array<ProviderAdapter.ProviderAdapterV2Event> = [];
+      const collected: Array<ProviderAdapter.ProviderAdapterEvent> = [];
       const stopped = yield* Deferred.make<void>();
       yield* runtime.events.pipe(
         Stream.runForEach((event) =>
@@ -4383,7 +4395,7 @@ it.layer(Layer.merge(McpProviderSessions.layer, NodeCrypto.layer))("OpenCode2 ad
     retryable: true,
   } satisfies OrchestrationV2ProviderFailure;
   const firstRetry = { attempt: 1, maxAttempts: null, retryDelayMs: 2_000 };
-  const errorRows = (collected: ReadonlyArray<ProviderAdapter.ProviderAdapterV2Event>) =>
+  const errorRows = (collected: ReadonlyArray<ProviderAdapter.ProviderAdapterEvent>) =>
     collected.flatMap((event) =>
       event.type === "turn_item.updated" && event.turnItem.type === "error" ? [event.turnItem] : [],
     );
@@ -5129,7 +5141,7 @@ it.layer(Layer.merge(McpProviderSessions.layer, NodeCrypto.layer))("OpenCode2 ad
           take: Effect.never,
         }),
       );
-      const collected: Array<ProviderAdapter.ProviderAdapterV2Event> = [];
+      const collected: Array<ProviderAdapter.ProviderAdapterEvent> = [];
       const ended = yield* Deferred.make<void>();
       yield* runtime.events.pipe(
         Stream.tap((event) =>
@@ -5202,7 +5214,7 @@ it.layer(Layer.merge(McpProviderSessions.layer, NodeCrypto.layer))("OpenCode2 ad
           take: Effect.never,
         }),
       );
-      const collected: Array<ProviderAdapter.ProviderAdapterV2Event> = [];
+      const collected: Array<ProviderAdapter.ProviderAdapterEvent> = [];
       const buffered = yield* Deferred.make<void>();
       const ended = yield* Deferred.make<void>();
       yield* runtime.events.pipe(
@@ -5308,11 +5320,11 @@ it.layer(Layer.merge(McpProviderSessions.layer, NodeCrypto.layer))("OpenCode2 ad
         modelSelection: bigPickle,
         runtimePolicy: policy(),
       });
-      const collected: Array<ProviderAdapter.ProviderAdapterV2Event> = [];
+      const collected: Array<ProviderAdapter.ProviderAdapterEvent> = [];
       const formSeen = yield* Deferred.make<void>();
       const replayed = yield* Deferred.make<void>();
       const ended = yield* Deferred.make<void>();
-      const otherVariant = (event: ProviderAdapter.ProviderAdapterV2Event) =>
+      const otherVariant = (event: ProviderAdapter.ProviderAdapterEvent) =>
         event.type === "provider_thread.updated" &&
         event.providerThread.nativeThreadRef?.nativeId === OTHER
           ? event.providerThread.nativeMetadata?.modelSelection?.options?.[0]?.value

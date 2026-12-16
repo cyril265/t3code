@@ -40,11 +40,6 @@ vi.mock("../../../../packages/client-runtime/src/connection/driver.ts", async (i
   return { ...actual, layer: Layer.succeed(actual.ConnectionDriver, fakeDriver) };
 });
 
-vi.mock(import("~/rpc/requestLatencyState"), async (original) => ({
-  ...(await original()),
-  trackRpcRequestSent: () => {},
-}));
-
 // Its own file: the app's server config outlives a test, and these need its settings.
 it.each([
   { case: "its default", pick: null, instanceId: "codex", runtimeMode: "auto-accept-edits" },
