@@ -237,17 +237,8 @@ import {
 import { SidebarPointerSensor } from "./Sidebar.pointer";
 import { createSidebarListMotion } from "./Sidebar.motion";
 import { createSidebarShiftGuard } from "./Sidebar.shiftGuard";
-<<<<<<< HEAD
-import { pickSnoozePreset, resolveSnoozePresets, type SnoozePreset } from "./Sidebar.snooze";
-=======
 import { sidebarDoneBlockItems, useSidebarDoneBlock } from "./Sidebar.doneBlock";
-import {
-  pickSnoozePreset,
-  resolveSnoozePresets,
-  snoozeWakeLabel,
-  type SnoozePreset,
-} from "./Sidebar.snooze";
->>>>>>> 81a5218dc9 (feat: T3 Code fork features and self-build pipeline)
+import { pickSnoozePreset, resolveSnoozePresets, type SnoozePreset } from "./Sidebar.snooze";
 import { deriveProviderEntriesByEnvironment } from "../providerInstances";
 import { useStableCallback } from "../hooks/useStableCallback";
 import {
@@ -704,32 +695,21 @@ function useSidebarThreads(input: {
   }
   return {
     ...partition,
-<<<<<<< HEAD
     workingShelfEnabled,
+    activeThreads,
+    doneThreads,
     threads,
     searchableThreads:
       optimisticDrop === null
         ? partition.searchableThreads
         : [
+            ...doneThreads,
             ...pinnedThreads,
             ...activeThreads,
             ...workingThreads,
             ...snoozedThreads,
             ...settledThreads,
           ],
-=======
-    activeThreads,
-    doneThreads,
-    threads,
-    searchableThreads: [
-      ...doneThreads,
-      ...pinnedThreads,
-      ...activeThreads,
-      ...workingThreads,
-      ...snoozedThreads,
-      ...settledThreads,
-    ],
->>>>>>> 81a5218dc9 (feat: T3 Code fork features and self-build pipeline)
     settledVisibleCount,
     settledCount,
     olderSettledShelf,

@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
@@ -12,12 +11,31 @@ import {
   RunId,
   ThreadId,
   type OrchestrationV2PlanArtifact,
+  CheckpointId,
+  CheckpointRef,
+  CheckpointScopeId,
+  EventId,
+  MessageId,
+  GitCommandError,
+  type ModelSelection,
+  type OrchestrationV2AppThread,
+  type OrchestrationV2DomainEvent,
+  type OrchestrationV2ExecutionNode,
+  type OrchestrationV2RuntimeRequest,
+  type OrchestrationV2ProviderThread,
+  type OrchestrationV2Run,
+  type OrchestrationV2TurnItem,
+  ProviderThreadId,
+  ProviderTurnId,
+  RunAttemptId,
+  RuntimeRequestId,
+  type ServerProvider,
+  TurnItemId,
 } from "@t3tools/contracts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-
 import * as ServerConfig from "../config.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as ProviderInstanceRegistry from "../provider/ProviderInstanceRegistry.ts";
@@ -27,6 +45,31 @@ import * as EventStore from "./EventStore.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
 import * as ProviderEventIngestor from "./ProviderEventIngestor.ts";
 import * as ThreadCommandExecutor from "./ThreadCommandExecutor.ts";
+import * as Context from "effect/Context";
+import * as Deferred from "effect/Deferred";
+import * as Fiber from "effect/Fiber";
+import * as Exit from "effect/Exit";
+import * as FileSystem from "effect/FileSystem";
+import * as Schema from "effect/Schema";
+import * as SqlClient from "effect/sql/SqlClient";
+import * as SqlError from "effect/sql/SqlError";
+import * as Stream from "effect/Stream";
+import * as Tracer from "effect/Tracer";
+import { toolOutputImages } from "@t3tools/shared/toolOutput";
+import * as ProjectStore from "./ProjectStore.ts";
+import * as ProviderUsageAnalytics from "../telemetry/ProviderUsageAnalytics.ts";
+import { UsageLimitResetFallback } from "../usage/UsageLimitSources.ts";
+import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
+import type { ProviderInstance } from "@t3tools/provider-core/server/driver";
+import { makeProviderFailure } from "@t3tools/provider-core/server/failure";
+import { WORKSPACE_CHANGE_FAILED_CODE } from "./workspaceSwitch.ts";
+import { CodexProviderCapabilities } from "./Adapters/CodexAdapter.ts";
+import {
+  makeProviderEventRoutingState,
+  type ProviderEventRouteIdentity,
+  routeProviderEvent,
+  selectInheritedBackgroundTurnItems,
+} from "./RunExecutionService.ts";
 
 const threadId = ThreadId.make("thread:ingest-plan");
 const instanceId = ProviderInstanceId.make("acp");
@@ -131,75 +174,6 @@ describe("ProviderEventIngestor plan updates", () => {
     }).pipe(Effect.provide(layer)),
   );
 });
-=======
-import { assert, it } from "@effect/vitest";
-import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
-import * as NodeServices from "@effect/platform-node/NodeServices";
-import {
-  CheckpointId,
-  CheckpointRef,
-  CheckpointScopeId,
-  EventId,
-  MessageId,
-  GitCommandError,
-  type ModelSelection,
-  NodeId,
-  type OrchestrationV2AppThread,
-  type OrchestrationV2DomainEvent,
-  type OrchestrationV2ExecutionNode,
-  type OrchestrationV2RuntimeRequest,
-  type OrchestrationV2ProviderThread,
-  type OrchestrationV2Run,
-  type OrchestrationV2TurnItem,
-  ProviderDriverKind,
-  ProviderInstanceId,
-  ProviderThreadId,
-  ProviderTurnId,
-  RunAttemptId,
-  RunId,
-  RuntimeRequestId,
-  type ServerProvider,
-  TurnItemId,
-} from "@t3tools/contracts";
-import * as DateTime from "effect/DateTime";
-import * as Context from "effect/Context";
-import * as Deferred from "effect/Deferred";
-import * as Fiber from "effect/Fiber";
-import * as Effect from "effect/Effect";
-import * as Exit from "effect/Exit";
-import * as FileSystem from "effect/FileSystem";
-import * as Layer from "effect/Layer";
-import * as Schema from "effect/Schema";
-import * as SqlClient from "effect/sql/SqlClient";
-import * as SqlError from "effect/sql/SqlError";
-import * as Stream from "effect/Stream";
-import * as Tracer from "effect/Tracer";
-
-import { toolOutputImages } from "@t3tools/shared/toolOutput";
-import * as SqlitePersistence from "../persistence/Sqlite.ts";
-import * as ServerConfig from "../config.ts";
-import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
-import * as EventSink from "./EventSink.ts";
-import * as EventStore from "./EventStore.ts";
-import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
-import * as ProjectionStore from "./ProjectionStore.ts";
-import * as ProjectStore from "./ProjectStore.ts";
-import * as ProviderEventIngestor from "./ProviderEventIngestor.ts";
-import * as ProviderUsageAnalytics from "../telemetry/ProviderUsageAnalytics.ts";
-import * as ThreadCommandExecutor from "./ThreadCommandExecutor.ts";
-import * as ProviderInstanceRegistry from "../provider/ProviderInstanceRegistry.ts";
-import { UsageLimitResetFallback } from "../usage/UsageLimitSources.ts";
-import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
-import type { ProviderInstance } from "@t3tools/provider-core/server/driver";
-import { makeProviderFailure } from "@t3tools/provider-core/server/failure";
-import { WORKSPACE_CHANGE_FAILED_CODE } from "./workspaceSwitch.ts";
-import { CodexProviderCapabilitiesV2 } from "./Adapters/CodexAdapterV2.ts";
-import {
-  makeProviderEventRoutingState,
-  type ProviderEventRouteIdentity,
-  routeProviderEvent,
-  selectInheritedBackgroundTurnItems,
-} from "./RunExecutionService.ts";
 
 const layerTestDatabase = SqlitePersistence.layerMemory;
 const layerTestStores = Layer.mergeAll(
@@ -368,16 +342,16 @@ function threadCreatedEvent(
   });
 }
 
-const layer = it.layer(layerTest);
+const ingestionLayer = it.layer(layerTest);
 
-const isProviderEvent = Schema.is(ProviderAdapter.ProviderAdapterV2Event);
+const isProviderEvent = Schema.is(ProviderAdapter.ProviderAdapterEvent);
 
 it.effect("takes a hub's reset for an unreset usage_limit, then refreshes the snapshot", () =>
   Effect.gen(function* () {
     const refreshed = yield* Deferred.make<void>();
-    const adapter = yield* ProviderAdapter.ProviderAdapterV2.pipe(
+    const adapter = yield* ProviderAdapter.ProviderAdapter.pipe(
       Effect.provide(
-        Layer.mock(ProviderAdapter.ProviderAdapterV2)({
+        Layer.mock(ProviderAdapter.ProviderAdapter)({
           instanceId: ProviderInstanceId.make("cursor-work"),
           driver: ProviderDriverKind.make("cursor"),
         }),
@@ -628,7 +602,7 @@ it.effect(
         type: "turn_item.updated",
         driver: ProviderDriverKind.make("pi"),
         turnItem: item,
-      } satisfies ProviderAdapter.ProviderAdapterV2Event;
+      } satisfies ProviderAdapter.ProviderAdapterEvent;
       const input = { providerSessionId, providerInstanceId, threadId, event };
 
       assert.isFalse(isProviderEvent(event));
@@ -739,7 +713,7 @@ it.effect("stamps an unexpected prompt cache miss per turn and across a restart"
   }).pipe(Effect.provide(layerTest)),
 );
 
-layer("ProviderEventIngestorV2", (it) => {
+ingestionLayer("ProviderEventIngestorV2", (it) => {
   it.effect("normalizes provider events through the real event log and projection store", () =>
     Effect.gen(function* () {
       const now = yield* DateTime.now;
@@ -1738,7 +1712,7 @@ layer("ProviderEventIngestorV2", (it) => {
           providerInstanceId: modelSelection.instanceId,
           threadId: created.threadId,
         });
-        const ingest = (event: ProviderAdapter.ProviderAdapterV2Event) =>
+        const ingest = (event: ProviderAdapter.ProviderAdapterEvent) =>
           ingestor.ingestNormalized({
             providerSessionId,
             providerInstanceId: modelSelection.instanceId,
@@ -1762,7 +1736,7 @@ layer("ProviderEventIngestorV2", (it) => {
                 status: "ready",
                 cwd: previousCwd,
                 model: modelSelection.model,
-                capabilities: CodexProviderCapabilitiesV2,
+                capabilities: CodexProviderCapabilities,
                 createdAt: now,
                 updatedAt: now,
                 lastError: null,
@@ -1922,7 +1896,7 @@ layer("ProviderEventIngestorV2", (it) => {
         attachments: [],
       };
       yield* eventSink.write({ events: [threadEvent] });
-      const ingest = (event: ProviderAdapter.ProviderAdapterV2Event) =>
+      const ingest = (event: ProviderAdapter.ProviderAdapterEvent) =>
         ingestor.ingestNormalized({
           providerSessionId,
           providerInstanceId: modelSelection.instanceId,
@@ -2690,4 +2664,3 @@ it.effect.each([
     assert.deepEqual(persisted, route === "write" ? [providerTurnId] : []);
   }).pipe(Effect.provide(layerFailingWrites([lockTimeout, lockTimeout]))),
 );
->>>>>>> 81a5218dc9 (feat: T3 Code fork features and self-build pipeline)

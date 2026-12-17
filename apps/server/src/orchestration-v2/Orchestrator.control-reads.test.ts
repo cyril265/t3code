@@ -768,17 +768,13 @@ it.effect(
           status: "ready",
           cwd: "/repo",
           model: "gpt-6",
-<<<<<<< HEAD
-          capabilities: CodexProviderCapabilities,
-=======
           capabilities: {
-            ...CodexProviderCapabilitiesV2,
+            ...CodexProviderCapabilities,
             sessions: {
-              ...CodexProviderCapabilitiesV2.sessions,
+              ...CodexProviderCapabilities.sessions,
               supportsWorkspaceSwitchInSession: false,
             },
           },
->>>>>>> 81a5218dc9 (feat: T3 Code fork features and self-build pipeline)
           createdAt: now,
           updatedAt: now,
           lastError: null,

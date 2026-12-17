@@ -1030,26 +1030,18 @@ describe("PiAdapter", () => {
     }),
   );
 
-<<<<<<< HEAD
-  piTest(
-    "adopts the run's provider thread identity instead of minting a second row",
-=======
   it.effect(
     "reports each message's whole prompt, cache counts and model, and keeps them at turn end",
     () =>
       Effect.gen(function* () {
-        const fake = yield* makeFakePi;
-        fake.queueState({
-          sessionFile: FAKE_SESSION_FILE,
-          model: { provider: "anthropic", id: "large", contextWindow: 1_000_000 },
+        const { fake, harness, thread } = yield* openPi({
+          setup: (fake) =>
+            fake.queueState({
+              sessionFile: FAKE_SESSION_FILE,
+              model: { provider: "anthropic", id: "large", contextWindow: 1_000_000 },
+            }),
         });
-        const { runtime, takeEvent } = yield* openRuntime(fake);
-        const providerThread = yield* runtime.ensureThread({
-          threadId: THREAD_ID,
-          modelSelection: modelSelection("default"),
-          runtimePolicy,
-        });
-        yield* startTurn(runtime, providerThread);
+        yield* thread.startTurn("Hello pi");
         yield* fake.takeRequest("prompt");
         yield* fake.emit({ type: "agent_start" });
         yield* fake.emit({
@@ -1069,9 +1061,9 @@ describe("PiAdapter", () => {
             },
           },
         });
-        const updated = yield* takeEvent(
-          (event) =>
-            event.type === "provider_turn.updated" && event.providerTurn.tokenUsage !== undefined,
+        const updated = yield* harness.awaitEventOf(
+          "provider_turn.updated",
+          (event) => event.providerTurn.tokenUsage?.cachedInputTokens === 9_000,
         );
         if (updated.type !== "provider_turn.updated") return;
         assert.equal(updated.providerTurn.model, "anthropic/large");
@@ -1101,9 +1093,9 @@ describe("PiAdapter", () => {
           cachedInputTokens: 2_000,
           cacheWriteTokens: 5_000,
         };
-        const second = yield* takeEvent(
-          (event) =>
-            event.type === "provider_turn.updated" && event.providerTurn.tokenUsage !== undefined,
+        const second = yield* harness.awaitEventOf(
+          "provider_turn.updated",
+          (event) => event.providerTurn.tokenUsage?.cachedInputTokens === 2_000,
         );
         if (second.type !== "provider_turn.updated") return;
         assert.deepInclude(second.providerTurn.tokenUsage, requestCounters);
@@ -1112,17 +1104,17 @@ describe("PiAdapter", () => {
         fake.queueStats({ contextUsage: { contextWindow: 1_000_000, tokens: 10_100 } });
         fake.queueState({ isStreaming: false });
         yield* fake.emit({ type: "agent_settled" });
-        const completed = yield* takeEvent(
-          (event) =>
-            event.type === "provider_turn.updated" && event.providerTurn.status === "completed",
+        const completed = yield* harness.awaitEventOf(
+          "provider_turn.updated",
+          (event) => event.providerTurn.status === "completed",
         );
         if (completed.type !== "provider_turn.updated") return;
         assert.deepInclude(completed.providerTurn.tokenUsage, requestCounters);
       }).pipe(Effect.scoped, Effect.provide(layerTest)),
   );
 
-  it.effect("adopts the run's provider thread identity instead of minting a second row", () =>
->>>>>>> 81a5218dc9 (feat: T3 Code fork features and self-build pipeline)
+  piTest(
+    "adopts the run's provider thread identity instead of minting a second row",
     Effect.gen(function* () {
       const { fake, harness } = yield* openPiSession();
       const now = yield* DateTime.now;

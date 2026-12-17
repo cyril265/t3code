@@ -21930,7 +21930,6 @@
   "020d18c320e5dd3f": "下移",
   "f706aecb14cff5d5": ["输入：", ["tokens"], ", ", ["cached"], " 已缓存"],
   "4dfea773d58f15a8": ["输入：", ["tokens"]],
-<<<<<<< HEAD
   "a9de1f058a7e1f55": ["输出：", ["tokens"]],
   "eaf3beb8101eccd9": "未选择任何选项",
   "6a1d62b29c4562f0": "Labs 功能尚不稳定",
@@ -22002,59 +22001,6 @@
       }
     ]
   ],
-  "b4ed5e8267765416": [
-=======
-  "a9de1f058a7e1f55": ["输出：", ["tokens"]]
-<<<<<<< HEAD
-=======
-  "8aa9ad39cfb09049": "中继正在限制来自此环境的智能体活动更新。"
-<<<<<<< HEAD
-=======
-  "f80b4b6d124f8863": [
->>>>>>> 81a5218dc9 (feat: T3 Code fork features and self-build pipeline)
-    [
-      "count",
-      "plural",
-      {
-<<<<<<< HEAD
-        "other": ["已设置主屏幕小组件 ", ["count"], " 次"]
-      }
-    ]
-  ],
-  "47aa325158f38dbc": [
-=======
-        "other": ["尝试设置 ", ["count"], " 个 MCP 服务器"]
-      }
-    ]
-  ],
-  "b9a1b086b2f18ed6": [
->>>>>>> 81a5218dc9 (feat: T3 Code fork features and self-build pipeline)
-    [
-      "count",
-      "plural",
-      {
-<<<<<<< HEAD
-        "other": ["尝试设置主屏幕小组件 ", ["count"], " 次"]
-      }
-    ]
-  ],
-  "b987a78de71290c0": [
-=======
-        "other": ["尝试移除 ", ["count"], " 个 MCP 服务器"]
-      }
-    ]
-  ],
-  "888e374f90f72c5c": [
->>>>>>> 81a5218dc9 (feat: T3 Code fork features and self-build pipeline)
-    [
-      "count",
-      "plural",
-      {
-<<<<<<< HEAD
-        "other": ["已列出主屏幕小组件 ", ["count"], " 次"]
-      }
-    ]
-  ],
   "a08fea400d088350": [
     [
       "count",
@@ -22092,33 +22038,32 @@
   ],
   "1d39176684bf17b3": "无法插入技能说明。请选择完整且可读的本地技能文件。",
   "215ec8bfe5df602c": "仍在把技能说明插入这条消息。",
-  "3f03e263cdc77407": "说明出现在草稿中后请再次发送。"
-=======
-        "other": ["尝试检查 MCP 服务器 ", ["count"], " 次"]
+  "3f03e263cdc77407": "说明出现在草稿中后请再次发送。",
+  "b4ed5e8267765416": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["已设置主屏幕小组件 ", ["count"], " 次"]
       }
     ]
   ],
-  "4ffc7bec32e0b867": ["导航项：已启用 ", ["enabled"], "/", ["total"], " 项"]
-<<<<<<< HEAD
-=======
-  "f105ebba00bd4f07": "无法开始生成审查导览"
->>>>>>> 0f0935ca4a (feat: T3 Code fork features and self-build pipeline)
->>>>>>> f49ecfc118 (feat: T3 Code fork features and self-build pipeline)
-<<<<<<< HEAD
->>>>>>> 6449383194 (feat: T3 Code fork features and self-build pipeline)
-<<<<<<< HEAD
->>>>>>> 81a5218dc9 (feat: T3 Code fork features and self-build pipeline)
-=======
-=======
-=======
->>>>>>> 5bb5b642eb (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
->>>>>>> 3deb81d7a5 (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
-<<<<<<< HEAD
->>>>>>> 69d4ca857c (fix: resolve conflicts with pingdotgg/t3code v0.1.14)
-=======
-=======
->>>>>>> 1f8c10ead6 (fix: resolve conflicts with pingdotgg/t3code v0.1.15)
->>>>>>> b9f3d48c25 (fix: resolve conflicts with pingdotgg/t3code v0.1.15)
-=======
->>>>>>> 4489490ffb (fix: resolve conflicts with pingdotgg/t3code v0.1.16)
+  "47aa325158f38dbc": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["尝试设置主屏幕小组件 ", ["count"], " 次"]
+      }
+    ]
+  ],
+  "b987a78de71290c0": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["已列出主屏幕小组件 ", ["count"], " 次"]
+      }
+    ]
+  ]
 }

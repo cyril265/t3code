@@ -34,12 +34,8 @@ import {
   isWindowsClaudeLauncherShimPath,
   resolveClaudeSdkExecutablePath,
 } from "../../provider/Drivers/ClaudeExecutable.ts";
-<<<<<<< HEAD:apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.testkit.ts
 import * as ClaudeAdapter from "./ClaudeAdapter.ts";
-=======
-import * as ClaudeAdapterV2 from "./ClaudeAdapterV2.ts";
 import { CLAUDE_NATIVE_WORKTREE_TOOLS } from "./claudeWorkspaceSwitch.ts";
->>>>>>> 81a5218dc9 (feat: T3 Code fork features and self-build pipeline):apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.testkit.ts
 import { claudeTaskOutputRoot } from "./ClaudeTaskOutputTail.ts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as ProviderInstallationGate from "../../provider/ProviderInstallationGate.ts";
@@ -440,17 +436,12 @@ async function waitForReplayDelay(afterMs: number, signal: AbortSignal): Promise
 }
 
 function stableClaudeQueryOptions(
-<<<<<<< HEAD:apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.testkit.ts
   options: ClaudeAdapter.ClaudeAgentSdkQueryOptions,
 ): ClaudeAdapter.ClaudeAgentSdkQueryOptions {
-=======
-  options: ClaudeAdapterV2.ClaudeAgentSdkQueryOptions,
-): ClaudeAdapterV2.ClaudeAgentSdkQueryOptions {
   // Every query blocks the native worktree tools; fixtures record only the per-query extras.
   const disallowedTools = options.disallowedTools?.filter(
     (tool) => !(CLAUDE_NATIVE_WORKTREE_TOOLS as ReadonlyArray<string>).includes(tool),
   );
->>>>>>> 81a5218dc9 (feat: T3 Code fork features and self-build pipeline):apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.testkit.ts
   const stable = {
     model: options.model,
     tools: options.tools,
