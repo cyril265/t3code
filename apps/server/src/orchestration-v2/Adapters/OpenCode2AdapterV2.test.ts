@@ -53,11 +53,354 @@ import {
   t3McpServerName,
 } from "@t3tools/provider-opencode/testing";
 import { resolveAttachmentPath } from "../../attachmentStore.ts";
-import { openCode2ReplayRuntime } from "./OpenCode2AdapterV2.testkit.ts";
+import type { ProviderReplayTranscript } from "@t3tools/contracts";
+import * as Schema from "effect/Schema";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientError from "effect/http/HttpClientError";
+import * as HttpClientResponse from "effect/http/HttpClientResponse";
+import * as UrlParams from "effect/http/UrlParams";
+import * as OpenCode2Client from "@t3tools/provider-opencode/server/v2/OpenCode2Client";
+import * as OpenCode2Server from "@t3tools/provider-opencode/server/v2/OpenCode2Server";
+import * as OpenCode2Adapter from "@t3tools/provider-opencode/server/v2/adapter";
+import * as ProviderHost from "@t3tools/provider-core/server/ProviderHost";
+import * as TestProviderHost from "@t3tools/provider-testing/TestProviderHost";
+import { OpenCodeReplayController } from "./OpenCodeAdapter.testkit.ts";
 import {
   makeProviderReplayGate,
   type ProviderReplayGate,
 } from "@t3tools/provider-testing/replayGate";
+
+const OPENCODE2_HTTP_PROTOCOL = "opencode2-http.sse" as const;
+const BASE_URL = "http://opencode2.replay";
+const decodeJson = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Unknown));
+const encodeJson = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
+
+const operationOf = (
+  method: string,
+  path: string,
+  query: Record<string, unknown>,
+  body: unknown,
+) => {
+  if (method === "GET" && path === "/api/experimental/job" && query.kind === "image")
+    return { type: "imageJobs", input: query };
+  if (method === "GET" && path.startsWith("/api/fs/read/"))
+    return { type: "image.read", input: { path, ...query } };
+  const rpc = /^\/api\/rpc\/([^/]+)\/([^/]+)$/.exec(path);
+  if (method === "POST" && rpc !== null)
+    return {
+      type: "rpc.call",
+      input: { rpcID: rpc[1], method: rpc[2], ...query, ...(body as object) },
+    };
+  if (method === "GET" && path === "/api/experimental/job")
+    return { type: "job.list", input: query };
+  const shell = /^\/api\/shell(?:\/([^/]+)(\/output)?)?$/.exec(path);
+  if (shell !== null) {
+    const input = { ...(shell[1] === undefined ? {} : { id: shell[1] }), ...query };
+    return {
+      type: `shell.${method === "DELETE" ? "remove" : shell[2] ? "output" : shell[1] ? "get" : "list"}`,
+      input,
+    };
+  }
+  const session = /^\/api\/session\/([^/]+)(\/.*)?$/.exec(path);
+  if (method === "GET" && path === "/api/event") return { type: "event.subscribe" };
+  if (method === "GET" && path === "/api/model") return { type: "model.list", input: query };
+  if (method === "GET" && path === "/api/agent") return { type: "agent.list", input: query };
+  if (method === "POST" && path === "/api/session") return { type: "session.create", input: body };
+  if (method === "GET" && path === "/api/session/active") return { type: "session.active" };
+  if (method === "GET" && path === "/api/command") return { type: "command.list", input: query };
+  const mcp = /^\/api\/experimental\/mcp\/([^/]+)$/.exec(path);
+  if (mcp !== null && method === "PUT") {
+    return { type: "mcp.add", input: { server: mcp[1], ...query, ...(body as object) } };
+  }
+  if (mcp !== null && method === "DELETE") {
+    return { type: "mcp.remove", input: { server: mcp[1], ...query } };
+  }
+  const entry = /^\/api\/experimental\/session\/([^/]+)\/instructions\/entries\/([^/]+)$/.exec(
+    path,
+  );
+  if (entry !== null && method === "PUT") {
+    return {
+      type: "session.instructions.entry.put",
+      input: { sessionID: entry[1], key: entry[2], ...(body as object) },
+    };
+  }
+  if (method === "GET" && path === "/api/skill") return { type: "skill.list", input: query };
+  if (session !== null) {
+    const [, sessionID, rest = ""] = session;
+    // The client sends absent optional fields as `null`; recordings omit them.
+    const fields = Object.entries((body ?? {}) as Record<string, unknown>).filter(
+      ([, value]) => value !== null,
+    );
+    const input = { sessionID, ...query, ...Object.fromEntries(fields) };
+    if (method === "GET" && rest === "") return { type: "session.get", input };
+    if (method === "DELETE" && rest === "") return { type: "session.remove", input };
+    if (method === "PATCH" && rest === "") return { type: "session.update", input };
+    if (method === "POST" && rest === "/prompt") return { type: "session.prompt", input };
+    if (method === "POST" && rest === "/command") return { type: "session.command", input };
+    if (method === "POST" && rest === "/compact") return { type: "session.compact", input };
+    if (method === "POST" && rest === "/interrupt") return { type: "session.interrupt", input };
+    if (method === "POST" && rest === "/model") return { type: "session.switchModel", input };
+    if (method === "POST" && rest === "/agent") return { type: "session.switchAgent", input };
+    if (method === "POST" && rest === "/move") return { type: "session.move", input };
+    if (method === "POST" && rest === "/synthetic") return { type: "session.synthetic", input };
+    if (method === "POST" && rest === "/fork") return { type: "session.fork", input };
+    if (method === "POST" && rest === "/revert/stage") {
+      return { type: "session.revert.stage", input };
+    }
+    if (method === "POST" && rest === "/revert/commit") {
+      return { type: "session.revert.commit", input };
+    }
+    if (method === "DELETE" && rest === "/revert") return { type: "session.revert.clear", input };
+    const inbox = /^\/inbox\/([^/]+)$/.exec(rest);
+    if (method === "DELETE" && inbox !== null) {
+      const inboxID = decodeURIComponent(inbox[1] ?? "");
+      return { type: "session.inbox.cancel", input: { ...input, inboxID } };
+    }
+    if (method === "GET" && rest === "/message") return { type: "message.list", input };
+    const message = /^\/message\/([^/]+)$/.exec(rest);
+    if (method === "GET" && message !== null) {
+      const messageID = decodeURIComponent(message[1] ?? "");
+      return { type: "session.message.get", input: { ...input, messageID } };
+    }
+    if (method === "GET" && rest === "/permission") return { type: "permission.list", input };
+    if (method === "GET" && rest === "/form") return { type: "session.form.list", input };
+    const form = /^\/form\/([^/]+)(\/reply)?$/.exec(rest);
+    if (form !== null) {
+      const formInput = { ...input, formID: form[1] };
+      if (method === "POST" && form[2] !== undefined) {
+        return { type: "session.form.reply", input: formInput };
+      }
+      if (method === "DELETE") return { type: "session.form.cancel", input: formInput };
+    }
+    const permission = /^\/permission\/([^/]+)\/reply$/.exec(rest);
+    if (method === "POST" && permission !== null) {
+      return { type: "permission.reply", input: { ...input, requestID: permission[1] } };
+    }
+  }
+  return { type: `${method} ${path}`, input: { ...query, body } };
+};
+
+const replayHttpClient = (
+  controller: OpenCodeReplayController,
+  replayGate: ProviderReplayGate | undefined,
+  onPrompt: ((input: unknown) => void) | undefined,
+  beforeResponse: ((path: string) => Effect.Effect<void>) | undefined,
+) =>
+  HttpClient.make((request, url) =>
+    Effect.tryPromise({
+      try: async () => {
+        if (controller.exited && controller.finished) {
+          throw new Error("The replayed OpenCode server has exited.");
+        }
+        const raw =
+          request.body._tag === "Uint8Array"
+            ? new TextDecoder().decode(request.body.body)
+            : undefined;
+        const query = UrlParams.toRecord(UrlParams.fromInput(url.searchParams));
+        const operation = operationOf(
+          request.method,
+          url.pathname,
+          query,
+          raw === undefined ? undefined : decodeJson(raw),
+        );
+        if (operation.type === "session.prompt") onPrompt?.(operation.input);
+        await controller.expectOutbound(operation, {
+          waitForInbound: operation.type !== "event.subscribe",
+        });
+        if (operation.type === "event.subscribe") {
+          controller.exited = false;
+          const encoder = new TextEncoder();
+          const events = controller.events(undefined, replayGate?.beforeEmit);
+          const frames = events[Symbol.asyncIterator]();
+          const body = new ReadableStream<Uint8Array>({
+            async pull(stream) {
+              const next = await frames.next();
+              if (next.done === true) stream.close();
+              else stream.enqueue(encoder.encode(`data: ${encodeJson(next.value)}\n\n`));
+            },
+          });
+          return new Response(body, { headers: { "content-type": "text/event-stream" } });
+        }
+        // Recorded responses are the raw HTTP bodies; `null` is an empty 204.
+        const body = await controller.response(operation.type);
+        if (typeof body === "object" && body !== null && "imageBase64" in body) {
+          return new Response(Buffer.from(String(body.imageBase64), "base64"), {
+            headers: { "content-type": "image/png" },
+          });
+        }
+        if (body === "<hang>") return new Promise<Response>(() => {});
+        if (typeof body === "object" && body !== null && "status" in body && "body" in body) {
+          return new Response(encodeJson(body.body), {
+            status: Number(body.status),
+            headers: { "content-type": "application/json" },
+          });
+        }
+        return body === null
+          ? new Response(null, { status: 204 })
+          : new Response(encodeJson(body), { headers: { "content-type": "application/json" } });
+      },
+      catch: (cause) =>
+        new HttpClientError.HttpClientError({
+          reason: new HttpClientError.TransportError({ request, cause }),
+        }),
+    }).pipe(
+      Effect.map((response) => HttpClientResponse.fromWeb(request, response)),
+      Effect.tap(() => beforeResponse?.(url.pathname) ?? Effect.void),
+    ),
+  );
+
+const replayServer = (
+  transcript: ProviderReplayTranscript,
+  options?: {
+    readonly external?: boolean;
+    readonly processExit?: Effect.Effect<void>;
+    readonly beforeResponse?: (path: string) => Effect.Effect<void>;
+    readonly onPrompt?: (input: unknown) => void;
+    readonly replayGate?: ProviderReplayGate;
+    readonly borrowers?: { current: number };
+  },
+) =>
+  Effect.gen(function* () {
+    const controller = new OpenCodeReplayController(transcript);
+    yield* Effect.addFinalizer(() =>
+      Effect.sync(() => {
+        options?.replayGate?.releaseAll();
+        controller.assertComplete();
+      }),
+    );
+    const opencode = yield* OpenCode2Client.make.pipe(
+      Effect.provideService(
+        HttpClient.HttpClient,
+        replayHttpClient(
+          controller,
+          options?.replayGate,
+          options?.onPrompt,
+          options?.beforeResponse,
+        ),
+      ),
+    );
+    const connection = {
+      ...(yield* opencode.connect({ baseUrl: BASE_URL, password: "replay" })),
+      url: BASE_URL,
+      version: transcript.version,
+      external: options?.external ?? false,
+      ...(options?.external ? {} : { processExit: options?.processExit ?? Effect.never }),
+    };
+    const borrowers = options?.borrowers;
+    return OpenCode2Server.OpenCode2Server.of({
+      withConnection: (use) =>
+        borrowers === undefined
+          ? use(connection)
+          : Effect.acquireUseRelease(
+              Effect.sync(() => {
+                borrowers.current += 1;
+              }),
+              () => use(connection),
+              () =>
+                Effect.sync(() => {
+                  borrowers.current -= 1;
+                }),
+            ),
+      forget: Effect.void,
+      closeIdle: Effect.void,
+      isRunning: Effect.sync(() => !controller.exited),
+      connections: Stream.never,
+    });
+  });
+
+const makeReplayAdapter = (
+  transcript: ProviderReplayTranscript,
+  options?: {
+    readonly external?: boolean;
+    readonly processExit?: Effect.Effect<void>;
+    readonly beforeResponse?: (path: string) => Effect.Effect<void>;
+    readonly onPrompt?: (input: unknown) => void;
+    readonly replayGate?: ProviderReplayGate;
+    readonly borrowers?: { current: number };
+  },
+) =>
+  Effect.gen(function* () {
+    const server = yield* replayServer(transcript, options);
+    return yield* OpenCode2Adapter.make(ProviderInstanceId.make("opencode")).pipe(
+      Effect.provideService(OpenCode2Server.OpenCode2Server, server),
+    );
+  });
+
+const layerReplayHost = TestProviderHost.layer().pipe(
+  Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+);
+
+const layerReplayHostWithAttachments = (
+  attachmentsDir: string,
+  resolveExtractedTextPath?: (path: string) => Effect.Effect<string | undefined>,
+) =>
+  Layer.effect(
+    ProviderHost.ProviderHost,
+    Effect.gen(function* () {
+      const host = yield* ProviderHost.ProviderHost;
+      return ProviderHost.ProviderHost.of({
+        ...host,
+        paths: { ...host.paths, attachmentsDir },
+        resolveAttachmentPath: (attachment) =>
+          resolveAttachmentPath({ attachmentsDir, attachment }),
+        ...(resolveExtractedTextPath === undefined ? {} : { resolveExtractedTextPath }),
+      });
+    }),
+  ).pipe(Layer.provide(layerReplayHost));
+
+const openCode2ReplayRuntime = (
+  entries: ReadonlyArray<ProviderReplayEntry>,
+  options?: {
+    readonly external?: boolean;
+    readonly processExit?: Effect.Effect<void>;
+    readonly beforeResponse?: (path: string) => Effect.Effect<void>;
+    readonly version?: string;
+    readonly onPrompt?: (input: unknown) => void;
+    readonly borrowers?: { current: number };
+    readonly replayGate?: ProviderReplayGate;
+    readonly attachmentsDir?: string;
+    readonly resolveExtractedTextPath?: (path: string) => Effect.Effect<string | undefined>;
+    readonly fileSystem?: FileSystem.FileSystem;
+  },
+) =>
+  Effect.gen(function* () {
+    const fileSystem = options?.fileSystem ?? (yield* FileSystem.FileSystem);
+    const adapter = yield* makeReplayAdapter(
+      {
+        provider: OPENCODE_PROVIDER,
+        protocol: OPENCODE2_HTTP_PROTOCOL,
+        version: options?.version ?? "2.0.18",
+        scenario: "opencode2_adapter",
+        entries,
+      },
+      options,
+    ).pipe(Effect.provideService(FileSystem.FileSystem, fileSystem));
+    return yield* adapter.openSession({
+      threadId: ThreadId.make("thread:opencode2-adapter"),
+      providerSessionId: ProviderSessionId.make("provider-session:opencode2-adapter"),
+      modelSelection: {
+        instanceId: ProviderInstanceId.make("opencode"),
+        model: "opencode/big-pickle",
+      },
+      runtimePolicy: {
+        runtimeMode: "full-access",
+        interactionMode: "default",
+        cwd: "/work/opencode2",
+      },
+    });
+  }).pipe(
+    Effect.provide(
+      Layer.mergeAll(
+        options?.attachmentsDir === undefined
+          ? layerReplayHost
+          : layerReplayHostWithAttachments(
+              options.attachmentsDir,
+              options.resolveExtractedTextPath,
+            ),
+        IdAllocator.layer,
+      ).pipe(Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
+    ),
+  );
 
 const SESSION = "ses_f148ca2deffeJcwCnRQtb0YFNX";
 const WORK = "/work/opencode2";
@@ -444,13 +787,13 @@ const resumed = (
     return { runtime, thread };
   });
 
-const requestOf = (runtime: ProviderAdapter.ProviderAdapterV2SessionRuntime) =>
+const requestOf = (runtime: ProviderAdapter.ProviderAdapterSessionRuntime) =>
   runtime.events.pipe(
     Stream.filter(
       (
         event,
       ): event is Extract<
-        ProviderAdapter.ProviderAdapterV2Event,
+        ProviderAdapter.ProviderAdapterEvent,
         { type: "runtime_request.updated" }
       > => event.type === "runtime_request.updated",
     ),
@@ -459,12 +802,10 @@ const requestOf = (runtime: ProviderAdapter.ProviderAdapterV2SessionRuntime) =>
     Effect.map(Option.getOrUndefined),
   );
 
-const terminalOf = (runtime: ProviderAdapter.ProviderAdapterV2SessionRuntime) =>
+const terminalOf = (runtime: ProviderAdapter.ProviderAdapterSessionRuntime) =>
   runtime.events.pipe(
     Stream.filter(
-      (
-        event,
-      ): event is Extract<ProviderAdapter.ProviderAdapterV2Event, { type: "turn.terminal" }> =>
+      (event): event is Extract<ProviderAdapter.ProviderAdapterEvent, { type: "turn.terminal" }> =>
         event.type === "turn.terminal",
     ),
     Stream.runHead,
@@ -799,7 +1140,7 @@ it.layer(Layer.merge(McpProviderSessions.layer, NodeCrypto.layer))("OpenCode2 ad
     },
   });
   const CHILD = "ses_f1485c529ffea4URrYruwEg0Ja";
-  const watchBackgroundTurn = (runtime: ProviderAdapter.ProviderAdapterV2SessionRuntime) =>
+  const watchBackgroundTurn = (runtime: ProviderAdapter.ProviderAdapterSessionRuntime) =>
     Effect.gen(function* () {
       const attached = yield* Deferred.make<void>();
       const terminal = yield* runtime.events.pipe(
@@ -811,7 +1152,7 @@ it.layer(Layer.merge(McpProviderSessions.layer, NodeCrypto.layer))("OpenCode2 ad
         Stream.filter(
           (
             event,
-          ): event is Extract<ProviderAdapter.ProviderAdapterV2Event, { type: "turn.terminal" }> =>
+          ): event is Extract<ProviderAdapter.ProviderAdapterEvent, { type: "turn.terminal" }> =>
             event.type === "turn.terminal",
         ),
         Stream.runHead,
@@ -1137,7 +1478,7 @@ it.layer(Layer.merge(McpProviderSessions.layer, NodeCrypto.layer))("OpenCode2 ad
           replayGate: gate,
         },
       );
-      const items: Array<ProviderAdapter.ProviderAdapterV2Event> = [];
+      const items: Array<ProviderAdapter.ProviderAdapterEvent> = [];
       const shellEnded = yield* Deferred.make<void>();
       const rosterEnded = yield* Deferred.make<void>();
       yield* runtime.events.pipe(
@@ -1438,7 +1779,7 @@ it.layer(Layer.merge(McpProviderSessions.layer, NodeCrypto.layer))("OpenCode2 ad
         Stream.filter(
           (
             event,
-          ): event is Extract<ProviderAdapter.ProviderAdapterV2Event, { type: "turn.terminal" }> =>
+          ): event is Extract<ProviderAdapter.ProviderAdapterEvent, { type: "turn.terminal" }> =>
             event.type === "turn.terminal",
         ),
         Stream.tap(() => Deferred.succeed(firstEnded, undefined)),
@@ -1525,7 +1866,7 @@ it.layer(Layer.merge(McpProviderSessions.layer, NodeCrypto.layer))("OpenCode2 ad
       },
     });
   const watchCalls = (
-    runtime: ProviderAdapter.ProviderAdapterV2SessionRuntime,
+    runtime: ProviderAdapter.ProviderAdapterSessionRuntime,
     thread: OrchestrationV2ProviderThread,
   ) =>
     Effect.gen(function* () {
@@ -1671,7 +2012,7 @@ it.layer(Layer.merge(McpProviderSessions.layer, NodeCrypto.layer))("OpenCode2 ad
             runtimePolicy: policy(),
           });
         const childUpdates: Array<
-          Extract<ProviderAdapter.ProviderAdapterV2Event, { type: "provider_thread.updated" }>
+          Extract<ProviderAdapter.ProviderAdapterEvent, { type: "provider_thread.updated" }>
         > = [];
         const watch = yield* watchCalls(
           {
@@ -1822,7 +2163,7 @@ it.layer(Layer.merge(McpProviderSessions.layer, NodeCrypto.layer))("OpenCode2 ad
     }),
     event("session.execution.succeeded", { sessionID: SESSION }),
   ];
-  const watchNested = (runtime: ProviderAdapter.ProviderAdapterV2SessionRuntime) =>
+  const watchNested = (runtime: ProviderAdapter.ProviderAdapterSessionRuntime) =>
     Effect.gen(function* () {
       const deep: Array<string> = [];
       const middleTurns = new Map<string, string>();
@@ -1934,7 +2275,7 @@ it.layer(Layer.merge(McpProviderSessions.layer, NodeCrypto.layer))("OpenCode2 ad
     attemptId: RunAttemptId.make("attempt:opencode2-adapter:2"),
   });
   const stopFirstTurn = (
-    runtime: ProviderAdapter.ProviderAdapterV2SessionRuntime,
+    runtime: ProviderAdapter.ProviderAdapterSessionRuntime,
     thread: OrchestrationV2ProviderThread,
   ) =>
     Effect.gen(function* () {
@@ -1945,12 +2286,12 @@ it.layer(Layer.merge(McpProviderSessions.layer, NodeCrypto.layer))("OpenCode2 ad
       yield* TestClock.adjust("11 seconds");
       yield* Fiber.join(interrupt).pipe(Effect.flip);
     });
-  const terminals = (runtime: ProviderAdapter.ProviderAdapterV2SessionRuntime, count: number) =>
+  const terminals = (runtime: ProviderAdapter.ProviderAdapterSessionRuntime, count: number) =>
     runtime.events.pipe(
       Stream.filter(
         (
           event,
-        ): event is Extract<ProviderAdapter.ProviderAdapterV2Event, { type: "turn.terminal" }> =>
+        ): event is Extract<ProviderAdapter.ProviderAdapterEvent, { type: "turn.terminal" }> =>
           event.type === "turn.terminal",
       ),
       Stream.take(count),
@@ -1998,7 +2339,7 @@ it.layer(Layer.merge(McpProviderSessions.layer, NodeCrypto.layer))("OpenCode2 ad
         Stream.filter(
           (
             event,
-          ): event is Extract<ProviderAdapter.ProviderAdapterV2Event, { type: "turn.terminal" }> =>
+          ): event is Extract<ProviderAdapter.ProviderAdapterEvent, { type: "turn.terminal" }> =>
             event.type === "turn.terminal",
         ),
         Stream.tap(() => Deferred.succeed(lateEnd, undefined)),
@@ -2352,7 +2693,7 @@ it.layer(Layer.merge(McpProviderSessions.layer, NodeCrypto.layer))("OpenCode2 ad
     replyData("session.form.list", forms),
   ];
 
-  const turnItems = (collected: ReadonlyArray<ProviderAdapter.ProviderAdapterV2Event>) =>
+  const turnItems = (collected: ReadonlyArray<ProviderAdapter.ProviderAdapterEvent>) =>
     collected.flatMap((event) =>
       event.type === "turn_item.updated" ? [`${event.turnItem.type}:${event.turnItem.status}`] : [],
     );
@@ -2810,7 +3151,7 @@ it.layer(Layer.merge(McpProviderSessions.layer, NodeCrypto.layer))("OpenCode2 ad
               : Effect.void,
         },
       );
-      const collected: Array<ProviderAdapter.ProviderAdapterV2Event> = [];
+      const collected: Array<ProviderAdapter.ProviderAdapterEvent> = [];
       const stopped = yield* Deferred.make<void>();
       yield* runtime.events.pipe(
         Stream.runForEach((event) =>
@@ -4383,7 +4724,7 @@ it.layer(Layer.merge(McpProviderSessions.layer, NodeCrypto.layer))("OpenCode2 ad
     retryable: true,
   } satisfies OrchestrationV2ProviderFailure;
   const firstRetry = { attempt: 1, maxAttempts: null, retryDelayMs: 2_000 };
-  const errorRows = (collected: ReadonlyArray<ProviderAdapter.ProviderAdapterV2Event>) =>
+  const errorRows = (collected: ReadonlyArray<ProviderAdapter.ProviderAdapterEvent>) =>
     collected.flatMap((event) =>
       event.type === "turn_item.updated" && event.turnItem.type === "error" ? [event.turnItem] : [],
     );
@@ -5129,7 +5470,7 @@ it.layer(Layer.merge(McpProviderSessions.layer, NodeCrypto.layer))("OpenCode2 ad
           take: Effect.never,
         }),
       );
-      const collected: Array<ProviderAdapter.ProviderAdapterV2Event> = [];
+      const collected: Array<ProviderAdapter.ProviderAdapterEvent> = [];
       const ended = yield* Deferred.make<void>();
       yield* runtime.events.pipe(
         Stream.tap((event) =>
@@ -5202,7 +5543,7 @@ it.layer(Layer.merge(McpProviderSessions.layer, NodeCrypto.layer))("OpenCode2 ad
           take: Effect.never,
         }),
       );
-      const collected: Array<ProviderAdapter.ProviderAdapterV2Event> = [];
+      const collected: Array<ProviderAdapter.ProviderAdapterEvent> = [];
       const buffered = yield* Deferred.make<void>();
       const ended = yield* Deferred.make<void>();
       yield* runtime.events.pipe(
@@ -5308,11 +5649,11 @@ it.layer(Layer.merge(McpProviderSessions.layer, NodeCrypto.layer))("OpenCode2 ad
         modelSelection: bigPickle,
         runtimePolicy: policy(),
       });
-      const collected: Array<ProviderAdapter.ProviderAdapterV2Event> = [];
+      const collected: Array<ProviderAdapter.ProviderAdapterEvent> = [];
       const formSeen = yield* Deferred.make<void>();
       const replayed = yield* Deferred.make<void>();
       const ended = yield* Deferred.make<void>();
-      const otherVariant = (event: ProviderAdapter.ProviderAdapterV2Event) =>
+      const otherVariant = (event: ProviderAdapter.ProviderAdapterEvent) =>
         event.type === "provider_thread.updated" &&
         event.providerThread.nativeThreadRef?.nativeId === OTHER
           ? event.providerThread.nativeMetadata?.modelSelection?.options?.[0]?.value

@@ -16,11 +16,13 @@ import {
 } from "@t3tools/contracts";
 import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import * as Cause from "effect/Cause";
+import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
+import * as FileSystem from "effect/FileSystem";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
@@ -452,7 +454,9 @@ const expectTypedFailure = (exit: Exit.Exit<unknown, unknown>, expected: object)
 };
 
 const resolveService = (harness: ReturnType<typeof makeHarness>) =>
-  WorktreeMcpService.WorktreeMcpService.pipe(Effect.provide(harness.layer));
+  Layer.build(harness.layer).pipe(
+    Effect.map((context) => Context.get(context, WorktreeMcpService.WorktreeMcpService)),
+  );
 
 const runHandoff = (
   harness: ReturnType<typeof makeHarness>,

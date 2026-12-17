@@ -1,3 +1,6 @@
+// Register math nodes for consumers of shared Markdown helpers that do not import the parser.
+import type {} from "remark-math";
+
 export type T3McpToolLogo = "t3-code";
 
 export interface T3McpToolPresentation {

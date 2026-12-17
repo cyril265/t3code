@@ -759,7 +759,7 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
             authorizationHeader: `Bearer ${name}`,
             browserToolsAvailable: false,
           });
-          const runtimePolicy = ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
+          const runtimePolicy = ProviderAdapter.ProviderAdapterRuntimePolicy.make({
             runtimeMode: "full-access",
             interactionMode: "default",
             cwd: workspace,

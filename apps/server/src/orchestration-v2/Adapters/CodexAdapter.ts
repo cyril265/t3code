@@ -92,6 +92,7 @@ import type {
   ModelSelection,
   OrchestrationV2PlanArtifact,
   OrchestrationV2ProviderFailure,
+  OrchestrationV2ProviderCapabilities,
   OrchestrationV2ProviderRetry,
   OrchestrationV2ProviderSession,
   OrchestrationV2ProviderThread,
