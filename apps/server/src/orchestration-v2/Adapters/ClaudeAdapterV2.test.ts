@@ -91,6 +91,7 @@ import {
 } from "@t3tools/provider-core/server/orchestrationInstructions";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
 import { PreviewControlsToolkit } from "../../mcp/toolkits/previewControls/tools.ts";
+import { HomeWidgetToolkit } from "../../mcp/toolkits/homeWidgets/tools.ts";
 import { HtmlToolkit } from "../../mcp/toolkits/html/tools.ts";
 import { MessageToolkit } from "../../mcp/toolkits/message/tools.ts";
 import { EnvironmentToolkit } from "../../mcp/toolkits/environment/tools.ts";
@@ -111,7 +112,7 @@ import * as ProviderEventLoggers from "@t3tools/provider-core/server/ProviderEve
 import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import type * as ProviderContinuationRequests from "@t3tools/provider-core/server/ProviderContinuationRequests";
 import { makeProviderFailure } from "@t3tools/provider-core/server/failure";
-import * as ClaudeAdapterV2 from "./ClaudeAdapterV2.ts";
+import * as ClaudeAdapter from "./ClaudeAdapter.ts";
 import {
   claudeCompactionCutPoint,
   claudePreparedCompactionTail,
@@ -147,7 +148,7 @@ const ALIAS_CUSTOM_MODEL_CLAUDE_SETTINGS = Schema.decodeSync(ClaudeSettings)({
   customModels: ["haiku", "sonnet"],
 });
 const CLAUDE_TEST_MODEL_SELECTION = {
-  instanceId: ProviderInstanceId.make(ClaudeAdapterV2.CLAUDE_PROVIDER),
+  instanceId: ProviderInstanceId.make(ClaudeAdapter.CLAUDE_PROVIDER),
   model: "claude-sonnet-4-6",
   options: [{ id: "effort", value: "ultrathink" }],
 } satisfies ModelSelection;
@@ -156,7 +157,7 @@ const CLAUDE_TEST_RESTART_MODEL_SELECTION = {
   model: "claude-haiku-4-5-20251001",
   options: [{ id: "thinking", value: false }],
 } satisfies ModelSelection;
-const CLAUDE_TEST_RUNTIME_POLICY = ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
+const CLAUDE_TEST_RUNTIME_POLICY = ProviderAdapter.ProviderAdapterRuntimePolicy.make({
   runtimeMode: "full-access",
   interactionMode: "default",
   cwd: "/workspace",
@@ -174,7 +175,7 @@ function makeClaudeTestAppThread(input: {
     id: input.threadId,
     projectId: ProjectId.make(`project-${input.threadId}`),
     title: input.title ?? "Claude attachment test",
-    providerInstanceId: ProviderInstanceId.make(ClaudeAdapterV2.CLAUDE_PROVIDER),
+    providerInstanceId: ProviderInstanceId.make(ClaudeAdapter.CLAUDE_PROVIDER),
     modelSelection: CLAUDE_TEST_MODEL_SELECTION,
     runtimeMode: "full-access",
     interactionMode: "default",
@@ -203,15 +204,15 @@ function makeClaudeTestTurnInput(input: {
   readonly now: DateTime.Utc;
   readonly attemptId: RunAttemptId;
   readonly text: string;
-  readonly attachments: ProviderAdapter.ProviderAdapterV2TurnInput["message"]["attachments"];
+  readonly attachments: ProviderAdapter.ProviderAdapterTurnInput["message"]["attachments"];
   readonly providerTurnOrdinal?: number;
   readonly nativeThreadHasTurns?: boolean;
   readonly title?: string;
-  readonly messageCreatedBy?: ProviderAdapter.ProviderAdapterV2TurnInput["message"]["createdBy"];
-  readonly messageCreationSource?: ProviderAdapter.ProviderAdapterV2TurnInput["message"]["creationSource"];
+  readonly messageCreatedBy?: ProviderAdapter.ProviderAdapterTurnInput["message"]["createdBy"];
+  readonly messageCreationSource?: ProviderAdapter.ProviderAdapterTurnInput["message"]["creationSource"];
   readonly modelSelection?: ModelSelection;
-  readonly runtimePolicy?: ProviderAdapter.ProviderAdapterV2RuntimePolicy;
-}): ProviderAdapter.ProviderAdapterV2TurnInput {
+  readonly runtimePolicy?: ProviderAdapter.ProviderAdapterRuntimePolicy;
+}): ProviderAdapter.ProviderAdapterTurnInput {
   return {
     appThread: makeClaudeTestAppThread(input),
     threadId: input.threadId,
@@ -236,7 +237,7 @@ function makeClaudeTestTurnInput(input: {
   };
 }
 
-describe("ClaudeAdapterV2 native resume history", () => {
+describe("ClaudeAdapter native resume history", () => {
   const entry = (uuid: string, type: string, content: unknown) => ({
     uuid,
     type,
@@ -280,7 +281,7 @@ describe("ClaudeAdapterV2 native resume history", () => {
     },
     { name: "an explicit refusal", messages: [prompt, call, interrupted], head: undefined },
   ])("selects the native history head for $name", ({ messages, head }) => {
-    assert.equal(ClaudeAdapterV2.claudeResumeSessionAt(messages), head);
+    assert.equal(ClaudeAdapter.claudeResumeSessionAt(messages), head);
   });
 
   it("does not resume at a steer Claude absorbed mid-turn", () => {
@@ -290,7 +291,7 @@ describe("ClaudeAdapterV2 native resume history", () => {
       isQueuedCommand: true,
     };
     assert.equal(
-      ClaudeAdapterV2.claudeResumeSessionAt([
+      ClaudeAdapter.claudeResumeSessionAt([
         prompt,
         call,
         completed,
@@ -302,12 +303,12 @@ describe("ClaudeAdapterV2 native resume history", () => {
   });
 });
 
-describe("ClaudeAdapterV2 runtime query policy", () => {
+describe("ClaudeAdapter runtime query policy", () => {
   it.each([
     ["--permission-mode acceptEdits", "acceptEdits"],
     ["--dangerously-skip-permissions", "bypassPermissions"],
   ])("folds %s into the SDK permission mode", (launchArgs, expected) => {
-    const options = ClaudeAdapterV2.makeClaudeQueryOptions({
+    const options = ClaudeAdapter.makeClaudeQueryOptions({
       modelSelection: CLAUDE_TEST_MODEL_SELECTION,
       nativeThreadId: "native-permission-override",
       resume: false,
@@ -322,7 +323,7 @@ describe("ClaudeAdapterV2 runtime query policy", () => {
   });
 
   it("passes the thread's other folders and every --add-dir and --plugin-dir launch directory to Claude", () => {
-    const options = ClaudeAdapterV2.makeClaudeQueryOptions({
+    const options = ClaudeAdapter.makeClaudeQueryOptions({
       modelSelection: CLAUDE_TEST_MODEL_SELECTION,
       nativeThreadId: "native-add-dir",
       resume: false,
@@ -360,7 +361,7 @@ describe("ClaudeAdapterV2 runtime query policy", () => {
       { type: "local", path: "./b.zip" },
     ]);
     assert.isUndefined(options.extraArgs?.["plugin-dir"]);
-    const bare = ClaudeAdapterV2.makeClaudeQueryOptions({
+    const bare = ClaudeAdapter.makeClaudeQueryOptions({
       modelSelection: CLAUDE_TEST_MODEL_SELECTION,
       nativeThreadId: "native-bare-plugin-dir",
       resume: false,
@@ -380,7 +381,7 @@ describe("ClaudeAdapterV2 runtime query policy", () => {
       },
     };
     const nonblocking = (environment: NodeJS.ProcessEnv, resume: boolean) =>
-      ClaudeAdapterV2.claudeQueryEnvironment(environment, appThread, undefined, resume)
+      ClaudeAdapter.claudeQueryEnvironment(environment, appThread, undefined, resume)
         .MCP_CONNECTION_NONBLOCKING;
     assert.equal(nonblocking({}, true), "0");
     assert.isUndefined(nonblocking({}, false));
@@ -388,8 +389,8 @@ describe("ClaudeAdapterV2 runtime query policy", () => {
   });
 
   it("maps canonical read-only never policy to Claude dontAsk with read-only tools", () => {
-    const queryPolicy = ClaudeAdapterV2.claudeRuntimeQueryPolicyForRuntimePolicy(
-      ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
+    const queryPolicy = ClaudeAdapter.claudeRuntimeQueryPolicyForRuntimePolicy(
+      ProviderAdapter.ProviderAdapterRuntimePolicy.make({
         runtimeMode: "full-access",
         interactionMode: "default",
         cwd: "/workspace",
@@ -404,15 +405,15 @@ describe("ClaudeAdapterV2 runtime query policy", () => {
 
     assert.deepEqual(queryPolicy, {
       permissionMode: "dontAsk",
-      tools: ClaudeAdapterV2.CLAUDE_READ_ONLY_ALLOWED_TOOLS,
-      allowedTools: ClaudeAdapterV2.CLAUDE_READ_ONLY_ALLOWED_TOOLS,
+      tools: ClaudeAdapter.CLAUDE_READ_ONLY_ALLOWED_TOOLS,
+      allowedTools: ClaudeAdapter.CLAUDE_READ_ONLY_ALLOWED_TOOLS,
       installPermissionCallback: false,
     });
   });
 
   it("does not auto-allow reads for canonical restricted read-only never policy", () => {
-    const queryPolicy = ClaudeAdapterV2.claudeRuntimeQueryPolicyForRuntimePolicy(
-      ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
+    const queryPolicy = ClaudeAdapter.claudeRuntimeQueryPolicyForRuntimePolicy(
+      ProviderAdapter.ProviderAdapterRuntimePolicy.make({
         runtimeMode: "full-access",
         interactionMode: "default",
         cwd: "/workspace",
@@ -431,14 +432,14 @@ describe("ClaudeAdapterV2 runtime query policy", () => {
 
     assert.deepEqual(queryPolicy, {
       permissionMode: "dontAsk",
-      tools: ClaudeAdapterV2.CLAUDE_READ_ONLY_ALLOWED_TOOLS,
+      tools: ClaudeAdapter.CLAUDE_READ_ONLY_ALLOWED_TOOLS,
       installPermissionCallback: false,
     });
   });
 
   it("maps default full-access policy to Claude bypass permissions", () => {
-    const queryPolicy = ClaudeAdapterV2.claudeRuntimeQueryPolicyForRuntimePolicy(
-      ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
+    const queryPolicy = ClaudeAdapter.claudeRuntimeQueryPolicyForRuntimePolicy(
+      ProviderAdapter.ProviderAdapterRuntimePolicy.make({
         runtimeMode: "full-access",
         interactionMode: "default",
         cwd: "/workspace",
@@ -454,8 +455,8 @@ describe("ClaudeAdapterV2 runtime query policy", () => {
 
   it("asks about tools Claude sends back in Auto", () => {
     assert.deepEqual(
-      ClaudeAdapterV2.claudeRuntimeQueryPolicyForRuntimePolicy(
-        ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
+      ClaudeAdapter.claudeRuntimeQueryPolicyForRuntimePolicy(
+        ProviderAdapter.ProviderAdapterRuntimePolicy.make({
           runtimeMode: "auto",
           interactionMode: "default",
           cwd: "/workspace",
@@ -466,8 +467,8 @@ describe("ClaudeAdapterV2 runtime query policy", () => {
   });
 
   it("keeps approval-required mode interactive with danger-full-access sandboxing", () => {
-    const queryPolicy = ClaudeAdapterV2.claudeRuntimeQueryPolicyForRuntimePolicy(
-      ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
+    const queryPolicy = ClaudeAdapter.claudeRuntimeQueryPolicyForRuntimePolicy(
+      ProviderAdapter.ProviderAdapterRuntimePolicy.make({
         runtimeMode: "approval-required",
         interactionMode: "default",
         cwd: "/workspace",
@@ -484,7 +485,7 @@ describe("ClaudeAdapterV2 runtime query policy", () => {
   });
 });
 
-describe("ClaudeAdapterV2 MCP query overrides", () => {
+describe("ClaudeAdapter MCP query overrides", () => {
   const T3_MCP_SERVERS = {
     "t3-code": {
       type: "http",
@@ -492,7 +493,7 @@ describe("ClaudeAdapterV2 MCP query overrides", () => {
       headers: {
         Authorization: "Bearer secret-claude-token",
       },
-      timeout: ClaudeAdapterV2.CLAUDE_T3_MCP_TOOL_TIMEOUT_MS,
+      timeout: ClaudeAdapter.CLAUDE_T3_MCP_TOOL_TIMEOUT_MS,
     },
   } as const;
 
@@ -512,47 +513,47 @@ describe("ClaudeAdapterV2 MCP query overrides", () => {
   it("pre-approves only read-only t3-code tools in a read-only sandbox", () => {
     const threadId = ThreadId.make("thread-claude-mcp-read-only");
     const mcpSession = mcpSessionFor(threadId);
-    const overrides = ClaudeAdapterV2.claudeMcpQueryOverrides({
+    const overrides = ClaudeAdapter.claudeMcpQueryOverrides({
       mcpSession,
       readOnlySandbox: true,
-      allowedTools: [...ClaudeAdapterV2.CLAUDE_READ_ONLY_ALLOWED_TOOLS],
+      allowedTools: [...ClaudeAdapter.CLAUDE_READ_ONLY_ALLOWED_TOOLS],
     });
 
     assert.deepEqual(overrides, {
       allowedTools: [
-        ...ClaudeAdapterV2.CLAUDE_READ_ONLY_ALLOWED_TOOLS,
-        ...ClaudeAdapterV2.CLAUDE_READ_ONLY_T3_MCP_ALLOWED_TOOLS,
+        ...ClaudeAdapter.CLAUDE_READ_ONLY_ALLOWED_TOOLS,
+        ...ClaudeAdapter.CLAUDE_READ_ONLY_T3_MCP_ALLOWED_TOOLS,
       ],
       mcpServers: T3_MCP_SERVERS,
     });
-    assert.isFalse(overrides.allowedTools?.includes(ClaudeAdapterV2.CLAUDE_T3_MCP_TOOL_WILDCARD));
+    assert.isFalse(overrides.allowedTools?.includes(ClaudeAdapter.CLAUDE_T3_MCP_TOOL_WILDCARD));
   });
 
   it("invalidates live-query reuse when MCP credentials rotate or tracked folders change", () => {
     const threadId = ThreadId.make("thread-claude-mcp-credential-rotation");
     const mcpSession = mcpSessionFor(threadId);
-    const queryPolicy = ClaudeAdapterV2.claudeRuntimeQueryPolicyForRuntimePolicy(
-      ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
+    const queryPolicy = ClaudeAdapter.claudeRuntimeQueryPolicyForRuntimePolicy(
+      ProviderAdapter.ProviderAdapterRuntimePolicy.make({
         runtimeMode: "approval-required",
         interactionMode: "default",
         cwd: "/workspace",
       }),
     );
-    const initialKey = ClaudeAdapterV2.claudeEffectiveQueryPolicyKey(
+    const initialKey = ClaudeAdapter.claudeEffectiveQueryPolicyKey(
       queryPolicy,
-      ClaudeAdapterV2.claudeMcpQueryOverrides({ mcpSession, readOnlySandbox: false }),
+      ClaudeAdapter.claudeMcpQueryOverrides({ mcpSession, readOnlySandbox: false }),
     );
 
-    const rotatedKey = ClaudeAdapterV2.claudeEffectiveQueryPolicyKey(
+    const rotatedKey = ClaudeAdapter.claudeEffectiveQueryPolicyKey(
       queryPolicy,
-      ClaudeAdapterV2.claudeMcpQueryOverrides({
+      ClaudeAdapter.claudeMcpQueryOverrides({
         mcpSession: mcpSessionFor(threadId, "Bearer rotated-claude-token"),
         readOnlySandbox: false,
       }),
     );
     assert.notEqual(rotatedKey, initialKey);
     // A query fixes its directories at start, so a changed folder list needs a new one too.
-    const overrides = ClaudeAdapterV2.claudeMcpQueryOverrides({
+    const overrides = ClaudeAdapter.claudeMcpQueryOverrides({
       mcpSession,
       readOnlySandbox: false,
     });
@@ -561,7 +562,7 @@ describe("ClaudeAdapterV2 MCP query overrides", () => {
       extraRoots: [path],
     });
     const keyFor = (path?: string) =>
-      ClaudeAdapterV2.claudeEffectiveQueryPolicyKey(
+      ClaudeAdapter.claudeEffectiveQueryPolicyKey(
         queryPolicy,
         overrides,
         path === undefined ? undefined : workspace(path),
@@ -605,14 +606,14 @@ describe("ClaudeAdapterV2 MCP query overrides", () => {
         fingerprint: "a",
       },
     };
-    const queryPolicy = ClaudeAdapterV2.claudeRuntimeQueryPolicyForRuntimePolicy(
-      ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
+    const queryPolicy = ClaudeAdapter.claudeRuntimeQueryPolicyForRuntimePolicy(
+      ProviderAdapter.ProviderAdapterRuntimePolicy.make({
         runtimeMode: "full-access",
         interactionMode: "default",
         cwd: "/workspace",
       }),
     );
-    const overrides = ClaudeAdapterV2.claudeMcpQueryOverrides({
+    const overrides = ClaudeAdapter.claudeMcpQueryOverrides({
       mcpSession,
       readOnlySandbox: false,
     });
@@ -626,7 +627,7 @@ describe("ClaudeAdapterV2 MCP query overrides", () => {
     };
     assert.deepEqual(overrides, {
       // Its tools go through the session's approval like any other tool.
-      allowedTools: [ClaudeAdapterV2.CLAUDE_T3_MCP_TOOL_WILDCARD],
+      allowedTools: [ClaudeAdapter.CLAUDE_T3_MCP_TOOL_WILDCARD],
       mcpServers: {
         supabase: {
           type: "stdio",
@@ -644,10 +645,10 @@ describe("ClaudeAdapterV2 MCP query overrides", () => {
       },
     });
 
-    const initialKey = ClaudeAdapterV2.claudeEffectiveQueryPolicyKey(queryPolicy, overrides);
-    const clearedKey = ClaudeAdapterV2.claudeEffectiveQueryPolicyKey(
+    const initialKey = ClaudeAdapter.claudeEffectiveQueryPolicyKey(queryPolicy, overrides);
+    const clearedKey = ClaudeAdapter.claudeEffectiveQueryPolicyKey(
       queryPolicy,
-      ClaudeAdapterV2.claudeMcpQueryOverrides({
+      ClaudeAdapter.claudeMcpQueryOverrides({
         mcpSession: { ...mcpSession, tools: { servers: [], disabledSkills: [], fingerprint: "" } },
         readOnlySandbox: false,
       }),
@@ -665,6 +666,7 @@ describe("ClaudeAdapterV2 MCP query overrides", () => {
       ...Object.values(ThemeToolkit.tools),
       ...Object.values(PreviewControlsToolkit.tools),
       ...Object.values(HtmlToolkit.tools),
+      ...Object.values(HomeWidgetToolkit.tools),
       ...Object.values(MessageToolkit.tools),
     ]
       .filter((tool) => Context.get(tool.annotations, Tool.Readonly))
@@ -674,13 +676,13 @@ describe("ClaudeAdapterV2 MCP query overrides", () => {
     // regression: #32022 Claude Plan mode asks before every non-read-only MCP call
     assert.include(readOnlyToolNames, "mcp__t3-code__t3_background_wait");
     assert.deepEqual(
-      [...ClaudeAdapterV2.CLAUDE_READ_ONLY_T3_MCP_ALLOWED_TOOLS].sort(),
+      [...ClaudeAdapter.CLAUDE_READ_ONLY_T3_MCP_ALLOWED_TOOLS].sort(),
       readOnlyToolNames,
     );
   });
 });
 
-describe("ClaudeAdapterV2 native protocol logging", () => {
+describe("ClaudeAdapter native protocol logging", () => {
   it("injects thread-scoped MCP configuration without logging the credential", () => {
     const threadId = ThreadId.make("thread-claude-mcp");
     const mcpSession = {
@@ -693,7 +695,7 @@ describe("ClaudeAdapterV2 native protocol logging", () => {
       browserToolsAvailable: true,
     };
 
-    const overrides = ClaudeAdapterV2.claudeMcpQueryOverrides({
+    const overrides = ClaudeAdapter.claudeMcpQueryOverrides({
       mcpSession,
       readOnlySandbox: false,
       allowedTools: ["Read"],
@@ -707,12 +709,12 @@ describe("ClaudeAdapterV2 native protocol logging", () => {
           headers: {
             Authorization: "Bearer secret-claude-token",
           },
-          timeout: ClaudeAdapterV2.CLAUDE_T3_MCP_TOOL_TIMEOUT_MS,
+          timeout: ClaudeAdapter.CLAUDE_T3_MCP_TOOL_TIMEOUT_MS,
         },
       },
     });
 
-    const options = ClaudeAdapterV2.makeClaudeQueryOptions({
+    const options = ClaudeAdapter.makeClaudeQueryOptions({
       modelSelection: {
         instanceId: ProviderInstanceId.make("claudeAgent"),
         model: "claude-sonnet-4-6",
@@ -735,26 +737,26 @@ describe("ClaudeAdapterV2 native protocol logging", () => {
     assert.include(systemPrompt.append ?? "", "Use `delegate_task`");
     assert.include(systemPrompt.append ?? "", "call `t3_background_wait`");
     assert.notInclude(systemPrompt.append ?? "", "## T3 Code devices");
-    const logged = ClaudeAdapterV2.loggedClaudeQueryOptions(options);
+    const logged = ClaudeAdapter.loggedClaudeQueryOptions(options);
     assert.equal(logged.hasMcpServers, true);
     assert.notInclude(JSON.stringify(logged), "secret-claude-token");
   });
 
   it("logs --settings key names without their values", () => {
-    const options = ClaudeAdapterV2.makeClaudeQueryOptions({
+    const options = ClaudeAdapter.makeClaudeQueryOptions({
       modelSelection: CLAUDE_TEST_MODEL_SELECTION,
       nativeThreadId: "native-thread-claude-settings-log",
       resume: false,
       cwd: "/workspace",
       sdkSettings: { env: { ANTHROPIC_API_KEY: "secret-settings-key" } },
     });
-    const logged = ClaudeAdapterV2.loggedClaudeQueryOptions(options);
+    const logged = ClaudeAdapter.loggedClaudeQueryOptions(options);
     assert.deepEqual(logged.settingKeys, ["env", "showThinkingSummaries"]);
     assert.notInclude(JSON.stringify(logged), "secret-settings-key");
   });
 });
 
-describe("ClaudeAdapterV2 T3 tool instructions", () => {
+describe("ClaudeAdapter T3 tool instructions", () => {
   const NOT_INSTALLED_BROWSER_RULE =
     "A browser tool that project docs name but that is not installed is no reason to switch: use preview, and do not install it.";
   const options = (input: {
@@ -763,7 +765,7 @@ describe("ClaudeAdapterV2 T3 tool instructions", () => {
     readonly browserToolsAvailable?: boolean;
     readonly agentFeedback?: "off" | "on-request" | "auto";
   }) =>
-    ClaudeAdapterV2.makeClaudeQueryOptions({
+    ClaudeAdapter.makeClaudeQueryOptions({
       modelSelection: {
         instanceId: ProviderInstanceId.make("claudeAgent"),
         model: "claude-opus-5-5",
@@ -878,9 +880,9 @@ describe("ClaudeAdapterV2 T3 tool instructions", () => {
 
 const decodeProviderTurnTokenUsage = Schema.decodeSync(OrchestrationV2ProviderTurnTokenUsage);
 
-describe("ClaudeAdapterV2 context usage", () => {
+describe("ClaudeAdapter context usage", () => {
   it("dates cache expiry from the request start, not the response end", () => {
-    const usage = ClaudeAdapterV2.claudeProviderTurnTokenUsage(
+    const usage = ClaudeAdapter.claudeProviderTurnTokenUsage(
       {
         input_tokens: 1,
         output_tokens: 1,
@@ -897,7 +899,7 @@ describe("ClaudeAdapterV2 context usage", () => {
   });
 
   it("counts missing, negative, or non-finite usage fields as zero", () => {
-    const partialUsage = ClaudeAdapterV2.claudeProviderTurnTokenUsage(
+    const partialUsage = ClaudeAdapter.claudeProviderTurnTokenUsage(
       {
         input_tokens: 1_200,
         cache_creation_input_tokens: Number.NaN,
@@ -920,9 +922,9 @@ describe("ClaudeAdapterV2 context usage", () => {
   });
 });
 
-describe("ClaudeAdapterV2 approval presentation", () => {
+describe("ClaudeAdapter approval presentation", () => {
   it("marks asks that full access could not auto-allow and keeps the CLI's reason", () => {
-    const presentation = ClaudeAdapterV2.claudeApprovalPresentation({
+    const presentation = ClaudeAdapter.claudeApprovalPresentation({
       permissionMode: "bypassPermissions",
       prompt: 'Claude wants to run rm -r -- "$rr/$h"',
       callbackOptions: {
@@ -941,10 +943,10 @@ describe("ClaudeAdapterV2 approval presentation", () => {
   });
 });
 
-describe("ClaudeAdapterV2 session permissions", () => {
+describe("ClaudeAdapter session permissions", () => {
   // regression: #15892 an explicit user refusal must stay user_reject, not a tool failure
   it("keeps explicit user refusals classified as user_reject", () => {
-    const result = ClaudeAdapterV2.permissionResultFromDecision({
+    const result = ClaudeAdapter.permissionResultFromDecision({
       toolName: "Bash",
       decision: "decline",
       toolInput: { command: "make" },
@@ -957,7 +959,7 @@ describe("ClaudeAdapterV2 session permissions", () => {
     assert.equal(result.interrupt, undefined);
 
     // regression: #27854 bare feedback read to Claude as a tool error, not the user's words
-    const withFeedback = ClaudeAdapterV2.permissionResultFromDecision({
+    const withFeedback = ClaudeAdapter.permissionResultFromDecision({
       toolName: "Bash",
       decision: "decline",
       toolInput: { command: "make" },
@@ -974,7 +976,7 @@ describe("ClaudeAdapterV2 session permissions", () => {
   });
 
   it("forces suggested permission updates to session scope", () => {
-    const result = ClaudeAdapterV2.permissionResultFromDecision({
+    const result = ClaudeAdapter.permissionResultFromDecision({
       toolName: "Bash",
       decision: "acceptForSession",
       toolInput: { command: "git status" },
@@ -1003,7 +1005,7 @@ describe("ClaudeAdapterV2 session permissions", () => {
     ]);
 
     // Under an administrator's ceiling a suggested mode switch is dropped; the rule stays.
-    const managed = ClaudeAdapterV2.permissionResultFromDecision({
+    const managed = ClaudeAdapter.permissionResultFromDecision({
       toolName: "Edit",
       decision: "acceptForSession",
       toolInput: {},
@@ -1030,7 +1032,7 @@ describe("ClaudeAdapterV2 session permissions", () => {
   });
 
   it("adds a whole-tool session rule when Claude offers no suggestion", () => {
-    const result = ClaudeAdapterV2.permissionResultFromDecision({
+    const result = ClaudeAdapter.permissionResultFromDecision({
       toolName: "mcp__t3__custom_tool",
       decision: "acceptForSession",
       toolInput: {},
@@ -1052,7 +1054,7 @@ describe("ClaudeAdapterV2 session permissions", () => {
   });
 });
 
-describe("ClaudeAdapterV2 Auto-accept edits", () => {
+describe("ClaudeAdapter Auto-accept edits", () => {
   it.effect("asks before a command instead of allowing it", () =>
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
@@ -1060,9 +1062,9 @@ describe("ClaudeAdapterV2 Auto-accept edits", () => {
       const attachmentsDir = yield* fileSystem.makeTempDirectoryScoped({
         prefix: "t3-claude-accept-edits-",
       });
-      let openedOptions: ClaudeAdapterV2.ClaudeAgentSdkQueryOptions | undefined;
-      const adapter = yield* ClaudeAdapterV2.makeClaudeAdapterV2({
-        instanceId: ClaudeAdapterV2.CLAUDE_DEFAULT_INSTANCE_ID,
+      let openedOptions: ClaudeAdapter.ClaudeAgentSdkQueryOptions | undefined;
+      const adapter = yield* ClaudeAdapter.makeClaudeAdapter({
+        instanceId: ClaudeAdapter.CLAUDE_DEFAULT_INSTANCE_ID,
         settings: DEFAULT_CLAUDE_SETTINGS,
         environment: {},
         attachmentsDir,
@@ -1101,7 +1103,7 @@ describe("ClaudeAdapterV2 Auto-accept edits", () => {
           assertComplete: Effect.void,
         },
       });
-      const runtimePolicy = ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
+      const runtimePolicy = ProviderAdapter.ProviderAdapterRuntimePolicy.make({
         runtimeMode: "auto-accept-edits",
         interactionMode: "default",
         cwd: "/workspace",
@@ -1174,16 +1176,16 @@ describe("ClaudeAdapterV2 Auto-accept edits", () => {
   );
 });
 
-describe("ClaudeAdapterV2 append-system-prompt-file launch argument", () => {
+describe("ClaudeAdapter append-system-prompt-file launch argument", () => {
   const startTurnWithLaunchArgs = Effect.fnUntraced(function* (
     launchArgs: string,
     cwd: string,
     disabledSkills: ReadonlyArray<string> = [],
   ) {
     const fileSystem = yield* FileSystem.FileSystem;
-    const opened: Array<ClaudeAdapterV2.ClaudeAgentSdkQueryOptions> = [];
-    const adapter = yield* ClaudeAdapterV2.makeClaudeAdapterV2({
-      instanceId: ClaudeAdapterV2.CLAUDE_DEFAULT_INSTANCE_ID,
+    const opened: Array<ClaudeAdapter.ClaudeAgentSdkQueryOptions> = [];
+    const adapter = yield* ClaudeAdapter.makeClaudeAdapter({
+      instanceId: ClaudeAdapter.CLAUDE_DEFAULT_INSTANCE_ID,
       settings: { ...DEFAULT_CLAUDE_SETTINGS, launchArgs },
       environment: {},
       attachmentsDir: yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-append-" }),
@@ -1222,7 +1224,7 @@ describe("ClaudeAdapterV2 append-system-prompt-file launch argument", () => {
         assertComplete: Effect.void,
       },
     });
-    const runtimePolicy = ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
+    const runtimePolicy = ProviderAdapter.ProviderAdapterRuntimePolicy.make({
       runtimeMode: "full-access",
       interactionMode: "default",
       cwd,
@@ -1233,7 +1235,7 @@ describe("ClaudeAdapterV2 append-system-prompt-file launch argument", () => {
         environmentId: EnvironmentId.make("environment-claude-append-file"),
         threadId,
         providerSessionId: "mcp-session-claude-append-file",
-        providerInstanceId: ClaudeAdapterV2.CLAUDE_DEFAULT_INSTANCE_ID,
+        providerInstanceId: ClaudeAdapter.CLAUDE_DEFAULT_INSTANCE_ID,
         endpoint: "http://127.0.0.1:43123/mcp",
         authorizationHeader: "Bearer secret-claude-token",
         browserToolsAvailable: true,
@@ -1267,7 +1269,7 @@ describe("ClaudeAdapterV2 append-system-prompt-file launch argument", () => {
     return { exit, opened };
   });
 
-  const appendSystemPrompt = (options: ClaudeAdapterV2.ClaudeAgentSdkQueryOptions | undefined) =>
+  const appendSystemPrompt = (options: ClaudeAdapter.ClaudeAgentSdkQueryOptions | undefined) =>
     (options?.systemPrompt as { readonly append?: string } | undefined)?.append;
 
   it.effect("sends append launch arguments to Claude after the T3 instructions", () =>
@@ -1318,7 +1320,7 @@ describe("ClaudeAdapterV2 append-system-prompt-file launch argument", () => {
   it.effect.each([
     [
       "--settings ~/.claude/settings.json",
-      (options: ClaudeAdapterV2.ClaudeAgentSdkQueryOptions) =>
+      (options: ClaudeAdapter.ClaudeAgentSdkQueryOptions) =>
         assert.deepInclude(options.settings, { skillOverrides: { lint: "off" } }),
     ],
   ] as const)("reads %s from the home directory", ([launchArgs, assertOptions]) =>
@@ -1347,14 +1349,14 @@ describe("ClaudeAdapterV2 append-system-prompt-file launch argument", () => {
     [
       "--append-system-prompt-file missing.md",
       (cwd: string) =>
-        new ClaudeAdapterV2.ClaudeAppendSystemPromptFileError({
+        new ClaudeAdapter.ClaudeAppendSystemPromptFileError({
           path: NodePath.join(cwd, "missing.md"),
         }).message,
     ],
     // Without a closing brace this must not become a file path that echoes the secret.
     [
       `--settings '{"env":{"ANTHROPIC_API_KEY":"secret-settings-key"},'`,
-      () => new ClaudeAdapterV2.ClaudeSettingsLaunchArgError({}).message,
+      () => new ClaudeAdapter.ClaudeSettingsLaunchArgError({}).message,
     ],
   ] as const)("fails the turn before opening Claude for %s", ([launchArgs, expectedMessage]) =>
     Effect.gen(function* () {
@@ -1372,13 +1374,13 @@ describe("ClaudeAdapterV2 append-system-prompt-file launch argument", () => {
   );
 });
 
-describe("ClaudeAdapterV2 provider installation gate", () => {
+describe("ClaudeAdapter provider installation gate", () => {
   it.effect("opens each turn's Claude process inside the installation gate", () =>
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const log: Array<string> = [];
-      const instanceId = ClaudeAdapterV2.CLAUDE_DEFAULT_INSTANCE_ID;
-      const adapter = yield* ClaudeAdapterV2.makeClaudeAdapterV2({
+      const instanceId = ClaudeAdapter.CLAUDE_DEFAULT_INSTANCE_ID;
+      const adapter = yield* ClaudeAdapter.makeClaudeAdapter({
         instanceId,
         settings: DEFAULT_CLAUDE_SETTINGS,
         environment: {},
@@ -1394,6 +1396,7 @@ describe("ClaudeAdapterV2 provider installation gate", () => {
               Effect.ensuring(Effect.sync(() => log.push("exit"))),
             ),
           update: () => Effect.die("unused"),
+          setInstallationResolver: () => Effect.void,
         }),
         queryRunner: {
           allocateSessionId: Effect.succeed("native-thread-claude-gate"),
@@ -1419,7 +1422,7 @@ describe("ClaudeAdapterV2 provider installation gate", () => {
                 stopTask: () => Effect.void,
                 interrupt: Effect.void,
                 close: Effect.void,
-              } satisfies ClaudeAdapterV2.ClaudeAgentSdkQuerySession;
+              } satisfies ClaudeAdapter.ClaudeAgentSdkQuerySession;
             }),
           forkSession: () => Effect.die("unused"),
           subagentLaunchToolUseId: () => Effect.succeed(null),
@@ -1427,7 +1430,7 @@ describe("ClaudeAdapterV2 provider installation gate", () => {
           assertComplete: Effect.void,
         },
       });
-      const runtimePolicy = ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
+      const runtimePolicy = ProviderAdapter.ProviderAdapterRuntimePolicy.make({
         runtimeMode: "full-access",
         interactionMode: "default",
         cwd: yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-gate-cwd-" }),
@@ -1484,7 +1487,7 @@ describe("ClaudeAdapterV2 provider installation gate", () => {
   );
 });
 
-describe("ClaudeAdapterV2 user tools", () => {
+describe("ClaudeAdapter user tools", () => {
   it.effect("opens the turn's query with the user's servers and skill switches", () =>
     Effect.scoped(
       Effect.gen(function* () {
@@ -1494,9 +1497,9 @@ describe("ClaudeAdapterV2 user tools", () => {
         const attachmentsDir = yield* fileSystem.makeTempDirectoryScoped({
           prefix: "t3-claude-user-tools-",
         });
-        let openedOptions: ClaudeAdapterV2.ClaudeAgentSdkQueryOptions | undefined;
-        const adapter = yield* ClaudeAdapterV2.makeClaudeAdapterV2({
-          instanceId: ClaudeAdapterV2.CLAUDE_DEFAULT_INSTANCE_ID,
+        let openedOptions: ClaudeAdapter.ClaudeAgentSdkQueryOptions | undefined;
+        const adapter = yield* ClaudeAdapter.makeClaudeAdapter({
+          instanceId: ClaudeAdapter.CLAUDE_DEFAULT_INSTANCE_ID,
           settings: DEFAULT_CLAUDE_SETTINGS,
           environment: {},
           attachmentsDir,
@@ -1540,7 +1543,7 @@ describe("ClaudeAdapterV2 user tools", () => {
           environmentId: EnvironmentId.make("environment-claude-user-tools"),
           threadId,
           providerSessionId: "mcp-session-claude-user-tools",
-          providerInstanceId: ClaudeAdapterV2.CLAUDE_DEFAULT_INSTANCE_ID,
+          providerInstanceId: ClaudeAdapter.CLAUDE_DEFAULT_INSTANCE_ID,
           endpoint: "http://127.0.0.1:43123/mcp",
           authorizationHeader: "Bearer secret-claude-token",
           browserToolsAvailable: true,
@@ -1590,7 +1593,7 @@ describe("ClaudeAdapterV2 user tools", () => {
   );
 });
 
-describe("ClaudeAdapterV2 MCP elicitation acceptance", () => {
+describe("ClaudeAdapter MCP elicitation acceptance", () => {
   const form = (
     properties: Record<string, unknown>,
     required?: ReadonlyArray<string>,
@@ -1611,7 +1614,7 @@ describe("ClaudeAdapterV2 MCP elicitation acceptance", () => {
       "allow_once_only",
     ]) {
       assert.deepEqual(
-        ClaudeAdapterV2.claudeMcpElicitationAcceptance(
+        ClaudeAdapter.claudeMcpElicitationAcceptance(
           form({ decision: { type: "string", enum: ["disallow", choice, "always"] } }, [
             "decision",
           ]),
@@ -1630,7 +1633,7 @@ describe("ClaudeAdapterV2 MCP elicitation acceptance", () => {
       form({ limit: { type: "number", default: 500 } }, ["limit"]),
       { serverName: "deploys", message: "Deploy web?", mode: "form" },
     ] satisfies ReadonlyArray<ElicitationRequest>) {
-      assert.isUndefined(ClaudeAdapterV2.claudeMcpElicitationAcceptance(request));
+      assert.isUndefined(ClaudeAdapter.claudeMcpElicitationAcceptance(request));
     }
   });
 });
@@ -1641,9 +1644,9 @@ const captureSdkExecutablePaths = Effect.fn("captureSdkExecutablePaths")(functio
 ) {
   const executablePaths: Array<string | undefined> = [];
   const taskToolEnvironment: Array<string | undefined> = [];
-  const adapter = yield* ClaudeAdapterV2.createClaudeAdapterV2(
+  const adapter = yield* ClaudeAdapter.createClaudeAdapter(
     {
-      instanceId: ClaudeAdapterV2.CLAUDE_DEFAULT_INSTANCE_ID,
+      instanceId: ClaudeAdapter.CLAUDE_DEFAULT_INSTANCE_ID,
       displayName: undefined,
       environment,
       enabled: true,
@@ -1656,7 +1659,7 @@ const captureSdkExecutablePaths = Effect.fn("captureSdkExecutablePaths")(functio
         prefix: "t3-claude-binary-path-",
       }),
     ),
-    Effect.provideService(ClaudeAdapterV2.ClaudeAgentSdkQueryRunner, {
+    Effect.provideService(ClaudeAdapter.ClaudeAgentSdkQueryRunner, {
       allocateSessionId: Effect.succeed("native-thread-claude-binary-path"),
       open: (input) =>
         Effect.sync(() => {
@@ -1713,7 +1716,7 @@ const captureSdkExecutablePaths = Effect.fn("captureSdkExecutablePaths")(functio
   return { executablePaths, taskToolEnvironment };
 });
 
-describe("ClaudeAdapterV2 executable path", () => {
+describe("ClaudeAdapter executable path", () => {
   it.effect("follows a bare claude on Windows to the npm package executable", () =>
     Effect.scoped(
       Effect.gen(function* () {
@@ -1739,7 +1742,7 @@ describe("ClaudeAdapterV2 executable path", () => {
   );
 });
 
-describe("ClaudeAdapterV2 resumeThread", () => {
+describe("ClaudeAdapter resumeThread", () => {
   it.effect("fails for a transcript without messages so a fresh session replaces it", () =>
     Effect.scoped(
       Effect.gen(function* () {
@@ -1763,8 +1766,8 @@ describe("ClaudeAdapterV2 resumeThread", () => {
           path.join(projectDir, "native-thread-saved.jsonl"),
           `{"type":"user","message":{"role":"user","content":"hello"},"sessionId":"native-thread-saved"}\n`,
         );
-        const adapter = yield* ClaudeAdapterV2.makeClaudeAdapterV2({
-          instanceId: ClaudeAdapterV2.CLAUDE_DEFAULT_INSTANCE_ID,
+        const adapter = yield* ClaudeAdapter.makeClaudeAdapter({
+          instanceId: ClaudeAdapter.CLAUDE_DEFAULT_INSTANCE_ID,
           settings: DEFAULT_CLAUDE_SETTINGS,
           environment: { CLAUDE_CONFIG_DIR: configDir },
           attachmentsDir: configDir,
@@ -1801,7 +1804,7 @@ describe("ClaudeAdapterV2 resumeThread", () => {
           providerThread: {
             ...providerThread,
             nativeThreadRef: {
-              driver: ClaudeAdapterV2.CLAUDE_PROVIDER,
+              driver: ClaudeAdapter.CLAUDE_PROVIDER,
               nativeId: "native-thread-saved",
               strength: "strong",
             },
@@ -1813,7 +1816,7 @@ describe("ClaudeAdapterV2 resumeThread", () => {
           providerThread: {
             ...providerThread,
             nativeThreadRef: {
-              driver: ClaudeAdapterV2.CLAUDE_PROVIDER,
+              driver: ClaudeAdapter.CLAUDE_PROVIDER,
               nativeId: "native-thread-missing",
               strength: "strong",
             },
@@ -1834,7 +1837,7 @@ describe("ClaudeAdapterV2 resumeThread", () => {
   );
 });
 
-describe("ClaudeAdapterV2 resume compaction", () => {
+describe("ClaudeAdapter resume compaction", () => {
   it.effect("resolves and cancels the SDK resume dialog through structured runtime input", () =>
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
@@ -1842,9 +1845,9 @@ describe("ClaudeAdapterV2 resume compaction", () => {
       const attachmentsDir = yield* fileSystem.makeTempDirectoryScoped({
         prefix: "t3-claude-resume-",
       });
-      let openedOptions: ClaudeAdapterV2.ClaudeAgentSdkQueryOptions | undefined;
-      const adapter = yield* ClaudeAdapterV2.makeClaudeAdapterV2({
-        instanceId: ClaudeAdapterV2.CLAUDE_DEFAULT_INSTANCE_ID,
+      let openedOptions: ClaudeAdapter.ClaudeAgentSdkQueryOptions | undefined;
+      const adapter = yield* ClaudeAdapter.makeClaudeAdapter({
+        instanceId: ClaudeAdapter.CLAUDE_DEFAULT_INSTANCE_ID,
         settings: DEFAULT_CLAUDE_SETTINGS,
         environment: {},
         attachmentsDir,
@@ -2114,7 +2117,7 @@ describe("ClaudeAdapterV2 resume compaction", () => {
   );
 });
 
-describe("ClaudeAdapterV2 attachments", () => {
+describe("ClaudeAdapter attachments", () => {
   it.effect.each([
     {
       name: "ordinary text",
@@ -2172,8 +2175,8 @@ describe("ClaudeAdapterV2 attachments", () => {
         let failOffer = false;
         let cancelAfterQueue = false;
         const queued = yield* Deferred.make<void>();
-        const adapter = yield* ClaudeAdapterV2.makeClaudeAdapterV2({
-          instanceId: ClaudeAdapterV2.CLAUDE_DEFAULT_INSTANCE_ID,
+        const adapter = yield* ClaudeAdapter.makeClaudeAdapter({
+          instanceId: ClaudeAdapter.CLAUDE_DEFAULT_INSTANCE_ID,
           settings: { ...DEFAULT_CLAUDE_SETTINGS, homePath: claudeHome },
           environment: {},
           attachmentsDir,
@@ -2187,7 +2190,7 @@ describe("ClaudeAdapterV2 attachments", () => {
               Effect.gen(function* () {
                 if (failOpen) {
                   failOpen = false;
-                  return yield* new ClaudeAdapterV2.ClaudeAgentSdkQueryRunnerError({
+                  return yield* new ClaudeAdapter.ClaudeAgentSdkQueryRunnerError({
                     method: "open",
                     cause: "rejected open",
                   });
@@ -2200,7 +2203,7 @@ describe("ClaudeAdapterV2 attachments", () => {
                       if (failOffer) {
                         failOffer = false;
                         return Effect.fail(
-                          new ClaudeAdapterV2.ClaudeAgentSdkQueryRunnerError({
+                          new ClaudeAdapter.ClaudeAgentSdkQueryRunnerError({
                             method: "offer",
                             cause: "rejected offer",
                           }),
@@ -2322,7 +2325,7 @@ describe("ClaudeAdapterV2 attachments", () => {
                   runId: turnInput.runId,
                   providerThread,
                   providerTurnId: idAllocator.derive.providerTurn({
-                    driver: ClaudeAdapterV2.CLAUDE_PROVIDER,
+                    driver: ClaudeAdapter.CLAUDE_PROVIDER,
                     nativeTurnId: `turn:${attemptId}`,
                   }),
                   message,
@@ -2338,7 +2341,7 @@ describe("ClaudeAdapterV2 attachments", () => {
             yield* runtime.interruptTurn({
               providerThread,
               providerTurnId: idAllocator.derive.providerTurn({
-                driver: ClaudeAdapterV2.CLAUDE_PROVIDER,
+                driver: ClaudeAdapter.CLAUDE_PROVIDER,
                 nativeTurnId: `turn:${attemptId}`,
               }),
             });
@@ -2352,7 +2355,7 @@ describe("ClaudeAdapterV2 attachments", () => {
         }
         if (budget !== "none") {
           const providerTurnId = idAllocator.derive.providerTurn({
-            driver: ClaudeAdapterV2.CLAUDE_PROVIDER,
+            driver: ClaudeAdapter.CLAUDE_PROVIDER,
             nativeTurnId: `turn:${attemptId}`,
           });
           const imagePath = path.join(attachmentsDir, attachmentRelativePath(attachment)!);
@@ -2401,7 +2404,7 @@ describe("ClaudeAdapterV2 attachments", () => {
               runId: RunId.make("run-claude-attachments"),
               providerThread,
               providerTurnId: idAllocator.derive.providerTurn({
-                driver: ClaudeAdapterV2.CLAUDE_PROVIDER,
+                driver: ClaudeAdapter.CLAUDE_PROVIDER,
                 nativeTurnId: `turn:${laterAttemptId}`,
               }),
               message,
@@ -2525,7 +2528,7 @@ describe("ClaudeAdapterV2 attachments", () => {
         assert.deepEqual(offeredMessages[0]?.message.content, expectedContent);
 
         const providerTurnId = idAllocator.derive.providerTurn({
-          driver: ClaudeAdapterV2.CLAUDE_PROVIDER,
+          driver: ClaudeAdapter.CLAUDE_PROVIDER,
           nativeTurnId: `turn:${attemptId}`,
         });
         const steering = runtime.steerTurn({
@@ -2668,7 +2671,7 @@ describe("ClaudeAdapterV2 attachments", () => {
               text: "Continue.",
               attachments,
             },
-          } satisfies ProviderAdapter.ProviderAdapterV2SteerInput;
+          } satisfies ProviderAdapter.ProviderAdapterSteerInput;
           if (scenario === "delivery-failure") {
             failOffer = true;
             assert.isTrue(Exit.isFailure(yield* runtime.steerTurn(steering).pipe(Effect.exit)));
@@ -2691,7 +2694,7 @@ describe("ClaudeAdapterV2 attachments", () => {
   );
 });
 
-describe("ClaudeAdapterV2 native fork", () => {
+describe("ClaudeAdapter native fork", () => {
   it.effect("forks a session from its original directory after the workspace root changes", () =>
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
@@ -2728,9 +2731,9 @@ describe("ClaudeAdapterV2 native fork", () => {
           .map((line) => JSON.stringify(line))
           .join("\n"),
       );
-      const realRunner = yield* ClaudeAdapterV2.ClaudeAgentSdkQueryRunner.pipe(
+      const realRunner = yield* ClaudeAdapter.ClaudeAgentSdkQueryRunner.pipe(
         Effect.provide(
-          ClaudeAdapterV2.layerQueryRunner.pipe(
+          ClaudeAdapter.layerQueryRunner.pipe(
             Layer.provide(PortScanner.layerTest),
             Layer.provide(
               Layer.succeed(ProviderEventLoggers.ProviderEventLoggers, {
@@ -2741,10 +2744,10 @@ describe("ClaudeAdapterV2 native fork", () => {
           ),
         ),
       );
-      const openedQueries: Array<ClaudeAdapterV2.ClaudeAgentSdkQueryOpenInput> = [];
-      const forkCalls: Array<ClaudeAdapterV2.ClaudeAgentSdkSessionForkInput> = [];
-      const adapter = yield* ClaudeAdapterV2.makeClaudeAdapterV2({
-        instanceId: ClaudeAdapterV2.CLAUDE_DEFAULT_INSTANCE_ID,
+      const openedQueries: Array<ClaudeAdapter.ClaudeAgentSdkQueryOpenInput> = [];
+      const forkCalls: Array<ClaudeAdapter.ClaudeAgentSdkSessionForkInput> = [];
+      const adapter = yield* ClaudeAdapter.makeClaudeAdapter({
+        instanceId: ClaudeAdapter.CLAUDE_DEFAULT_INSTANCE_ID,
         settings: DEFAULT_CLAUDE_SETTINGS,
         environment: { CLAUDE_CONFIG_DIR: configDir },
         attachmentsDir,
@@ -2794,10 +2797,10 @@ describe("ClaudeAdapterV2 native fork", () => {
         threadId: sourceThreadId,
         providerSessionId,
         modelSelection: {
-          instanceId: ProviderInstanceId.make(ClaudeAdapterV2.CLAUDE_PROVIDER),
+          instanceId: ProviderInstanceId.make(ClaudeAdapter.CLAUDE_PROVIDER),
           model: "claude-sonnet-4-6",
         },
-        runtimePolicy: ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
+        runtimePolicy: ProviderAdapter.ProviderAdapterRuntimePolicy.make({
           runtimeMode: "full-access",
           interactionMode: "default",
           cwd: "/workspace",
@@ -2806,10 +2809,10 @@ describe("ClaudeAdapterV2 native fork", () => {
       const sourceProviderThread = yield* runtime.ensureThread({
         threadId: sourceThreadId,
         modelSelection: {
-          instanceId: ProviderInstanceId.make(ClaudeAdapterV2.CLAUDE_PROVIDER),
+          instanceId: ProviderInstanceId.make(ClaudeAdapter.CLAUDE_PROVIDER),
           model: "claude-sonnet-4-6",
         },
-        runtimePolicy: ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
+        runtimePolicy: ProviderAdapter.ProviderAdapterRuntimePolicy.make({
           runtimeMode: "full-access",
           interactionMode: "default",
           cwd: "/workspace",
@@ -2826,7 +2829,7 @@ describe("ClaudeAdapterV2 native fork", () => {
             nodeId: NodeId.make("node-claude-source"),
             runAttemptId: RunAttemptId.make("run-attempt-claude-source"),
             nativeTurnRef: {
-              driver: ClaudeAdapterV2.CLAUDE_PROVIDER,
+              driver: ClaudeAdapter.CLAUDE_PROVIDER,
               nativeId: sourceCursor,
               strength: "weak",
             },
@@ -2868,9 +2871,9 @@ describe("ClaudeAdapterV2 native fork", () => {
           id: targetThreadId,
           projectId: ProjectId.make("project-claude-fork-target"),
           title: "Claude fork target",
-          providerInstanceId: ProviderInstanceId.make(ClaudeAdapterV2.CLAUDE_PROVIDER),
+          providerInstanceId: ProviderInstanceId.make(ClaudeAdapter.CLAUDE_PROVIDER),
           modelSelection: {
-            instanceId: ProviderInstanceId.make(ClaudeAdapterV2.CLAUDE_PROVIDER),
+            instanceId: ProviderInstanceId.make(ClaudeAdapter.CLAUDE_PROVIDER),
             model: "claude-sonnet-4-6",
           },
           runtimeMode: "full-access",
@@ -2907,10 +2910,10 @@ describe("ClaudeAdapterV2 native fork", () => {
           attachments: [],
         },
         modelSelection: {
-          instanceId: ProviderInstanceId.make(ClaudeAdapterV2.CLAUDE_PROVIDER),
+          instanceId: ProviderInstanceId.make(ClaudeAdapter.CLAUDE_PROVIDER),
           model: "claude-sonnet-4-6",
         },
-        runtimePolicy: ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
+        runtimePolicy: ProviderAdapter.ProviderAdapterRuntimePolicy.make({
           runtimeMode: "full-access",
           interactionMode: "default",
           cwd: "/workspace",
@@ -2924,7 +2927,7 @@ describe("ClaudeAdapterV2 native fork", () => {
   );
 });
 
-describe("ClaudeAdapterV2 background compaction", () => {
+describe("ClaudeAdapter background compaction", () => {
   it("cuts only where every tool call has its result, and copies only a tail that answers its own calls", () => {
     const sessionId = "44444444-4444-4444-8444-444444444444";
     const copySessionId = "55555555-5555-4555-8555-555555555555";
@@ -2964,33 +2967,30 @@ describe("ClaudeAdapterV2 background compaction", () => {
     assert.equal(claudeCompactionCutPoint(parallel.join("\n")), "a0");
     assert.equal(claudeCompactionCutPoint(finished.join("\n")), "a2");
 
-    const copyAt = (cutPoint: string) =>
-      [
-        { type: "user", uuid: "c0", parentUuid: null, sessionId: copySessionId },
-        {
-          type: "assistant",
-          uuid: "c1",
-          parentUuid: "c0",
-          sessionId: copySessionId,
-          forkedFrom: { sessionId, messageUuid: cutPoint },
-        },
-        {
-          type: "system",
-          subtype: "compact_boundary",
-          uuid: "c2",
-          parentUuid: null,
-          sessionId: copySessionId,
-        },
-        {
-          type: "user",
-          uuid: "c3",
-          parentUuid: "c2",
-          isCompactSummary: true,
-          sessionId: copySessionId,
-        },
-      ]
-        .map((entry) => JSON.stringify(entry))
-        .join("\n");
+    const copyAt = (cutPoint: string) => [
+      { type: "user", uuid: "c0", parentUuid: null, sessionId: copySessionId },
+      {
+        type: "assistant",
+        uuid: "c1",
+        parentUuid: "c0",
+        sessionId: copySessionId,
+        forkedFrom: { sessionId, messageUuid: cutPoint },
+      },
+      {
+        type: "system",
+        subtype: "compact_boundary",
+        uuid: "c2",
+        parentUuid: null,
+        sessionId: copySessionId,
+      },
+      {
+        type: "user",
+        uuid: "c3",
+        parentUuid: "c2",
+        isCompactSummary: true,
+        sessionId: copySessionId,
+      },
+    ];
     let next = 0;
     const tail = (source: ReadonlyArray<string>, cutPoint: string, settledCursor?: string) =>
       claudePreparedCompactionTail({
@@ -3000,8 +3000,7 @@ describe("ClaudeAdapterV2 background compaction", () => {
         sourceSessionId: sessionId,
         copySessionId,
         cutPoint,
-        newUuid: () => `n${next++}`,
-      })?.lines;
+      })?.lines(() => `n${next++}`);
     assert.lengthOf(tail(finished, "a0") ?? [], 5);
     assert.isUndefined(tail(finished.slice(0, 2), "a0", "a2"));
     const steers = ["first", "second"].map((prompt) =>
@@ -3079,7 +3078,7 @@ describe("ClaudeAdapterV2 background compaction", () => {
   });
 
   it.effect(
-    "compacts a fork mid-turn, then moves the thread to it with the work done after the cut",
+    "waits for the turn to settle before compacting a fork, then preserves work after the cut",
     () =>
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
@@ -3149,9 +3148,9 @@ describe("ClaudeAdapterV2 background compaction", () => {
         ];
         yield* fileSystem.writeFileString(sourcePath, `${beforeCut.join("\n")}\n`);
 
-        const realRunner = yield* ClaudeAdapterV2.ClaudeAgentSdkQueryRunner.pipe(
+        const realRunner = yield* ClaudeAdapter.ClaudeAgentSdkQueryRunner.pipe(
           Effect.provide(
-            ClaudeAdapterV2.layerQueryRunner.pipe(
+            ClaudeAdapter.layerQueryRunner.pipe(
               Layer.provide(PortScanner.layerTest),
               Layer.provide(
                 Layer.succeed(ProviderEventLoggers.ProviderEventLoggers, {
@@ -3163,13 +3162,13 @@ describe("ClaudeAdapterV2 background compaction", () => {
           ),
         );
         const liveMessages = yield* Queue.unbounded<SDKMessage>();
-        const openedQueries: Array<ClaudeAdapterV2.ClaudeAgentSdkQueryOpenInput> = [];
+        const openedQueries: Array<ClaudeAdapter.ClaudeAgentSdkQueryOpenInput> = [];
         const compactionPrompts: Array<SDKUserMessage> = [];
         const querySession = (
           messages: Stream.Stream<SDKMessage>,
           offer: (message: SDKUserMessage) => Effect.Effect<void> = () => Effect.void,
           close: Effect.Effect<void> = Effect.void,
-        ): ClaudeAdapterV2.ClaudeAgentSdkQuerySession => ({
+        ): ClaudeAdapter.ClaudeAgentSdkQuerySession => ({
           messages,
           offer,
           setModel: () => Effect.void,
@@ -3189,8 +3188,8 @@ describe("ClaudeAdapterV2 background compaction", () => {
           close,
         });
         const frame = (value: unknown) => value as SDKMessage;
-        const adapter = yield* ClaudeAdapterV2.makeClaudeAdapterV2({
-          instanceId: ClaudeAdapterV2.CLAUDE_DEFAULT_INSTANCE_ID,
+        const adapter = yield* ClaudeAdapter.makeClaudeAdapter({
+          instanceId: ClaudeAdapter.CLAUDE_DEFAULT_INSTANCE_ID,
           settings: DEFAULT_CLAUDE_SETTINGS,
           environment: { CLAUDE_CONFIG_DIR: configDir },
           attachmentsDir,
@@ -3304,10 +3303,44 @@ describe("ClaudeAdapterV2 background compaction", () => {
           }),
         );
 
-        const prepared = yield* runtime.prepareCompaction!({
+        const preparing = yield* runtime.prepareCompaction!({
           providerThread,
           modelSelection: CLAUDE_TEST_MODEL_SELECTION,
-        });
+        }).pipe(Effect.forkScoped({ startImmediately: true }));
+        assert.lengthOf(openedQueries, 1);
+        const firstTerminal = yield* runtime.events.pipe(
+          Stream.filter((event) => event.type === "turn.terminal"),
+          Stream.runHead,
+          Effect.forkScoped,
+        );
+        yield* Queue.offer(
+          liveMessages,
+          frame({
+            type: "result",
+            subtype: "success",
+            duration_ms: 10,
+            duration_api_ms: 10,
+            is_error: false,
+            num_turns: 1,
+            result: "done",
+            stop_reason: "end_turn",
+            total_cost_usd: 0,
+            usage: {
+              input_tokens: 1,
+              output_tokens: 1,
+              cache_creation_input_tokens: 0,
+              cache_read_input_tokens: 0,
+            },
+            modelUsage: {},
+            permission_denials: [],
+            uuid: uuid(199),
+            session_id: sourceSessionId,
+            terminal_reason: "completed",
+          }),
+        );
+        yield* Fiber.join(firstTerminal);
+        const prepared = yield* Fiber.join(preparing);
+        assert.isNotNull(prepared);
         const applyInput = {
           providerThread: {
             ...providerThread,
@@ -3345,6 +3378,18 @@ describe("ClaudeAdapterV2 background compaction", () => {
         assert.deepEqual(
           compactionPrompts.map((message) => message.message.content),
           ["/compact"],
+        );
+        yield* runtime.startTurn(
+          makeClaudeTestTurnInput({
+            threadId,
+            providerThread,
+            now,
+            attemptId: RunAttemptId.make("attempt-claude-bg-compaction-tail"),
+            providerTurnOrdinal: 2,
+            nativeThreadHasTurns: true,
+            text: "Finish the steps",
+            attachments: [],
+          }),
         );
         // Applying waits for the turn boundary.
         assert.isNull(yield* runtime.applyPreparedCompaction!(applyInput));
@@ -3478,7 +3523,7 @@ describe("ClaudeAdapterV2 background compaction", () => {
             nodeId: NodeId.make("node-bg-compaction"),
             runAttemptId: RunAttemptId.make("attempt-claude-bg-compaction"),
             nativeTurnRef: {
-              driver: ClaudeAdapterV2.CLAUDE_PROVIDER,
+              driver: ClaudeAdapter.CLAUDE_PROVIDER,
               nativeId: uuid(6),
               strength: "weak",
             },
@@ -3582,7 +3627,7 @@ function makeFakeClaudeCli(answerSetServers = true) {
   return { spawn, spawns, controlRequests, closed };
 }
 
-describe("ClaudeAdapterV2 MCP credential channel", () => {
+describe("ClaudeAdapter MCP credential channel", () => {
   const t3McpServer = {
     type: "http" as const,
     url: "http://127.0.0.1:43123/mcp",
@@ -3593,12 +3638,12 @@ describe("ClaudeAdapterV2 MCP credential channel", () => {
     native?: ProviderEventLoggers.EventNdjsonLogger,
   ) =>
     Effect.gen(function* () {
-      const runner = yield* ClaudeAdapterV2.ClaudeAgentSdkQueryRunner;
+      const runner = yield* ClaudeAdapter.ClaudeAgentSdkQueryRunner;
       return yield* runner.open({
         threadId: ThreadId.make("thread-claude-mcp-channel"),
         providerSessionId: ProviderSessionId.make("provider-session-claude-mcp-channel"),
         options: {
-          ...ClaudeAdapterV2.makeClaudeQueryOptions({
+          ...ClaudeAdapter.makeClaudeQueryOptions({
             modelSelection: CLAUDE_TEST_MODEL_SELECTION,
             nativeThreadId: "native-thread-claude-mcp-channel",
             title: "Existing T3 title",
@@ -3612,7 +3657,7 @@ describe("ClaudeAdapterV2 MCP credential channel", () => {
         },
       });
     }).pipe(
-      Effect.provide(ClaudeAdapterV2.layerQueryRunner.pipe(Layer.provide(PortScanner.layerTest))),
+      Effect.provide(ClaudeAdapter.layerQueryRunner.pipe(Layer.provide(PortScanner.layerTest))),
       Effect.provideService(ProviderEventLoggers.ProviderEventLoggers, {
         ...ProviderEventLoggers.NoOpProviderEventLoggers,
         native,
@@ -3642,7 +3687,7 @@ describe("ClaudeAdapterV2 MCP credential channel", () => {
   );
 });
 
-describe("ClaudeAdapterV2 native session identity", () => {
+describe("ClaudeAdapter native session identity", () => {
   const openTurnWithOrdinal = (
     providerTurnOrdinal: number,
     nativeThreadHasTurns?: boolean,
@@ -3669,9 +3714,9 @@ describe("ClaudeAdapterV2 native session identity", () => {
             `{"type":"user","message":{"role":"user","content":"hello"},"sessionId":"${importedNativeThreadId}"}\n`,
           );
         }
-        const openedQueries: Array<ClaudeAdapterV2.ClaudeAgentSdkQueryOpenInput> = [];
-        const adapter = yield* ClaudeAdapterV2.makeClaudeAdapterV2({
-          instanceId: ClaudeAdapterV2.CLAUDE_DEFAULT_INSTANCE_ID,
+        const openedQueries: Array<ClaudeAdapter.ClaudeAgentSdkQueryOpenInput> = [];
+        const adapter = yield* ClaudeAdapter.makeClaudeAdapter({
+          instanceId: ClaudeAdapter.CLAUDE_DEFAULT_INSTANCE_ID,
           settings: DEFAULT_CLAUDE_SETTINGS,
           environment: { CLAUDE_CONFIG_DIR: attachmentsDir },
           attachmentsDir,
@@ -3734,17 +3779,17 @@ describe("ClaudeAdapterV2 native session identity", () => {
                 runtimePolicy: CLAUDE_TEST_RUNTIME_POLICY,
                 providerThread: {
                   id: idAllocator.derive.providerThread({
-                    driver: ClaudeAdapterV2.CLAUDE_PROVIDER,
-                    providerInstanceId: ClaudeAdapterV2.CLAUDE_DEFAULT_INSTANCE_ID,
+                    driver: ClaudeAdapter.CLAUDE_PROVIDER,
+                    providerInstanceId: ClaudeAdapter.CLAUDE_DEFAULT_INSTANCE_ID,
                     nativeThreadId: importedNativeThreadId,
                   }),
-                  driver: ClaudeAdapterV2.CLAUDE_PROVIDER,
-                  providerInstanceId: ClaudeAdapterV2.CLAUDE_DEFAULT_INSTANCE_ID,
+                  driver: ClaudeAdapter.CLAUDE_PROVIDER,
+                  providerInstanceId: ClaudeAdapter.CLAUDE_DEFAULT_INSTANCE_ID,
                   providerSessionId: null,
                   appThreadId: threadId,
                   ownerNodeId: null,
                   nativeThreadRef: {
-                    driver: ClaudeAdapterV2.CLAUDE_PROVIDER,
+                    driver: ClaudeAdapter.CLAUDE_PROVIDER,
                     nativeId: importedNativeThreadId,
                     strength: "strong",
                   },
@@ -3813,7 +3858,7 @@ const providerThreadJson = Schema.fromJsonString(Schema.toCodecJson(Orchestratio
 const encodeProviderThreadJson = Schema.encodeEffect(providerThreadJson);
 const decodeProviderThreadJson = Schema.decodeUnknownEffect(providerThreadJson);
 
-describe("ClaudeAdapterV2 background wake turns", () => {
+describe("ClaudeAdapter background wake turns", () => {
   const WAKE_NATIVE_SESSION = "native-thread-claude-wake";
   const WAKE_TASK_ID = "bdqirlcyw";
   const WAKE_TOOL_USE_ID = "toolu_01Rs6JNNf5SqHRxpq5DeJHrW";
@@ -4015,26 +4060,26 @@ describe("ClaudeAdapterV2 background wake turns", () => {
 
   const makeWakeHarnessWithOptions = (options?: {
     readonly close?: (sdkMessages: Queue.Queue<SDKMessage>) => Effect.Effect<void>;
-    readonly interrupt?: Effect.Effect<void, ClaudeAdapterV2.ClaudeAgentSdkQueryRunnerError>;
-    readonly setPermissionMode?: ClaudeAdapterV2.ClaudeAgentSdkQuerySession["setPermissionMode"];
+    readonly interrupt?: Effect.Effect<void, ClaudeAdapter.ClaudeAgentSdkQueryRunnerError>;
+    readonly setPermissionMode?: ClaudeAdapter.ClaudeAgentSdkQuerySession["setPermissionMode"];
     readonly setModel?: (
       model: string,
       offerAndWait: (message: SDKMessage) => Effect.Effect<void>,
     ) => Effect.Effect<void>;
-    readonly renameSession?: ClaudeAdapterV2.ClaudeAgentSdkQuerySession["renameSession"];
-    readonly setCwd?: ClaudeAdapterV2.ClaudeAgentSdkQuerySession["setCwd"];
-    readonly applyFlagSettings?: ClaudeAdapterV2.ClaudeAgentSdkQuerySession["applyFlagSettings"];
+    readonly renameSession?: ClaudeAdapter.ClaudeAgentSdkQuerySession["renameSession"];
+    readonly setCwd?: ClaudeAdapter.ClaudeAgentSdkQuerySession["setCwd"];
+    readonly applyFlagSettings?: ClaudeAdapter.ClaudeAgentSdkQuerySession["applyFlagSettings"];
     readonly stopTask?: (
       taskId: string,
-    ) => Effect.Effect<void, ClaudeAdapterV2.ClaudeAgentSdkQueryRunnerError>;
+    ) => Effect.Effect<void, ClaudeAdapter.ClaudeAgentSdkQueryRunnerError>;
     readonly backgroundTasks?: (
       toolUseId: string,
-    ) => Effect.Effect<boolean, ClaudeAdapterV2.ClaudeAgentSdkQueryRunnerError>;
+    ) => Effect.Effect<boolean, ClaudeAdapter.ClaudeAgentSdkQueryRunnerError>;
     readonly mcp?: Pick<
-      ClaudeAdapterV2.ClaudeAgentSdkQuerySession,
+      ClaudeAdapter.ClaudeAgentSdkQuerySession,
       "mcpServerStatus" | "readMcpResource" | "callMcpTool"
     > &
-      Partial<Pick<ClaudeAdapterV2.ClaudeAgentSdkQuerySession, "listPermissionRules">>;
+      Partial<Pick<ClaudeAdapter.ClaudeAgentSdkQuerySession, "listPermissionRules">>;
     readonly environment?: NodeJS.ProcessEnv;
     readonly onSessionInit?: (cwd: string) => Effect.Effect<void>;
     readonly subagentLaunchToolUseId?: string;
@@ -4043,11 +4088,11 @@ describe("ClaudeAdapterV2 background wake turns", () => {
     readonly settings?: ClaudeSettings;
     readonly modelCatalog?: Effect.Effect<ClaudeModelCatalog>;
     readonly freshQueueOnReopen?: boolean;
-    readonly forkSession?: ClaudeAdapterV2.ClaudeAgentSdkQueryRunnerShape["forkSession"];
+    readonly forkSession?: ClaudeAdapter.ClaudeAgentSdkQueryRunnerShape["forkSession"];
     readonly allocateSessionId?: Effect.Effect<string>;
     readonly offer?: (message: SDKUserMessage) => Effect.Effect<void>;
     readonly promptSuggestions?: boolean;
-    readonly routeModelCatalog?: ClaudeAdapterV2.ClaudeAdapterV2Options["routeModelCatalog"];
+    readonly routeModelCatalog?: ClaudeAdapter.ClaudeAdapterOptions["routeModelCatalog"];
   }) =>
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
@@ -4079,31 +4124,31 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         yield* Queue.unbounded<ProviderContinuationRequests.ProviderContinuationRequest>();
       const terminalReceipts =
         yield* Queue.unbounded<
-          Extract<ProviderAdapter.ProviderAdapterV2Event, { type: "turn.terminal" }>
+          Extract<ProviderAdapter.ProviderAdapterEvent, { type: "turn.terminal" }>
         >();
       const subagentReceipts =
         yield* Queue.unbounded<
-          Extract<ProviderAdapter.ProviderAdapterV2Event, { type: "subagent.updated" }>
+          Extract<ProviderAdapter.ProviderAdapterEvent, { type: "subagent.updated" }>
         >();
       const systemNoticeReceipts =
         yield* Queue.unbounded<
-          Extract<ProviderAdapter.ProviderAdapterV2Event, { type: "turn_item.updated" }>
+          Extract<ProviderAdapter.ProviderAdapterEvent, { type: "turn_item.updated" }>
         >();
       const runtimeRequestReceipts =
         yield* Queue.unbounded<
-          Extract<ProviderAdapter.ProviderAdapterV2Event, { type: "runtime_request.updated" }>
+          Extract<ProviderAdapter.ProviderAdapterEvent, { type: "runtime_request.updated" }>
         >();
       const planReceipts =
         yield* Queue.unbounded<
-          Extract<ProviderAdapter.ProviderAdapterV2Event, { type: "plan.updated" }>
+          Extract<ProviderAdapter.ProviderAdapterEvent, { type: "plan.updated" }>
         >();
       const providerThreadReceipts =
         yield* Queue.unbounded<
-          Extract<ProviderAdapter.ProviderAdapterV2Event, { type: "provider_thread.updated" }>
+          Extract<ProviderAdapter.ProviderAdapterEvent, { type: "provider_thread.updated" }>
         >();
-      let openedOptions: ClaudeAdapterV2.ClaudeAgentSdkQueryOptions | undefined;
-      const adapter = yield* ClaudeAdapterV2.makeClaudeAdapterV2({
-        instanceId: ClaudeAdapterV2.CLAUDE_DEFAULT_INSTANCE_ID,
+      let openedOptions: ClaudeAdapter.ClaudeAgentSdkQueryOptions | undefined;
+      const adapter = yield* ClaudeAdapter.makeClaudeAdapter({
+        instanceId: ClaudeAdapter.CLAUDE_DEFAULT_INSTANCE_ID,
         settings: options?.settings ?? DEFAULT_CLAUDE_SETTINGS,
         ...(options?.modelCatalog === undefined ? {} : { modelCatalog: options.modelCatalog }),
         environment: options?.environment ?? {},
@@ -4251,7 +4296,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         modelSelection: CLAUDE_TEST_MODEL_SELECTION,
         runtimePolicy: CLAUDE_TEST_RUNTIME_POLICY,
       });
-      const events: Array<ProviderAdapter.ProviderAdapterV2Event> = [];
+      const events: Array<ProviderAdapter.ProviderAdapterEvent> = [];
       yield* runtime.events.pipe(
         Stream.runForEach((event) =>
           Effect.gen(function* () {
@@ -4287,7 +4332,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         events.filter(
           (
             event,
-          ): event is Extract<ProviderAdapter.ProviderAdapterV2Event, { type: "turn.terminal" }> =>
+          ): event is Extract<ProviderAdapter.ProviderAdapterEvent, { type: "turn.terminal" }> =>
             event.type === "turn.terminal",
         );
       return {
@@ -4328,7 +4373,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
     });
   const makeWakeHarness = makeWakeHarnessWithOptions();
 
-  describe("ClaudeAdapterV2 session title sync", () => {
+  describe("ClaudeAdapter session title sync", () => {
     type TitleSyncHarness = Effect.Success<ReturnType<typeof makeWakeHarnessWithOptions>>;
     const startTurn = Effect.fnUntraced(function* (
       harness: TitleSyncHarness,
@@ -4826,7 +4871,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
                   attemptId: RunAttemptId.make("attempt-cached-managed-policy"),
                   text: "Run git status.",
                   attachments: [],
-                  runtimePolicy: ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
+                  runtimePolicy: ProviderAdapter.ProviderAdapterRuntimePolicy.make({
                     runtimeMode: "full-access",
                     interactionMode: "default",
                     cwd,
@@ -4914,7 +4959,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
           setPermissionMode: (mode) =>
             mode === "bypassPermissions"
               ? Effect.fail(
-                  new ClaudeAdapterV2.ClaudeAgentSdkQueryRunnerError({
+                  new ClaudeAdapter.ClaudeAgentSdkQueryRunnerError({
                     method: "setPermissionMode",
                     cause: new Error(
                       "Cannot set permission mode to bypassPermissions because it is disabled by settings or configuration",
@@ -4935,7 +4980,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
               providerTurnOrdinal: ordinal,
               text: "Run git status.",
               attachments: [],
-              runtimePolicy: ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
+              runtimePolicy: ProviderAdapter.ProviderAdapterRuntimePolicy.make({
                 runtimeMode,
                 interactionMode: "default",
                 cwd,
@@ -5307,7 +5352,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       approvalPolicy?: "never",
     ) {
       const harness = yield* makeWakeHarness;
-      const runtimePolicy = ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
+      const runtimePolicy = ProviderAdapter.ProviderAdapterRuntimePolicy.make({
         runtimeMode,
         interactionMode: "plan",
         cwd: "/workspace",
@@ -5473,7 +5518,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         attemptId: RunAttemptId.make("attempt-claude-auto-ask"),
         text: "Run git status.",
         attachments: [],
-        runtimePolicy: ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
+        runtimePolicy: ProviderAdapter.ProviderAdapterRuntimePolicy.make({
           runtimeMode: "auto",
           interactionMode: "default",
           cwd: "/workspace",
@@ -5535,7 +5580,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
             ? [event.turnItem.message]
             : [],
         ),
-        reported === "auto" ? [] : [ClaudeAdapterV2.claudeAutoModeUnavailableNotice(undefined)],
+        reported === "auto" ? [] : [ClaudeAdapter.claudeAutoModeUnavailableNotice(undefined)],
       );
     }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
   );
@@ -5621,7 +5666,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
           runId: input.runId,
           providerThread: harness.providerThread,
           providerTurnId: idAllocator.derive.providerTurn({
-            driver: ClaudeAdapterV2.CLAUDE_PROVIDER,
+            driver: ClaudeAdapter.CLAUDE_PROVIDER,
             nativeTurnId: `turn:${input.attemptId}`,
           }),
           message: {
@@ -5679,7 +5724,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       });
       yield* harness.runtime.startTurn(firstInput);
       const providerTurnId = idAllocator.derive.providerTurn({
-        driver: ClaudeAdapterV2.CLAUDE_PROVIDER,
+        driver: ClaudeAdapter.CLAUDE_PROVIDER,
         nativeTurnId: `turn:${firstInput.attemptId}`,
       });
       yield* harness.offerAndWait(
@@ -5805,7 +5850,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
           runId: input.runId,
           providerThread: harness.providerThread,
           providerTurnId: idAllocator.derive.providerTurn({
-            driver: ClaudeAdapterV2.CLAUDE_PROVIDER,
+            driver: ClaudeAdapter.CLAUDE_PROVIDER,
             nativeTurnId: `turn:${attemptId}`,
           }),
           message: {
@@ -6105,7 +6150,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
     capabilities: ReadonlyArray<string>,
     overrides?: Partial<
       Pick<
-        ClaudeAdapterV2.ClaudeAgentSdkQuerySession,
+        ClaudeAdapter.ClaudeAgentSdkQuerySession,
         "mcpServerStatus" | "readMcpResource" | "listPermissionRules"
       >
     >,
@@ -6262,7 +6307,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       overrides: {
         readMcpResource: () =>
           Effect.fail(
-            new ClaudeAdapterV2.ClaudeAgentSdkQueryRunnerError({
+            new ClaudeAdapter.ClaudeAgentSdkQueryRunnerError({
               method: "readMcpResource",
               cause: new Error("resource unavailable"),
             }),
@@ -6450,7 +6495,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         listPermissionRules:
           testCase.rules === "unreadable"
             ? Effect.fail(
-                new ClaudeAdapterV2.ClaudeAgentSdkQueryRunnerError({
+                new ClaudeAdapter.ClaudeAgentSdkQueryRunnerError({
                   method: "listPermissionRules",
                   cause: new Error("Unsupported control request subtype"),
                 }),
@@ -6533,13 +6578,9 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         makeResultFrame({ uuid: "mcp-sign-in-result", result: "Planned" }),
       );
       yield* Queue.take(harness.terminalReceipts);
-      const signIns = harness.events.flatMap((event) =>
-        event.type === "turn_item.updated" &&
-        event.turnItem.type === "system_notice" &&
-        event.turnItem.mcpSignIn !== undefined
-          ? [event.turnItem.mcpSignIn.server]
-          : [],
-      );
+      const signIns = (yield* (yield* McpProviderSessions.McpProviderSessions).startupFailures)
+        .filter((failure) => failure.signIn !== undefined)
+        .map((failure) => failure.name);
       assert.deepEqual(signIns, ["linear"]);
     }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
   );
@@ -6594,23 +6635,19 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         makeResultFrame({ uuid: "mcp-gateway-sign-in-result", result: "Done" }),
       );
       yield* Queue.take(harness.terminalReceipts);
-      const signIns = harness.events.flatMap((event) =>
-        event.type === "turn_item.updated" &&
-        event.turnItem.type === "system_notice" &&
-        event.turnItem.mcpSignIn !== undefined
-          ? [event.turnItem.mcpSignIn.server]
-          : [],
-      );
+      const signIns = (yield* (yield* McpProviderSessions.McpProviderSessions).startupFailures)
+        .filter((failure) => failure.signIn !== undefined)
+        .map((failure) => failure.name);
       assert.deepEqual(signIns, ["logs"]);
     }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
   );
 
   it.effect(
-    "asks to sign in to an MCP server once per lost sign-in, even after an idle release reopens Claude",
+    "refreshes MCP sign-in failures across turns and an idle release that reopens Claude",
     () =>
       Effect.gen(function* () {
         let linearStatus: "needs-auth" | "connected" = "needs-auth";
-        const noticesAfterTurn: Array<number> = [];
+        const failuresAfterTurn: Array<number> = [];
         const harness = yield* makeWakeHarnessWithOptions({
           freshQueueOnReopen: true,
           mcp: {
@@ -6649,12 +6686,9 @@ describe("ClaudeAdapterV2 background wake turns", () => {
             makeResultFrame({ uuid: `mcp-sign-in-once-result-${ordinal}`, result: "Planned" }),
           );
           yield* Queue.take(harness.terminalReceipts);
-          noticesAfterTurn.push(
-            harness.events.filter(
-              (event) =>
-                event.type === "turn_item.updated" &&
-                event.turnItem.type === "system_notice" &&
-                event.turnItem.mcpSignIn !== undefined,
+          failuresAfterTurn.push(
+            (yield* (yield* McpProviderSessions.McpProviderSessions).startupFailures).filter(
+              (failure) => failure.signIn !== undefined,
             ).length,
           );
         });
@@ -6664,7 +6698,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
           (
             event,
           ): event is Extract<
-            ProviderAdapter.ProviderAdapterV2Event,
+            ProviderAdapter.ProviderAdapterEvent,
             { type: "provider_thread.updated" }
           > => event.type === "provider_thread.updated",
         )!.providerThread;
@@ -6693,7 +6727,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         linearStatus = "needs-auth";
         yield* runTurn(reopened, resumed, 4);
 
-        assert.deepEqual(noticesAfterTurn, [1, 1, 1, 2]);
+        assert.deepEqual(failuresAfterTurn, [1, 1, 0, 1]);
       }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
   );
 
@@ -6733,7 +6767,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
           runId: RunId.make(`run-${attemptId}`),
           providerThread: harness.providerThread,
           providerTurnId: (yield* IdAllocator.IdAllocatorV2).derive.providerTurn({
-            driver: ClaudeAdapterV2.CLAUDE_PROVIDER,
+            driver: ClaudeAdapter.CLAUDE_PROVIDER,
             nativeTurnId: `turn:${attemptId}`,
           }),
           message: {
@@ -6759,7 +6793,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       yield* harness.runtime.interruptTurn({
         providerThread: harness.providerThread,
         providerTurnId: (yield* IdAllocator.IdAllocatorV2).derive.providerTurn({
-          driver: ClaudeAdapterV2.CLAUDE_PROVIDER,
+          driver: ClaudeAdapter.CLAUDE_PROVIDER,
           nativeTurnId: "turn:mcp-app-context-0",
         }),
       });
@@ -6824,7 +6858,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
             text: `Request ${ordinal}`,
             attachments: [],
             providerTurnOrdinal: ordinal,
-            modelSelection: { instanceId: ClaudeAdapterV2.CLAUDE_DEFAULT_INSTANCE_ID, model },
+            modelSelection: { instanceId: ClaudeAdapter.CLAUDE_DEFAULT_INSTANCE_ID, model },
           });
         // Models the live manifest delivers after a release, so the bundled catalog lacks them.
         const manifestCatalog = resolveClaudeModelCatalog(
@@ -7161,7 +7195,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         const harness = yield* makeWakeHarness;
         const now = yield* DateTime.now;
         const normal = {
-          instanceId: ClaudeAdapterV2.CLAUDE_DEFAULT_INSTANCE_ID,
+          instanceId: ClaudeAdapter.CLAUDE_DEFAULT_INSTANCE_ID,
           model: "claude-opus-5-5",
         } satisfies ModelSelection;
         const turn = (ordinal: number, modelSelection: ModelSelection) =>
@@ -7223,7 +7257,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
           if (refused._tag === "Failure") {
             assert.instanceOf(
               refused.failure.cause,
-              ClaudeAdapterV2.ClaudeBackgroundWorkBlocksQueryReplacementError,
+              ClaudeAdapter.ClaudeBackgroundWorkBlocksQueryReplacementError,
             );
           }
         }
@@ -7246,7 +7280,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         const now = yield* DateTime.now;
         const turn = (
           ordinal: number,
-          workspace?: ProviderAdapter.ProviderAdapterV2RuntimePolicy["workspace"],
+          workspace?: ProviderAdapter.ProviderAdapterRuntimePolicy["workspace"],
         ) =>
           makeClaudeTestTurnInput({
             threadId: harness.threadId,
@@ -7256,7 +7290,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
             text: `Request ${ordinal}`,
             attachments: [],
             providerTurnOrdinal: ordinal,
-            runtimePolicy: ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
+            runtimePolicy: ProviderAdapter.ProviderAdapterRuntimePolicy.make({
               ...CLAUDE_TEST_RUNTIME_POLICY,
               ...(workspace === undefined ? {} : { workspace }),
             }),
@@ -7291,7 +7325,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         const sent = yield* harness.runtime.startTurn(turn(2)).pipe(Effect.result);
         assert.notInstanceOf(
           sent._tag === "Failure" ? sent.failure.cause : undefined,
-          ClaudeAdapterV2.ClaudeBackgroundWorkBlocksQueryReplacementError,
+          ClaudeAdapter.ClaudeBackgroundWorkBlocksQueryReplacementError,
         );
         assert.equal(sent._tag, "Success");
         yield* harness.offerAndWait(
@@ -7313,7 +7347,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       const harness = yield* makeWakeHarness;
       const idAllocator = yield* IdAllocator.IdAllocatorV2;
       const opus = {
-        instanceId: ClaudeAdapterV2.CLAUDE_DEFAULT_INSTANCE_ID,
+        instanceId: ClaudeAdapter.CLAUDE_DEFAULT_INSTANCE_ID,
         model: "claude-opus-5-5",
       } satisfies ModelSelection;
       const input = makeClaudeTestTurnInput({
@@ -7331,7 +7365,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         runId: input.runId,
         providerThread: harness.providerThread,
         providerTurnId: idAllocator.derive.providerTurn({
-          driver: ClaudeAdapterV2.CLAUDE_PROVIDER,
+          driver: ClaudeAdapter.CLAUDE_PROVIDER,
           nativeTurnId: `turn:${input.attemptId}`,
         }),
         modelSelection: { ...opus, model: "claude-sonnet-4-6" },
@@ -7567,7 +7601,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       };
     });
     const opus = {
-      instanceId: ClaudeAdapterV2.CLAUDE_DEFAULT_INSTANCE_ID,
+      instanceId: ClaudeAdapter.CLAUDE_DEFAULT_INSTANCE_ID,
       model: "claude-opus-5-5",
     } satisfies ModelSelection;
     const sonnet = { ...opus, model: "claude-sonnet-4-6" } satisfies ModelSelection;
@@ -7938,7 +7972,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
           runId: input.runId,
           providerThread: harness.providerThread,
           providerTurnId: idAllocator.derive.providerTurn({
-            driver: ClaudeAdapterV2.CLAUDE_PROVIDER,
+            driver: ClaudeAdapter.CLAUDE_PROVIDER,
             nativeTurnId: `turn:${attemptId}`,
           }),
           message: {
@@ -8290,7 +8324,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
           attemptId: RunAttemptId.make("attempt-claude-auth-failure"),
           text: "Continue.",
           attachments: [],
-          runtimePolicy: ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
+          runtimePolicy: ProviderAdapter.ProviderAdapterRuntimePolicy.make({
             runtimeMode: "full-access",
             interactionMode: "default",
             cwd,
@@ -8319,7 +8353,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
     }).pipe(Effect.provide(layerAdapterTest)),
   );
 
-  const lastProviderTurn = (events: ReadonlyArray<ProviderAdapter.ProviderAdapterV2Event>) => {
+  const lastProviderTurn = (events: ReadonlyArray<ProviderAdapter.ProviderAdapterEvent>) => {
     const event = events.findLast((candidate) => candidate.type === "provider_turn.updated");
     if (event?.type !== "provider_turn.updated") {
       throw new Error("Expected a provider turn update.");
@@ -8353,7 +8387,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
             sourceProviderThread: {
               ...harness.providerThread,
               nativeThreadRef: {
-                driver: ClaudeAdapterV2.CLAUDE_PROVIDER,
+                driver: ClaudeAdapter.CLAUDE_PROVIDER,
                 nativeId: "source-native-session",
                 strength: "strong",
               },
@@ -8575,7 +8609,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       const pinnedThread = {
         ...harness.providerThread,
         nativeConversationHeadRef: {
-          driver: ClaudeAdapterV2.CLAUDE_PROVIDER,
+          driver: ClaudeAdapter.CLAUDE_PROVIDER,
           nativeId: pinnedHead,
           strength: "weak" as const,
         },
@@ -8601,7 +8635,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       yield* harness.runtime.interruptTurn({
         providerThread: pinnedThread,
         providerTurnId: (yield* IdAllocator.IdAllocatorV2).derive.providerTurn({
-          driver: ClaudeAdapterV2.CLAUDE_PROVIDER,
+          driver: ClaudeAdapter.CLAUDE_PROVIDER,
           nativeTurnId: `turn:${interruptedInput.attemptId}`,
         }),
       });
@@ -8640,7 +8674,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       const pinnedThread = {
         ...harness.providerThread,
         nativeConversationHeadRef: {
-          driver: ClaudeAdapterV2.CLAUDE_PROVIDER,
+          driver: ClaudeAdapter.CLAUDE_PROVIDER,
           nativeId: pinnedHead,
           strength: "weak" as const,
         },
@@ -8660,7 +8694,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       yield* harness.runtime.interruptTurn({
         providerThread: pinnedThread,
         providerTurnId: (yield* IdAllocator.IdAllocatorV2).derive.providerTurn({
-          driver: ClaudeAdapterV2.CLAUDE_PROVIDER,
+          driver: ClaudeAdapter.CLAUDE_PROVIDER,
           nativeTurnId: `turn:${interruptedInput.attemptId}`,
         }),
       });
@@ -8690,7 +8724,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
 
   it.effect("never records a subagent uuid for a turn with no main-thread assistant message", () =>
     Effect.gen(function* () {
-      const forkCalls: Array<ClaudeAdapterV2.ClaudeAgentSdkSessionForkInput> = [];
+      const forkCalls: Array<ClaudeAdapter.ClaudeAgentSdkSessionForkInput> = [];
       const harness = yield* makeWakeHarnessWithOptions({
         close: (sdkMessages) => Queue.shutdown(sdkMessages),
         freshQueueOnReopen: true,
@@ -8760,7 +8794,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
           id: ProviderTurnId.make("provider-turn-claude-cursor-earlier"),
           ordinal: providerTurn.ordinal - 1,
           nativeTurnRef: {
-            driver: ClaudeAdapterV2.CLAUDE_PROVIDER,
+            driver: ClaudeAdapter.CLAUDE_PROVIDER,
             nativeId: earlierCursor,
             strength: "weak",
           },
@@ -8808,7 +8842,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
             id: ProviderTurnId.make("provider-turn-claude-cursor-earlier"),
             ordinal: 1,
             nativeTurnRef: {
-              driver: ClaudeAdapterV2.CLAUDE_PROVIDER,
+              driver: ClaudeAdapter.CLAUDE_PROVIDER,
               nativeId: earlierCursor,
               strength: "weak",
             },
@@ -9332,7 +9366,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         const completedInNewRuntime =
           yield* Queue.unbounded<
             Extract<
-              ProviderAdapter.ProviderAdapterV2Event,
+              ProviderAdapter.ProviderAdapterEvent,
               { readonly type: "provider_turn.updated" }
             >
           >();
@@ -9409,7 +9443,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       }).pipe(Effect.provide(layerAdapterTest)),
   );
 
-  const reportedContextTokens = (events: ReadonlyArray<ProviderAdapter.ProviderAdapterV2Event>) =>
+  const reportedContextTokens = (events: ReadonlyArray<ProviderAdapter.ProviderAdapterEvent>) =>
     events.flatMap((event) =>
       event.type === "provider_turn.updated" && event.providerTurn.tokenUsage
         ? [event.providerTurn.tokenUsage.usedTokens]
@@ -9698,7 +9732,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       Effect.gen(function* () {
         const harness = yield* makeWakeHarness;
         const modelSelection = {
-          instanceId: ProviderInstanceId.make(ClaudeAdapterV2.CLAUDE_PROVIDER),
+          instanceId: ProviderInstanceId.make(ClaudeAdapter.CLAUDE_PROVIDER),
           model,
         } satisfies ModelSelection;
         assert.strictEqual(harness.runtime.getModelContextWindow?.(modelSelection), undefined);
@@ -9822,7 +9856,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
           [
             {
               type: "prompt_suggestion.updated",
-              driver: ClaudeAdapterV2.CLAUDE_PROVIDER,
+              driver: ClaudeAdapter.CLAUDE_PROVIDER,
               threadId: harness.threadId,
               runId: input.runId,
               text: "add tests for subtract",
@@ -9961,13 +9995,13 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       autoCompactWindow: "",
       model: "claude-opus-5-5",
       userSettings: '{"autoCompactWindow":500000,}',
-      threshold: undefined,
+      threshold: 467_000,
     },
     {
       autoCompactWindow: "",
       model: "claude-opus-5-5",
-      userSettings: '{/* invalid */ "autoCompactWindow":500000}',
-      threshold: undefined,
+      userSettings: '{/* comment */ "autoCompactWindow":500000}',
+      threshold: 467_000,
     },
     {
       autoCompactWindow: "",
@@ -10070,7 +10104,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
             text: "Continue.",
             attachments: [],
             modelSelection: { ...CLAUDE_TEST_MODEL_SELECTION, model },
-            runtimePolicy: ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
+            runtimePolicy: ProviderAdapter.ProviderAdapterRuntimePolicy.make({
               ...CLAUDE_TEST_RUNTIME_POLICY,
               cwd: project,
             }),
@@ -10229,7 +10263,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
             providerTurnOrdinal: ordinal,
             text: "Continue.",
             attachments: [],
-            runtimePolicy: ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
+            runtimePolicy: ProviderAdapter.ProviderAdapterRuntimePolicy.make({
               ...CLAUDE_TEST_RUNTIME_POLICY,
               cwd,
             }),
@@ -10332,7 +10366,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
           : {
               ...harness.providerThread,
               nativeConversationHeadRef: {
-                driver: ClaudeAdapterV2.CLAUDE_PROVIDER,
+                driver: ClaudeAdapter.CLAUDE_PROVIDER,
                 nativeId: input.pinnedHead,
                 strength: "weak" as const,
               },
@@ -10603,7 +10637,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
             now,
             attemptId: RunAttemptId.make("claude-native-compact-attempt"),
             modelSelection: {
-              instanceId: ProviderInstanceId.make(ClaudeAdapterV2.CLAUDE_PROVIDER),
+              instanceId: ProviderInstanceId.make(ClaudeAdapter.CLAUDE_PROVIDER),
               model: "gateway-model",
             },
             text: " /COMPACT ",
@@ -10953,7 +10987,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
             .interruptTurn({
               providerThread: harness.providerThread,
               providerTurnId: idAllocator.derive.providerTurn({
-                driver: ClaudeAdapterV2.CLAUDE_PROVIDER,
+                driver: ClaudeAdapter.CLAUDE_PROVIDER,
                 nativeTurnId: `turn:${attemptId}`,
               }),
             })
@@ -11013,7 +11047,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       Effect.gen(function* () {
         const harness = yield* makeWakeHarnessWithOptions({ freshQueueOnReopen: true });
         const modelSelection = {
-          instanceId: ClaudeAdapterV2.CLAUDE_DEFAULT_INSTANCE_ID,
+          instanceId: ClaudeAdapter.CLAUDE_DEFAULT_INSTANCE_ID,
           model: "claude-haiku-4-5-20251001",
         };
         const turnInput = {
@@ -11022,7 +11056,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
           now: yield* DateTime.now,
           attachments: [],
           modelSelection,
-          runtimePolicy: ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
+          runtimePolicy: ProviderAdapter.ProviderAdapterRuntimePolicy.make({
             ...CLAUDE_TEST_RUNTIME_POLICY,
             runtimeMode: "auto",
           }),
@@ -11971,13 +12005,13 @@ describe("ClaudeAdapterV2 background wake turns", () => {
   );
 
   const providerThreadRosterEvents = (
-    events: ReadonlyArray<ProviderAdapter.ProviderAdapterV2Event>,
+    events: ReadonlyArray<ProviderAdapter.ProviderAdapterEvent>,
   ) =>
     events.filter(
       (
         event,
       ): event is Extract<
-        ProviderAdapter.ProviderAdapterV2Event,
+        ProviderAdapter.ProviderAdapterEvent,
         { type: "provider_thread.updated" }
       > => event.type === "provider_thread.updated",
     );
@@ -13310,7 +13344,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         text: ordinal === 2 ? "Background task completed." : `Request ${ordinal}`,
         attachments: [],
         providerTurnOrdinal: ordinal,
-        modelSelection: { instanceId: ClaudeAdapterV2.CLAUDE_DEFAULT_INSTANCE_ID, model },
+        modelSelection: { instanceId: ClaudeAdapter.CLAUDE_DEFAULT_INSTANCE_ID, model },
         ...(ordinal === 2
           ? { messageCreatedBy: "agent" as const, messageCreationSource: "provider" as const }
           : {}),
@@ -13364,7 +13398,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
     Effect.gen(function* () {
       const harness = yield* makeWakeHarness;
       const sonnet = {
-        instanceId: ClaudeAdapterV2.CLAUDE_DEFAULT_INSTANCE_ID,
+        instanceId: ClaudeAdapter.CLAUDE_DEFAULT_INSTANCE_ID,
         model: "claude-sonnet-4-6",
       } satisfies ModelSelection;
       yield* parkWakeOnOpus(harness, "settled", {
@@ -13843,7 +13877,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
     name: string,
     firstQueryExit: Stream.Stream<
       SDKMessage,
-      ClaudeAdapterV2.ClaudeAgentSdkQueryRunnerError
+      ClaudeAdapter.ClaudeAgentSdkQueryRunnerError
     > = Stream.empty,
   ) {
     const fileSystem = yield* FileSystem.FileSystem;
@@ -13855,8 +13889,8 @@ describe("ClaudeAdapterV2 background wake turns", () => {
     let opened = 0;
     const openedResumes: Array<boolean> = [];
     const continuationOffers: Array<ProviderContinuationRequests.ProviderContinuationRequest> = [];
-    const adapter = yield* ClaudeAdapterV2.makeClaudeAdapterV2({
-      instanceId: ClaudeAdapterV2.CLAUDE_DEFAULT_INSTANCE_ID,
+    const adapter = yield* ClaudeAdapter.makeClaudeAdapter({
+      instanceId: ClaudeAdapter.CLAUDE_DEFAULT_INSTANCE_ID,
       settings: DEFAULT_CLAUDE_SETTINGS,
       environment: {},
       attachmentsDir,
@@ -13952,9 +13986,9 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       const harness = yield* openAdapterWhoseFirstQueryEndsBeforeItsFirstFrame(
         "claude-query-conversation-missing",
         Stream.fail(
-          new ClaudeAdapterV2.ClaudeAgentSdkQueryRunnerError({
+          new ClaudeAdapter.ClaudeAgentSdkQueryRunnerError({
             method: "fromAsyncIterable",
-            cause: new ClaudeAdapterV2.ClaudeConversationNotFoundError({
+            cause: new ClaudeAdapter.ClaudeConversationNotFoundError({
               cause: new Error("Claude Code process exited with code 1"),
             }),
           }),
@@ -13990,9 +14024,9 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         const harness = yield* openAdapterWhoseFirstQueryEndsBeforeItsFirstFrame(
           "claude-query-conversation-missing-next-session",
           Stream.fail(
-            new ClaudeAdapterV2.ClaudeAgentSdkQueryRunnerError({
+            new ClaudeAdapter.ClaudeAgentSdkQueryRunnerError({
               method: "fromAsyncIterable",
-              cause: new ClaudeAdapterV2.ClaudeConversationNotFoundError({
+              cause: new ClaudeAdapter.ClaudeConversationNotFoundError({
                 cause: new Error("Claude Code process exited with code 1"),
               }),
             }),
@@ -14065,11 +14099,11 @@ describe("ClaudeAdapterV2 background wake turns", () => {
     });
     const openedResumes: Array<boolean> = [];
     const queryQueues: Array<
-      Queue.Queue<SDKMessage, ClaudeAdapterV2.ClaudeAgentSdkQueryRunnerError>
+      Queue.Queue<SDKMessage, ClaudeAdapter.ClaudeAgentSdkQueryRunnerError>
     > = [];
     const sessionInits = yield* Queue.unbounded<string>();
-    const adapter = yield* ClaudeAdapterV2.makeClaudeAdapterV2({
-      instanceId: ClaudeAdapterV2.CLAUDE_DEFAULT_INSTANCE_ID,
+    const adapter = yield* ClaudeAdapter.makeClaudeAdapter({
+      instanceId: ClaudeAdapter.CLAUDE_DEFAULT_INSTANCE_ID,
       settings: DEFAULT_CLAUDE_SETTINGS,
       environment: {},
       attachmentsDir,
@@ -14086,7 +14120,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
             openedResumes.push(openInput.options.resume !== undefined);
             const queue = yield* Queue.unbounded<
               SDKMessage,
-              ClaudeAdapterV2.ClaudeAgentSdkQueryRunnerError
+              ClaudeAdapter.ClaudeAgentSdkQueryRunnerError
             >();
             queryQueues.push(queue);
             return {
@@ -14122,10 +14156,10 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       modelSelection: CLAUDE_TEST_MODEL_SELECTION,
       runtimePolicy: CLAUDE_TEST_RUNTIME_POLICY,
     });
-    const events: Array<ProviderAdapter.ProviderAdapterV2Event> = [];
+    const events: Array<ProviderAdapter.ProviderAdapterEvent> = [];
     const terminals =
       yield* Queue.unbounded<
-        Extract<ProviderAdapter.ProviderAdapterV2Event, { readonly type: "turn.terminal" }>
+        Extract<ProviderAdapter.ProviderAdapterEvent, { readonly type: "turn.terminal" }>
       >();
     yield* runtime.events.pipe(
       Stream.runForEach((event) =>
@@ -14174,9 +14208,9 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       Effect.gen(function* () {
         const harness = yield* openAttachedPreInitHarness("attached-exit-before-init");
         const startupExitError = () =>
-          new ClaudeAdapterV2.ClaudeAgentSdkQueryRunnerError({
+          new ClaudeAdapter.ClaudeAgentSdkQueryRunnerError({
             method: "fromAsyncIterable",
-            cause: new ClaudeAdapterV2.ClaudeCodeStartupExitError({
+            cause: new ClaudeAdapter.ClaudeCodeStartupExitError({
               status: "Claude Code process exited with code 1",
               guidance: "Check the server logs for the provider's output, then retry the turn.",
               cause: new Error("Claude Code process exited with code 1"),
@@ -14343,7 +14377,8 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         originalFile: null,
         userModified: false,
       },
-      diffStr: "--- /dev/null\n+++ /workspace/notes.md\n@@ -0,0 +1,3 @@\n+# Notes\n+\n+Ship it.\n",
+      diffStr:
+        "diff --git a//workspace/notes.md b//workspace/notes.md\nnew file mode 100644\n--- /dev/null\n+++ /workspace/notes.md\n@@ -0,0 +1,3 @@\n+# Notes\n+\n+Ship it.\n",
     },
   ])("stores the diff panel patch for $case", (testCase) =>
     Effect.gen(function* () {
@@ -14427,7 +14462,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
     Effect.gen(function* () {
       const harness = yield* makeWakeHarness;
       const now = yield* DateTime.now;
-      const approvalPolicy = ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
+      const approvalPolicy = ProviderAdapter.ProviderAdapterRuntimePolicy.make({
         runtimeMode: "approval-required",
         interactionMode: "default",
         cwd: "/workspace",
@@ -14563,7 +14598,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
           attemptId: RunAttemptId.make("attempt-claude-withdrawn-approval"),
           text: "Run the probe.",
           attachments: [],
-          runtimePolicy: ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
+          runtimePolicy: ProviderAdapter.ProviderAdapterRuntimePolicy.make({
             runtimeMode: "approval-required",
             interactionMode: "default",
             cwd: "/workspace",
@@ -14921,7 +14956,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       yield* harness.awaitContinuation(1);
       assert.equal(harness.continuationRequests[0]?.threadId, harness.threadId);
       assert.equal(harness.continuationRequests[0]?.providerThreadId, harness.providerThread.id);
-      assert.equal(harness.continuationRequests[0]?.driver, ClaudeAdapterV2.CLAUDE_PROVIDER);
+      assert.equal(harness.continuationRequests[0]?.driver, ClaudeAdapter.CLAUDE_PROVIDER);
       assert.equal(harness.continuationRequests[0]?.detail, WAKE_SUMMARY);
 
       yield* harness.offerAndWait(wakeResult);
@@ -15590,7 +15625,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
           text: `Request ${ordinal}`,
           attachments: [],
           providerTurnOrdinal: ordinal,
-          modelSelection: { instanceId: ClaudeAdapterV2.CLAUDE_DEFAULT_INSTANCE_ID, model },
+          modelSelection: { instanceId: ClaudeAdapter.CLAUDE_DEFAULT_INSTANCE_ID, model },
         });
       const settle = Effect.gen(function* () {
         yield* harness.offerAndWait(turnOneResult);
@@ -15722,7 +15757,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       session_id: WAKE_NATIVE_SESSION,
     });
   const subagentRouting = (
-    events: ReadonlyArray<ProviderAdapter.ProviderAdapterV2Event>,
+    events: ReadonlyArray<ProviderAdapter.ProviderAdapterEvent>,
     nativeToolIds: ReadonlyArray<string>,
   ) => {
     const childThreadId =
@@ -15880,9 +15915,9 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       const processQueues: Array<Queue.Queue<SDKMessage>> = [];
       // The first two processes exit only when the test ends their streams.
       const closeRequested = [yield* Deferred.make<void>(), yield* Deferred.make<void>()];
-      const events: Array<ProviderAdapter.ProviderAdapterV2Event> = [];
-      const adapter = yield* ClaudeAdapterV2.makeClaudeAdapterV2({
-        instanceId: ClaudeAdapterV2.CLAUDE_DEFAULT_INSTANCE_ID,
+      const events: Array<ProviderAdapter.ProviderAdapterEvent> = [];
+      const adapter = yield* ClaudeAdapter.makeClaudeAdapter({
+        instanceId: ClaudeAdapter.CLAUDE_DEFAULT_INSTANCE_ID,
         settings: DEFAULT_CLAUDE_SETTINGS,
         environment: {},
         attachmentsDir,
@@ -17605,7 +17640,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
             text: "Plan the work.",
             attachments: [],
             modelSelection: {
-              instanceId: ClaudeAdapterV2.CLAUDE_DEFAULT_INSTANCE_ID,
+              instanceId: ClaudeAdapter.CLAUDE_DEFAULT_INSTANCE_ID,
               model,
               options: [
                 { id: "effort", value: "high" },
@@ -17762,10 +17797,8 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         harness.events.filter(
           (
             event,
-          ): event is Extract<
-            ProviderAdapter.ProviderAdapterV2Event,
-            { type: "subagent.updated" }
-          > => event.type === "subagent.updated",
+          ): event is Extract<ProviderAdapter.ProviderAdapterEvent, { type: "subagent.updated" }> =>
+            event.type === "subagent.updated",
         );
 
       yield* harness.runtime.startTurn(
@@ -17862,10 +17895,8 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         harness.events.filter(
           (
             event,
-          ): event is Extract<
-            ProviderAdapter.ProviderAdapterV2Event,
-            { type: "subagent.updated" }
-          > => event.type === "subagent.updated",
+          ): event is Extract<ProviderAdapter.ProviderAdapterEvent, { type: "subagent.updated" }> =>
+            event.type === "subagent.updated",
         );
 
       yield* harness.runtime.startTurn(
@@ -17931,9 +17962,9 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         prefix: "t3-claude-v2-model-change-running-subagent-",
       });
       const processQueues: Array<Queue.Queue<SDKMessage>> = [];
-      const events: Array<ProviderAdapter.ProviderAdapterV2Event> = [];
-      const adapter = yield* ClaudeAdapterV2.makeClaudeAdapterV2({
-        instanceId: ClaudeAdapterV2.CLAUDE_DEFAULT_INSTANCE_ID,
+      const events: Array<ProviderAdapter.ProviderAdapterEvent> = [];
+      const adapter = yield* ClaudeAdapter.makeClaudeAdapter({
+        instanceId: ClaudeAdapter.CLAUDE_DEFAULT_INSTANCE_ID,
         settings: DEFAULT_CLAUDE_SETTINGS,
         environment: {},
         attachmentsDir,
@@ -18073,7 +18104,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       );
       assert.equal(
         makeProviderFailure({ cause: refused, class: "provider_error" }).message,
-        new ClaudeAdapterV2.ClaudeBackgroundWorkBlocksQueryReplacementError().message,
+        new ClaudeAdapter.ClaudeBackgroundWorkBlocksQueryReplacementError().message,
       );
       assert.lengthOf(processQueues, 1);
 
@@ -18253,35 +18284,33 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       uuid: input.uuid,
       session_id: WAKE_NATIVE_SESSION,
     });
-  const workflowCoordinatorEvents = (
-    events: ReadonlyArray<ProviderAdapter.ProviderAdapterV2Event>,
-  ) =>
+  const workflowCoordinatorEvents = (events: ReadonlyArray<ProviderAdapter.ProviderAdapterEvent>) =>
     events.filter(
       (
         event,
-      ): event is Extract<ProviderAdapter.ProviderAdapterV2Event, { type: "subagent.updated" }> =>
+      ): event is Extract<ProviderAdapter.ProviderAdapterEvent, { type: "subagent.updated" }> =>
         event.type === "subagent.updated" &&
         event.subagent.nativeTaskRef?.nativeId === WORKFLOW_TASK_ID,
     );
   const workflowMemberEvents = (
-    events: ReadonlyArray<ProviderAdapter.ProviderAdapterV2Event>,
+    events: ReadonlyArray<ProviderAdapter.ProviderAdapterEvent>,
     index: number,
   ) =>
     events.filter(
       (
         event,
-      ): event is Extract<ProviderAdapter.ProviderAdapterV2Event, { type: "subagent.updated" }> =>
+      ): event is Extract<ProviderAdapter.ProviderAdapterEvent, { type: "subagent.updated" }> =>
         event.type === "subagent.updated" &&
         event.subagent.nativeTaskRef?.nativeId?.endsWith(`:agent:${index}`) === true,
     );
   const threadMessages = (
-    events: ReadonlyArray<ProviderAdapter.ProviderAdapterV2Event>,
+    events: ReadonlyArray<ProviderAdapter.ProviderAdapterEvent>,
     threadId: ThreadId | null | undefined,
   ) =>
     events.filter(
       (
         event,
-      ): event is Extract<ProviderAdapter.ProviderAdapterV2Event, { type: "message.updated" }> =>
+      ): event is Extract<ProviderAdapter.ProviderAdapterEvent, { type: "message.updated" }> =>
         event.type === "message.updated" && event.message.threadId === threadId,
     );
 
@@ -18532,16 +18561,14 @@ describe("ClaudeAdapterV2 background wake turns", () => {
           (
             event,
           ): event is Extract<
-            ProviderAdapter.ProviderAdapterV2Event,
+            ProviderAdapter.ProviderAdapterEvent,
             { type: "app_thread.created" }
           > => event.type === "app_thread.created" && event.appThread.id === first?.childThreadId,
         )?.appThread.title,
         "alpha:one",
       );
       const memberNodes = harness.events.filter(
-        (
-          event,
-        ): event is Extract<ProviderAdapter.ProviderAdapterV2Event, { type: "node.updated" }> =>
+        (event): event is Extract<ProviderAdapter.ProviderAdapterEvent, { type: "node.updated" }> =>
           event.type === "node.updated" &&
           event.node.nativeItemRef?.nativeId === first?.nativeTaskRef?.nativeId,
       );
@@ -18612,7 +18639,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
           (
             event,
           ): event is Extract<
-            ProviderAdapter.ProviderAdapterV2Event,
+            ProviderAdapter.ProviderAdapterEvent,
             { type: "app_thread.created" }
           > => event.type === "app_thread.created" && event.appThread.id === firstThreadId,
         );
@@ -19095,7 +19122,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
     ]),
   ].join("");
   const memberThreadItems = (
-    events: ReadonlyArray<ProviderAdapter.ProviderAdapterV2Event>,
+    events: ReadonlyArray<ProviderAdapter.ProviderAdapterEvent>,
     threadId: ThreadId | null | undefined,
   ) =>
     events.flatMap((event) =>
@@ -19104,7 +19131,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         : [],
     );
   const latestMemberThreadItems = (
-    events: ReadonlyArray<ProviderAdapter.ProviderAdapterV2Event>,
+    events: ReadonlyArray<ProviderAdapter.ProviderAdapterEvent>,
     threadId: ThreadId | null | undefined,
   ) =>
     [
@@ -19410,7 +19437,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         uuid,
         session_id: WAKE_NATIVE_SESSION,
       });
-    const goalStatuses = (events: ReadonlyArray<ProviderAdapter.ProviderAdapterV2Event>) =>
+    const goalStatuses = (events: ReadonlyArray<ProviderAdapter.ProviderAdapterEvent>) =>
       events.flatMap((event) =>
         event.type === "provider_thread.updated" && event.providerThread.goal != null
           ? [event.providerThread.goal]
@@ -19418,7 +19445,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       );
 
     // Keyed by item id, so two notices that share an id count once.
-    const stopHookEffects = (events: ReadonlyArray<ProviderAdapter.ProviderAdapterV2Event>) => [
+    const stopHookEffects = (events: ReadonlyArray<ProviderAdapter.ProviderAdapterEvent>) => [
       ...new Map(
         events.flatMap((event) =>
           event.type !== "turn_item.updated"
@@ -19564,7 +19591,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
   });
 });
 
-describe("ClaudeAdapterV2 query message stream", () => {
+describe("ClaudeAdapter query message stream", () => {
   it.effect("closes the query when the message stream is interrupted mid-read", () =>
     Effect.gen(function* () {
       let closed = false;
@@ -19599,7 +19626,7 @@ describe("ClaudeAdapterV2 query message stream", () => {
 
       const scope = yield* Scope.make();
       yield* Stream.fromAsyncIterable(
-        ClaudeAdapterV2.claudeQueryMessages(query),
+        ClaudeAdapter.claudeQueryMessages(query),
         (cause) => cause,
       ).pipe(
         Stream.runForEach(() => Effect.void),

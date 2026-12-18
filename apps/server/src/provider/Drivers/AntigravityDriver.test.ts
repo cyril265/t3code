@@ -822,14 +822,16 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
           };
           yield* open(`legacy-${String(version)}`);
           expect(h.launches.at(-1)?.args).not.toContain("--agent");
-          expect(h.launches.at(-1)?.mcpAuthorization).toBe(`Bearer legacy-${String(version)}`);
+          expect(h.launches.at(-1)?.environment.T3_ACP_MCP_AUTHORIZATION).toBe(
+            `Bearer legacy-${String(version)}`,
+          );
           expect((yield* sessionMcpServers).at(-1)?.[1]).not.toEqual([]);
         }
 
         h.controls.selected = yield* h.makeExecutable("1.5.12");
         const fresh = yield* open("fresh");
         expect(h.launches.at(-1)?.args.slice(-2)).toEqual(["--agent", "t3-code"]);
-        expect(h.launches.at(-1)?.mcpAuthorization).toBe("Bearer fresh");
+        expect(h.launches.at(-1)?.environment.T3_ACP_MCP_AUTHORIZATION).toBe("Bearer fresh");
         expect((yield* sessionMcpServers).at(-1)).toEqual(["session/new", []]);
         const nativeId = fresh.nativeThreadRef?.nativeId;
         if (nativeId == null) return yield* Effect.die("The session has no native id.");
