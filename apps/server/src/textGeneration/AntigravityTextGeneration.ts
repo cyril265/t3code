@@ -25,8 +25,45 @@ import type * as AcpSessionRuntime from "@t3tools/provider-acp/server/AcpSession
 import { collectSessionConfigOptionValues } from "@t3tools/provider-acp/server/runtimeModel";
 import * as TextGenerationOperations from "@t3tools/provider-core/server/textGenerationOperations";
 
-import { isAntigravityTextGenerationAvailable } from "../provider/acp/AntigravityConfig.ts";
-export { isAntigravityTextGenerationAvailable };
+const Configuration = Schema.Record(Schema.String, Schema.Unknown);
+const decodeConfiguration = Schema.decodeEffect(Schema.fromJsonString(Configuration));
+const decodeConfigurationObject = Schema.decodeUnknownEffect(Configuration);
+
+/** Global hooks and MCP servers can run before a helper can deny a tool request. */
+export const isAntigravityTextGenerationAvailable = Effect.fn(
+  "isAntigravityTextGenerationAvailable",
+)(function* (profileDirectory: string, options: { readonly t3McpServer?: unknown } = {}) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  for (const name of ["hooks.json", "mcp_config.json"]) {
+    const configurationPath = path.join(profileDirectory, "config", name);
+    if (!(yield* fs.exists(configurationPath))) {
+      continue;
+    }
+    const info = yield* fs.stat(configurationPath);
+    if (info.type !== "File" || info.size > 64_000n) {
+      return false;
+    }
+    // CLI 1.5.8 writes a 0-byte mcp_config.json before any server exists.
+    const empty = yield* fs.readFileString(configurationPath).pipe(
+      Effect.flatMap((text) =>
+        text.trim().length === 0
+          ? Effect.succeed(true)
+          : decodeConfiguration(text).pipe(
+              Effect.flatMap((configuration) =>
+                decodeConfigurationObject(
+                  configuration[name === "hooks.json" ? "hooks" : "mcpServers"] ?? configuration,
+                ),
+              ),
+              Effect.map((configuration) => hasOnlyT3McpServer(name, configuration, options)),
+            ),
+      ),
+      Effect.orElseSucceed(() => false),
+    );
+    if (!empty) return false;
+  }
+  return true;
+});
 
 const ANTIGRAVITY_TIMEOUT_MS = 180_000;
 const MAX_OUTPUT_CHARS = 128_000;
@@ -71,45 +108,6 @@ export interface AntigravityTextGenerationOptions {
   ) => Effect.Effect<A, E | ProviderSetupError, R | Scope.Scope>;
 }
 
-<<<<<<< HEAD
-=======
-/** Global hooks and MCP servers can run before a helper can deny a tool request. */
-export const isAntigravityTextGenerationAvailable = Effect.fn(
-  "isAntigravityTextGenerationAvailable",
-)(function* (profileDirectory: string, options: { readonly t3McpServer?: unknown } = {}) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  for (const name of ["hooks.json", "mcp_config.json"]) {
-    const configurationPath = path.join(profileDirectory, "config", name);
-    if (!(yield* fs.exists(configurationPath))) {
-      continue;
-    }
-    const info = yield* fs.stat(configurationPath);
-    if (info.type !== "File" || info.size > 64_000n) {
-      return false;
-    }
-    // CLI 1.5.8 writes a 0-byte mcp_config.json before any server exists.
-    const empty = yield* fs.readFileString(configurationPath).pipe(
-      Effect.flatMap((text) =>
-        text.trim().length === 0
-          ? Effect.succeed(true)
-          : decodeConfiguration(text).pipe(
-              Effect.flatMap((configuration) =>
-                decodeConfigurationObject(
-                  configuration[name === "hooks.json" ? "hooks" : "mcpServers"] ?? configuration,
-                ),
-              ),
-              Effect.map((configuration) => hasOnlyT3McpServer(name, configuration, options)),
-            ),
-      ),
-      Effect.orElseSucceed(() => false),
-    );
-    if (!empty) return false;
-  }
-  return true;
-});
-
->>>>>>> 81a5218dc9 (feat: T3 Code fork features and self-build pipeline)
 export const makeAntigravityTextGeneration = Effect.fn("makeAntigravityTextGeneration")(function* (
   options: AntigravityTextGenerationOptions,
 ) {

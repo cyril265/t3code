@@ -37,6 +37,7 @@ import {
   createInboxReturnTracker,
   inboxActiveOrder,
   isThreadWorking,
+  sortInboxThreadsByReturn,
 } from "@t3tools/client-runtime/state/thread-inbox";
 import {
   deriveThreadListShelves,
@@ -48,7 +49,7 @@ import {
   THREAD_LIST_SETTLED_PAGE_COUNT,
 } from "@t3tools/client-runtime/state/thread-list";
 import { activeSortKeys, sortSettledThreads } from "@t3tools/client-runtime/state/thread-sort";
-import { threadGroups } from "@t3tools/client-runtime/state/thread-groups";
+import { adjacentGroupMembers, threadGroups } from "@t3tools/client-runtime/state/thread-groups";
 import {
   filterSearchableThreads,
   groupProjectIdsByEnvironment,
@@ -237,17 +238,8 @@ import {
 import { SidebarPointerSensor } from "./Sidebar.pointer";
 import { createSidebarListMotion } from "./Sidebar.motion";
 import { createSidebarShiftGuard } from "./Sidebar.shiftGuard";
-<<<<<<< HEAD
-import { pickSnoozePreset, resolveSnoozePresets, type SnoozePreset } from "./Sidebar.snooze";
-=======
 import { sidebarDoneBlockItems, useSidebarDoneBlock } from "./Sidebar.doneBlock";
-import {
-  pickSnoozePreset,
-  resolveSnoozePresets,
-  snoozeWakeLabel,
-  type SnoozePreset,
-} from "./Sidebar.snooze";
->>>>>>> 81a5218dc9 (feat: T3 Code fork features and self-build pipeline)
+import { pickSnoozePreset, resolveSnoozePresets, type SnoozePreset } from "./Sidebar.snooze";
 import { deriveProviderEntriesByEnvironment } from "../providerInstances";
 import { useStableCallback } from "../hooks/useStableCallback";
 import {
@@ -704,32 +696,21 @@ function useSidebarThreads(input: {
   }
   return {
     ...partition,
-<<<<<<< HEAD
-    workingShelfEnabled,
+    workingShelfEnabled: activeTimeOrdered,
+    activeThreads,
+    doneThreads,
     threads,
     searchableThreads:
       optimisticDrop === null
         ? partition.searchableThreads
         : [
+            ...doneThreads,
             ...pinnedThreads,
             ...activeThreads,
             ...workingThreads,
             ...snoozedThreads,
             ...settledThreads,
           ],
-=======
-    activeThreads,
-    doneThreads,
-    threads,
-    searchableThreads: [
-      ...doneThreads,
-      ...pinnedThreads,
-      ...activeThreads,
-      ...workingThreads,
-      ...snoozedThreads,
-      ...settledThreads,
-    ],
->>>>>>> 81a5218dc9 (feat: T3 Code fork features and self-build pipeline)
     settledVisibleCount,
     settledCount,
     olderSettledShelf,
@@ -781,7 +762,7 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
     sortActiveBySend,
   } = input;
   const preciseNow = new Date().toISOString();
-  const inboxObservation = inboxReturns.observe(workingShelfEnabled ? threads : null);
+  const inboxObservation = inboxReturns.observe(input.activeTimeOrdered ? threads : null);
   // Availability gates dragging only; sorting stays consistent across clients.
   const partition = partitionThreadList({
     threads,
@@ -837,6 +818,17 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
             };
           },
   });
+  const activeThreads =
+    input.activeTimeOrdered && !workingShelfEnabled && !sortActiveBySend
+      ? adjacentGroupMembers(
+          sortInboxThreadsByReturn(
+            partition.activeThreads,
+            inboxObservation.returnedAt,
+            partition.visibleThreads,
+          ),
+          true,
+        )
+      : partition.activeThreads;
   const draggableThreadKeys = resolveSidebarReorderableThreadKeys({
     threads: partition.visibleThreads,
     serverConfigs,
@@ -854,9 +846,9 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
     draggableThreadKeys,
     activeThreads:
       optimisticDrop?.section !== "active" || optimisticDrop.order === null
-        ? partition.activeThreads
+        ? activeThreads
         : orderItemsByPreferredIds({
-            items: partition.activeThreads,
+            items: activeThreads,
             preferredIds: optimisticDrop.order,
             getId: threadShellKey,
           }),

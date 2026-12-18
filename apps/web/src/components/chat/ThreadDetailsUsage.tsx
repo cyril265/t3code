@@ -50,7 +50,6 @@ import {
   resolveThreadDetailsLimits,
   resolveThreadHttpQuotas,
 } from "./ThreadDetailsUsage.logic";
-import { CompactUsageRow, LimitLine } from "./ThreadDetailsLimitLine";
 import { ProxyAccountLine } from "./ThreadDetailsProxyAccount";
 import type { ThreadDetailsIdleInput } from "./ThreadDetailsIdle";
 
@@ -160,14 +159,10 @@ export function ThreadDetailsUsage({
         limits?.needsUsageAccess || rows.length === 0 ? true : undefined
       }
     >
-<<<<<<< HEAD
       <div
         ref={limitsRef}
         className="grid grid-cols-[auto_minmax(3rem,1fr)_auto] gap-x-3 gap-y-1 text-xs"
       >
-        {limits?.needsUsageAccess && providerInstanceId !== null ? (
-=======
-      <div className="grid grid-cols-[auto_minmax(3rem,1fr)_auto] gap-x-3 text-xs">
         <ProxyAccountLine
           resolved={resolved}
           providerInstanceId={providerInstanceId}
@@ -175,20 +170,12 @@ export function ThreadDetailsUsage({
           sources={sources}
           now={now}
         />
-        {resolved?.kind === "pool" ? (
-          <LimitLine windows={resolved.windows}>
-            {resolved.windows.map((window) => (
-              <PoolRow key={window.id} window={window} now={now} />
-            ))}
-          </LimitLine>
-        ) : resolved?.limits.needsUsageAccess && providerInstanceId !== null ? (
->>>>>>> 81a5218dc9 (feat: T3 Code fork features and self-build pipeline)
+        {limits?.needsUsageAccess && providerInstanceId !== null ? (
           <UsageAccessRow
             environmentId={environmentId}
             instanceId={providerInstanceId}
             providers={providers}
           />
-<<<<<<< HEAD
         ) : notice && quotas.length === 0 ? (
           <UsageRow
             label={gt({ context: "usage limits row label" })`Limits`}
@@ -305,61 +292,11 @@ export function ThreadDetailsUsage({
             </Collapsible>
           );
         })}
-=======
-        ) : (
-          resolved &&
-          (quotas.length === 0 || limitsNotice(resolved.limits) === null) && (
-            <InstanceRows limits={resolved.limits} now={now} />
-          )
-        )}
-        {quotas.length > 0 ? (
-          <LimitLine>
-            {quotas.map(({ key, accountLabel, window }) => (
-              <LimitRow key={key} window={window} now={now} accountLabel={accountLabel} />
-            ))}
-          </LimitLine>
-        ) : null}
->>>>>>> 81a5218dc9 (feat: T3 Code fork features and self-build pipeline)
       </div>
     </ThreadDetailsSection>
   );
 }
 
-<<<<<<< HEAD
-=======
-function InstanceRows({
-  limits,
-  now,
-}: {
-  readonly limits: ServerProviderUsageLimits;
-  readonly now: number;
-}) {
-  const gt = useGT();
-  const m = useMessages();
-  const notice = limitsNotice(limits, m);
-  if (notice) {
-    return (
-      <UsageRow
-        label={gt({ context: "usage limits row label" })`Limits`}
-        fill={null}
-        tone={null}
-        value={gt`Unavailable`}
-        description={[notice]}
-        tooltip={<span className="text-foreground">{notice}</span>}
-        opensUsage
-      />
-    );
-  }
-  return (
-    <LimitLine windows={limits.windows}>
-      {limits.windows.map((window) => (
-        <LimitRow key={window.id} window={window} now={now} />
-      ))}
-    </LimitLine>
-  );
-}
-
->>>>>>> 81a5218dc9 (feat: T3 Code fork features and self-build pipeline)
 /** Limits that need T3 to read the agent's sign-in, which the user has not allowed yet. */
 function UsageAccessRow({
   environmentId,
@@ -506,7 +443,6 @@ function limitReading(
     left = Math.round(100 - used / weeklyMembers.length);
   }
   const displayed = usageLimitDisplayPercent(left, showUsed);
-<<<<<<< HEAD
   const pace = pool ? pool.pace : paceOf(window, now);
   const timeLeft = pool ? pool.paceRemainingPercent : paceRemainingPercent(window, now);
   const next = pool && nextPoolReset(pool, now);
@@ -516,46 +452,6 @@ function limitReading(
     pace === "ahead" && left > 0 && untilReset !== null && left < untilReset && untilReset < 100;
   const tone = limitTone(left, ahead);
   return { window, pool, weeklyMembers, left, displayed, pace, timeLeft, next, ahead, tone };
-=======
-  const pace = paceOf(window, now);
-  const timeLeft = paceRemainingPercent(window, now);
-  const resetsAt = window.resetsAt ? Date.parse(window.resetsAt) : Number.NaN;
-  const details = [
-    accountLabel || null,
-    pace && timeLeft !== null
-      ? `${m(PACE_LABEL[pace])} · ${gt`${{ timeLeft }}% of the window left`}`
-      : null,
-    window.resetsAt && resetsAt > now
-      ? gt`Resets in ${{ duration: formatDuration(resetsAt - now, m) }} · ${{ time: formatUpcomingTimestamp(window.resetsAt, timestampFormat, now, undefined, m) }}`
-      : null,
-  ].filter((detail) => detail !== null);
-  return (
-    <CompactUsageRow
-      label={window.label}
-      fill={displayed}
-      tone={limitTone(left)}
-      tick={timeLeft === null ? null : usageLimitDisplayPercent(timeLeft, showUsed)}
-      value={`${displayed}%`}
-      ariaValue={showUsed ? gt`${{ used: displayed }}% used` : gt`${{ left }}% left`}
-      description={details}
-      opensUsage
-      tooltip={
-        <>
-          <span className="text-foreground">
-            {showUsed
-              ? gt`${{ label: window.label }}: ${{ used: displayed }}% used`
-              : gt`${{ label: window.label }}: ${{ left }}% left`}
-          </span>
-          {details.map((detail) => (
-            <span key={detail} className="text-muted-foreground">
-              {detail}
-            </span>
-          ))}
-        </>
-      }
-    />
-  );
->>>>>>> 81a5218dc9 (feat: T3 Code fork features and self-build pipeline)
 }
 
 function limitValueColor(tone: UsageTone) {
@@ -626,7 +522,6 @@ function LimitRow({
   const ariaValue = showUsed ? gt`${{ used: displayed }}% used` : gt`${{ left }}% left`;
   const wide = member !== undefined || window.label.length > 9 || window.label.includes("·");
   return (
-<<<<<<< HEAD
     <Tooltip>
       <TooltipTrigger
         render={
@@ -690,32 +585,6 @@ function LimitRow({
       <TooltipPopup anchor={anchor} side="left" sideOffset={16}>
         <div className="flex flex-col gap-0.5 text-muted-foreground">
           <span className="text-foreground">{title}</span>
-=======
-    <CompactUsageRow
-      label={window.label}
-      fill={displayed}
-      tone={limitTone(left)}
-      tick={
-        window.paceRemainingPercent === null
-          ? null
-          : usageLimitDisplayPercent(window.paceRemainingPercent, showUsed)
-      }
-      value={`${displayed}%`}
-      ariaValue={showUsed ? gt`${{ used: displayed }}% used` : gt`${{ left }}% left`}
-      description={details}
-      opensUsage
-      tooltip={
-        <>
-          <span className="text-foreground">
-            {showUsed
-              ? accounts > 1
-                ? gt`${{ label: window.label }}: ${{ used: displayed }}% used across ${{ accounts }} accounts`
-                : gt`${{ label: window.label }}: ${{ used: displayed }}% used`
-              : accounts > 1
-                ? gt`${{ label: window.label }}: ${{ left }}% left across ${{ accounts }} accounts`
-                : gt`${{ label: window.label }}: ${{ left }}% left`}
-          </span>
->>>>>>> 81a5218dc9 (feat: T3 Code fork features and self-build pipeline)
           {details.map((detail) => (
             <span key={detail}>{detail}</span>
           ))}

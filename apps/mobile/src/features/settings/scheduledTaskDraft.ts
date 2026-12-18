@@ -57,13 +57,8 @@ export function scheduledTaskDefaultModel(
   });
 }
 
-<<<<<<< HEAD
 export type ScheduleDraft = WebhookDedupeDraft & {
-  readonly mode: "fixed_time" | "once" | "interval" | "webhook";
-=======
-export type ScheduleDraft = {
   readonly mode: "fixed_time" | "once" | "interval" | "cron" | "webhook";
->>>>>>> 81a5218dc9 (feat: T3 Code fork features and self-build pipeline)
   readonly timeOfDay: string;
   readonly cronExpression: string;
   /** ISO time for a one-time run. Empty until the user picks the "Once" mode. */

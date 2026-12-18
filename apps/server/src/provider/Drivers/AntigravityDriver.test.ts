@@ -236,11 +236,6 @@ const makeHarness = Effect.fn("makeAntigravityDriverHarness")(function* (
     profileDirectory: string | undefined;
     forceFileStorage: string | undefined;
     credentialKeys: ReadonlyArray<string>;
-<<<<<<< HEAD
-=======
-    geminiApiKey: string | undefined;
-    mcpAuthorization: string | undefined;
->>>>>>> 81a5218dc9 (feat: T3 Code fork features and self-build pipeline)
     agent: boolean;
     handle: ChildProcessSpawner.ChildProcessHandle;
   }> = [];
@@ -315,11 +310,6 @@ const makeHarness = Effect.fn("makeAntigravityDriverHarness")(function* (
         credentialKeys: Object.keys(environment).filter((key) =>
           blockedCredentialKeys.has(key.toUpperCase()),
         ),
-<<<<<<< HEAD
-=======
-        geminiApiKey: env("GEMINI_API_KEY"),
-        mcpAuthorization: env("T3_ACP_MCP_AUTHORIZATION"),
->>>>>>> 81a5218dc9 (feat: T3 Code fork features and self-build pipeline)
         agent: agentExecutables.has(command.command),
         handle,
       });
@@ -804,7 +794,7 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
             authorizationHeader: `Bearer ${name}`,
             browserToolsAvailable: false,
           });
-          const runtimePolicy = ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
+          const runtimePolicy = ProviderAdapter.ProviderAdapterRuntimePolicy.make({
             runtimeMode: "full-access",
             interactionMode: "default",
             cwd: workspace,
