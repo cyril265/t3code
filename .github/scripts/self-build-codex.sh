@@ -8,7 +8,7 @@ prompt="$1"
 export CODEX_HOME="$RUNNER_TEMP/codex-home"
 
 if [[ ! -f "$CODEX_HOME/auth.json" ]]; then
-  command -v codex >/dev/null || npm install -g @openai/codex@0.167.0 >/dev/null || exit 1
+  command -v codex >/dev/null || npm install -g @openai/codex@latest >/dev/null || exit 1
   mkdir -p "$CODEX_HOME" && chmod 700 "$CODEX_HOME"
   printf 'cli_auth_credentials_store = "file"\n' > "$CODEX_HOME/config.toml"
   base64 --decode <<<"$CODEX_AUTH_JSON" > "$CODEX_HOME/auth.json" || exit 1
