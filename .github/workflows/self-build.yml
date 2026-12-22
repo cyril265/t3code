@@ -17,6 +17,9 @@ on:
         description: Publish a new build even if this upstream release is already built (ships new commits on this branch)
         type: boolean
         default: false
+      resolved:
+        description: Branch that already has the fork rebased onto the tag; builds it as is and never runs Codex
+        required: false
 
 # queue: max keeps every pending run; runs share the branch and the Codex login, so they go one at a time.
 concurrency:
@@ -120,6 +123,7 @@ jobs:
     env:
       TAG: ${{ needs.resolve.outputs.tag }}
       VERSION: ${{ needs.resolve.outputs.version }}
+      RESOLVED: ${{ inputs.resolved }}
     outputs:
       source: ${{ steps.notes.outputs.source }}
       target: ${{ steps.notes.outputs.target }}
@@ -127,7 +131,7 @@ jobs:
       # The branch tip, not the queued event's SHA: an earlier run may have pushed a resolution.
       - uses: actions/checkout@v6
         with:
-          ref: ${{ github.ref_name }}
+          ref: ${{ inputs.resolved || github.ref_name }}
           fetch-depth: 0
 
       - name: Apply self-build commits onto the upstream release
@@ -139,9 +143,20 @@ jobs:
             echo "$TAG is older than this branch's upstream base $base" >&2
             exit 1
           fi
+          if [[ -n "$RESOLVED" ]]; then
+            if [[ "$base" != "$(git rev-parse "upstream-$TAG^{commit}")" || -n "$(git rev-list --merges "$base..HEAD")" ]]; then
+              echo "$RESOLVED is not rebased onto $TAG" >&2
+              exit 1
+            fi
+            # Publishing pushes this commit; any other committer would start a second release.
+            if [[ "$(git log -1 --format=%cn)" != self-build ]]; then
+              echo "The last commit on $RESOLVED must have the committer self-build" >&2
+              exit 1
+            fi
+          fi
           git config user.name self-build
           git config user.email self-build@localhost
-          echo "SOURCE_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          echo "SOURCE_SHA=$(git rev-parse "origin/$GITHUB_REF_NAME")" >> "$GITHUB_ENV"
           : > "$RUNNER_TEMP/conflicts.txt"
           : > "$RUNNER_TEMP/deleted-tests.txt"
           rebase=(--onto "upstream-$TAG" "$base")
@@ -196,7 +211,7 @@ jobs:
         run: cp .github/scripts/self-build-codex.sh .github/scripts/self-build-fence.sh "$RUNNER_TEMP/"
 
       - name: Resolve conflicts with Codex
-        if: env.CONFLICTS == 'true'
+        if: env.CONFLICTS == 'true' && env.RESOLVED == ''
         env:
           CODEX_AUTH_JSON: ${{ secrets.CODEX_AUTH_JSON }}
           GH_TOKEN: ${{ secrets.SELF_BUILD_TOKEN }}
@@ -238,7 +253,8 @@ jobs:
           CODEX_MODEL: ${{ vars.CODEX_MODEL || 'gpt-6.1-sol' }}
         run: |
           # Newer upstream releases dropped the per-package typecheck tasks.
-          typecheck=(vp exec --filter "@t3tools/desktop..." --filter "t3..." --fail-if-no-match -- effect-tsgo tsrs --noEmit)
+          # terminal-ghostty only typechecks inside the apps that bundle it.
+          typecheck=(vp exec --filter "@t3tools/desktop..." --filter "t3..." --filter '!@t3tools/terminal-ghostty' --fail-if-no-match -- effect-tsgo tsrs --noEmit)
           mapfile -t recovered < "$RUNNER_TEMP/deleted-tests.txt"
           [[ -n "${REBASED_SHA:-}" ]] || echo "REBASED_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
           # Codex may only change what this fork already changes, so it cannot remove an upstream check.
@@ -271,6 +287,10 @@ jobs:
             printf '%s\n' "$errors"
             if (( round == 2 )); then
               echo "::error::$check still fails after Codex's fixes" >&2
+              exit 1
+            fi
+            if [[ -n "$RESOLVED" ]]; then
+              echo "::error::$check fails on $RESOLVED" >&2
               exit 1
             fi
             {
