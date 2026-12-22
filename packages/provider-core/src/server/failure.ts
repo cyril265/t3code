@@ -1,5 +1,8 @@
 import { graphemeSegmenter } from "./graphemes.ts";
 
+// The nightly's transitive Markdown helpers need the math AST augmentation even in server consumers.
+import type {} from "@t3tools/shared/markdownMath";
+
 import {
   GoogleAccountVerificationUrl,
   type NodeId,
@@ -143,6 +146,7 @@ function curatedCauseMessages(cause: unknown): {
           };
         case "AcpModelSelectionError":
         case "ClaudeBackgroundWorkBlocksQueryReplacementError":
+        case "ClaudeWorkspaceChangeError":
         case "ClaudeAppendSystemPromptFileError":
         case "ClaudeAppendSystemPromptMissingValueError":
         case "ClaudeSettingsLaunchArgError":

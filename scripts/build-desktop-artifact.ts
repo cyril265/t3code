@@ -2924,6 +2924,10 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
   arch?: typeof BuildArch.Type,
   officeUnpack: readonly string[] = [],
 ) {
+  const selfSigned =
+    platform === "mac" &&
+    !signed &&
+    Option.isSome(yield* Config.String("T3_SELF_SIGN_IDENTITY").pipe(Config.option));
   const buildConfig: Record<string, unknown> = {
     afterPack: (yield* Path.Path).join(yield* RepoRoot, "scripts/prepare-server-compile-cache.cjs"),
     appId: DESKTOP_APP_ID,
@@ -2935,7 +2939,8 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
     electronFuses: {
       enableNodeCliInspectArguments: false,
       // Nothing signs an unsigned macOS build after the flip, which voids its ad hoc signature.
-      resetAdHocDarwinSignature: platform === "mac" && !signed,
+      // A self-signed build flips and signs in scripts/self-sign-after-pack.cjs instead.
+      resetAdHocDarwinSignature: platform === "mac" && !signed && !selfSigned,
     },
     files: [
       ...DESKTOP_FILE_EXCLUSIONS,
@@ -2989,7 +2994,10 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
   if (platform === "mac") {
     const path = yield* Path.Path;
     const repoRoot = yield* RepoRoot;
-    buildConfig.afterPack = path.join(repoRoot, "scripts/macos-after-pack.ts");
+    buildConfig.afterPack = path.join(
+      repoRoot,
+      selfSigned ? "scripts/self-sign-after-pack.cjs" : "scripts/macos-after-pack.ts",
+    );
     buildConfig.mac = {
       target: target === "dmg" ? [target, "zip"] : [target],
       icon: "icon.icns",

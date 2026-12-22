@@ -502,6 +502,7 @@ export interface FakeClaudeQueryOptions {
   readonly onApplyFlagSettings?: QueryHook<ClaudeFlagSettings>;
   readonly onSetPermissionMode?: QueryHook<PermissionMode>;
   readonly onRenameSession?: QueryHook<string>;
+  readonly setCwd?: ClaudeAdapter.ClaudeAgentSdkQuerySession["setCwd"];
   readonly onStopTask?: QueryHook<string>;
   readonly onBackgroundTasks?: QueryHook<string, boolean>;
   readonly onForkSession?: ClaudeAdapter.ClaudeAgentSdkQueryRunnerShape["forkSession"];
@@ -919,6 +920,8 @@ export const makeFakeClaudeQueryRunner = Effect.fn("ClaudeQueryFake.make")(funct
               options.onRenameSession?.(title, controller, processIndex) ?? Effect.void,
             ),
           ),
+        setCwd:
+          options.setCwd ?? ((input) => Effect.succeed({ status: "ok" as const, cwd: input.path })),
         backgroundTasks: (toolUseId) =>
           options.onBackgroundTasks?.(toolUseId, controller, processIndex) ?? Effect.succeed(false),
         stopTask: (taskId) =>

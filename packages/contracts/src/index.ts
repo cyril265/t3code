@@ -72,6 +72,7 @@ export * from "./scheduledTask.ts";
 export * from "./homeWidget.ts";
 export * from "./milestones.ts";
 export * from "./workflow.ts";
+export * from "./externalWait.ts";
 export * from "./worktreeMcp.ts";
 export * from "./resourceTelemetry.ts";
 export * from "./rpc.ts";
@@ -83,3 +84,4 @@ export * from "./settingsSecretValue.ts";
 export * from "./clientRpcPermissions.ts";
 
 export * from "./readAloud.ts";
+export * from "./providerDefaultRuntimeMode.ts";

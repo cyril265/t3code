@@ -13,6 +13,7 @@ import {
   agentWorkingDirectories,
 } from "@t3tools/client-runtime/workspace-basename-lookup";
 import { T, useGT, useMessages } from "gt-react";
+import { AssistantTokenRate } from "./AssistantTokenRate";
 import { use, useState } from "react";
 import { type ChatMessage } from "../../types";
 import ChatMarkdown from "../ChatMarkdown";
@@ -309,6 +310,9 @@ function AssistantMessageMeta({
           {formatDayAwareTimestamp(message.updatedAt, ctx.timestampFormat, undefined, undefined, m)}
         </SharedTooltipTrigger>
       )}
+      {!message.streaming && projectedItem?.item.type === "assistant_message" ? (
+        <AssistantTokenRate projectedItem={projectedItem} />
+      ) : null}
     </div>
   );
 }

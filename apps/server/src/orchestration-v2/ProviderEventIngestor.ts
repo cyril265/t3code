@@ -24,6 +24,7 @@ import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as SqlError from "effect/sql/SqlError";
 
@@ -38,11 +39,14 @@ import * as ProviderInstanceRegistry from "../provider/ProviderInstanceRegistry.
 import { UsageLimitResetFallback } from "../usage/UsageLimitSources.ts";
 import * as EventSink from "./EventSink.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
+import * as ProjectStore from "./ProjectStore.ts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import { makeProviderFailureTurnItem } from "@t3tools/provider-core/server/failure";
 import * as ThreadCommandExecutor from "./ThreadCommandExecutor.ts";
+import { makePromptCacheMissStamp } from "./promptCacheMissStamp.ts";
 import { stripUnservedToolOutputImageBytes } from "./toolOutputImageBytes.ts";
+import { makeRestoreThreadDirectory } from "./workspaceSwitch.ts";
 import { boundFileChangeForStorage } from "./WireProjection.ts";
 
 export class ProviderEventNormalizeError extends Schema.TaggedError<ProviderEventNormalizeError>()(
@@ -299,6 +303,7 @@ export const layer: Layer.Layer<
     const usageLimitResets = yield* UsageLimitResetFallback;
     const scope = yield* Effect.scope;
     const completedTurnAnalytics = new Set<string>();
+    const stampPromptCacheMiss = yield* makePromptCacheMissStamp(projections);
 
     const makeDomainEvent =
       /* This helper runs for individual orchestration events; the enclosing operation owns the span. */
@@ -334,6 +339,12 @@ export const layer: Layer.Layer<
           }),
         );
       });
+
+    const restoreThreadDirectory = makeRestoreThreadDirectory(
+      projections,
+      Option.getOrUndefined(yield* Effect.serviceOption(ProjectStore.ProjectStoreV2)),
+      makeDomainEvent,
+    );
 
     const dismissNativeRequests = Effect.fn("ProviderEventIngestor.dismissNativeRequests")(
       function* (
@@ -714,7 +725,7 @@ export const layer: Layer.Layer<
                 yield* makeDomainEvent(input, {
                   type: "provider-turn.updated",
                   ...(input.event.threadId === undefined ? {} : { threadId: input.event.threadId }),
-                  payload: input.event.providerTurn,
+                  payload: yield* stampPromptCacheMiss(input.event, input.threadId),
                   nodeId: input.event.providerTurn.nodeId,
                 }),
               ];
@@ -889,6 +900,7 @@ export const layer: Layer.Layer<
               const failure = hubResetAt === null ? reported : { ...reported, resetAt: hubResetAt };
               return [
                 ...ended,
+                ...(yield* restoreThreadDirectory(input, failure.code)),
                 yield* makeDomainEvent(input, {
                   type: "turn-item.updated",
                   payload: makeProviderFailureTurnItem({

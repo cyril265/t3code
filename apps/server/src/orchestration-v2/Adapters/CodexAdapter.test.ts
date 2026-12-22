@@ -98,6 +98,7 @@ describe("CodexAdapter context usage", () => {
           totalTokens: 50_000,
           inputTokens: 45_000,
           cachedInputTokens: 10_000,
+          cacheWriteInputTokens: 2_000,
           outputTokens: 5_000,
           reasoningOutputTokens: 1_000,
         },
@@ -111,6 +112,7 @@ describe("CodexAdapter context usage", () => {
       maxTokens: 200_000,
       inputTokens: 45_000,
       cachedInputTokens: 10_000,
+      cacheWriteTokens: 2_000,
       outputTokens: 5_000,
       reasoningOutputTokens: 1_000,
       updatedAt: "2026-08-29T00:00:00.000Z",
@@ -2171,6 +2173,12 @@ describe("CodexAdapter model, approvals, MCP & steering", () => {
         assert.equal(contextTurn?.runAttemptId, turn.attemptId);
         assert.equal(contextTurn?.tokenUsage?.usedTokens, 15);
         assert.equal(contextTurn?.tokenUsage?.maxTokens, 200_000);
+        assert.deepInclude(contextTurn?.turnTokenUsage, {
+          usageStatus: "partial",
+          usageScope: "main_agent",
+          outputTokens: 5,
+          elapsedMs: 0,
+        });
         const completed = harness
           .eventsOf("provider_turn.updated")
           .find((event) => event.providerTurn.status === "completed")?.providerTurn;
