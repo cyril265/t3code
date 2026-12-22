@@ -108,6 +108,8 @@ import * as ProviderInstallationGate from "../../provider/ProviderInstallationGa
 import { withInlineContext } from "../ContextHandoffDelivery.ts";
 import { WorkflowAgentTranscriptReadObserver } from "../workflowAgentTranscript.ts";
 import * as ClaudeAdapter from "./ClaudeAdapter.ts";
+import { CLAUDE_NATIVE_WORKTREE_TOOLS } from "./claudeWorkspaceSwitch.ts";
+import { WORKSPACE_CHANGE_FAILED_CODE } from "../workspaceSwitch.ts";
 import {
   ClaudeSdkFrames,
   claudeRunnerError,
@@ -763,6 +765,7 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
       settings: { ...AUTO_COMPACT_CLAUDE_SETTINGS, launchArgs },
     });
     assert.equal(options.permissionMode, expected);
+    assert.includeMembers(options.disallowedTools ?? [], [...CLAUDE_NATIVE_WORKTREE_TOOLS]);
     assert.isUndefined(options.extraArgs?.["permission-mode"]);
     assert.isUndefined(options.extraArgs?.["dangerously-skip-permissions"]);
   });
@@ -5836,6 +5839,74 @@ describe("ClaudeAdapter MCP apps, startup status & elicitations", () => {
 });
 
 describe("ClaudeAdapter streaming, thinking, tool outputs, errors, usage & compaction", () => {
+  const zeroUsage = {
+    input_tokens: 0,
+    output_tokens: 0,
+    cache_creation_input_tokens: 0,
+    cache_read_input_tokens: 0,
+  };
+
+  it.each([
+    [300, 300],
+    [Number.NaN, 0],
+  ])("reports %s cache creation tokens as %s cache write tokens", (created, expected) => {
+    const usage = ClaudeAdapter.claudeProviderTurnTokenUsage(
+      { input_tokens: 1, output_tokens: 1, cache_creation_input_tokens: created },
+      null,
+      "2026-08-29T00:03:00.000Z",
+    );
+    assert.strictEqual(usage.cacheWriteTokens, expected);
+  });
+
+  it.effect("reports running output tokens and elapsed time from stream and snapshot usage", () =>
+    Effect.gen(function* () {
+      const h = yield* makeClaudeHarness();
+      yield* h.startTurn("Continue.");
+      yield* TestClock.adjust("2 seconds");
+      const start = (id: string) =>
+        F.streamDelta({ type: "message_start", message: { id, usage: zeroUsage } });
+      const delta = (usage: Record<string, unknown>, parentToolUseId: string | null = null) =>
+        F.streamDelta(
+          { type: "message_delta", delta: { stop_reason: "tool_use", stop_sequence: null }, usage },
+          { parentToolUseId },
+        );
+      const snapshot = (messageId: string, outputTokens: number) =>
+        F.assistantText("Working.", {
+          messageId,
+          usage: { ...zeroUsage, output_tokens: outputTokens },
+        });
+      // Some Anthropic-compatible proxies report zero usage at message_start
+      // and the real counts on the final message_delta.
+      yield* h.claude.emitAll([
+        start("msg_first"),
+        snapshot("msg_first", 0),
+        delta({ ...zeroUsage, input_tokens: 999_999, output_tokens: 9 }, "child-tool"),
+        delta({ ...zeroUsage, input_tokens: 37_939, output_tokens: 184 }),
+        snapshot("msg_first", 0),
+        start("msg_second"),
+        snapshot("msg_second", 0),
+        delta({ input_tokens: null, output_tokens: 12 }),
+        snapshot("msg_second", 18),
+        snapshot("msg_second", 18),
+      ]);
+      assert.equal((yield* h.finishTurn()).status, "completed");
+      assert.deepEqual(
+        h.harness
+          .eventsOf("provider_turn.updated")
+          .flatMap(({ providerTurn: { status, turnTokenUsage } }) =>
+            status === "running" && turnTokenUsage !== undefined
+              ? [[turnTokenUsage.outputTokens, turnTokenUsage.elapsedMs]]
+              : [],
+          ),
+        [
+          [184, 2_000],
+          [196, 2_000],
+          [202, 2_000],
+        ],
+      );
+    }).pipe(Effect.provide(layerAdapterTest)),
+  );
+
   it.effect.each(["completed", "interrupted"] as const)(
     "projects Claude thinking blocks when %s",
     (status) =>
@@ -6794,12 +6865,6 @@ describe("ClaudeAdapter streaming, thinking, tool outputs, errors, usage & compa
     (scenario) =>
       Effect.gen(function* () {
         const h = yield* makeClaudeHarness();
-        const zeroUsage = {
-          input_tokens: 0,
-          output_tokens: 0,
-          cache_creation_input_tokens: 0,
-          cache_read_input_tokens: 0,
-        };
         const modelUsage = (inputTokens: number, outputTokens: number) => ({
           inputTokens,
           outputTokens,
@@ -7647,6 +7712,111 @@ describe("ClaudeAdapter streaming, thinking, tool outputs, errors, usage & compa
         assert.include(terminal.failure.message, expectedMessage);
         if (expectedClass === "provider_error")
           assert.include(terminal.failure.message, "/compact");
+      }).pipe(Effect.provide(layerAdapterTest)),
+  );
+});
+
+describe("ClaudeAdapter workspace switch", () => {
+  it.effect("moves a reused Claude query and reads settings from its current directory", () =>
+    Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const home = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-home-" });
+      const first = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-first-" });
+      const second = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-second-" });
+      for (const [directory, window] of [
+        [first, 150_000],
+        [second, 180_000],
+      ] as const) {
+        yield* fileSystem.makeDirectory(path.join(directory, ".claude"));
+        yield* fileSystem.writeFileString(
+          path.join(directory, ".claude", "settings.json"),
+          JSON.stringify({ autoCompactWindow: window }),
+        );
+      }
+      const moves: Array<string> = [];
+      const h = yield* makeClaudeHarness({
+        settings: { ...DEFAULT_CLAUDE_SETTINGS, homePath: home },
+        query: {
+          setCwd: (input) =>
+            Effect.sync(() => {
+              moves.push(input.path);
+              return { status: "ok" as const, cwd: input.path };
+            }),
+        },
+      });
+      for (const cwd of [first, second, first]) {
+        yield* h.startTurn("Continue.", { runtimePolicy: { cwd } });
+        yield* h.claude.emit(
+          F.assistantText("Working.", {
+            messageId: `msg_${moves.length}`,
+            usage: { input_tokens: 1_000, output_tokens: 10 },
+          }),
+        );
+        assert.equal((yield* h.finishTurn()).status, "completed");
+      }
+      assert.equal(h.claude.processCount(), 1);
+      assert.deepEqual(
+        h.harness
+          .eventsOf("provider_turn.updated")
+          .flatMap(({ providerTurn: { tokenUsage } }) =>
+            tokenUsage ? [tokenUsage.autoCompactThreshold] : [],
+          ),
+        [117_000, 147_000, 117_000],
+      );
+      assert.deepEqual(moves, [second, first]);
+    }).pipe(Effect.provide(layerAdapterTest)),
+  );
+
+  it.effect.each(["accept", "decline"] as const)(
+    "waits for explicit trust before sending a prompt in a new directory (%s)",
+    (decision) =>
+      Effect.gen(function* () {
+        const moves: Array<{ path: string; trustedDirectory?: string; trustAccepted?: boolean }> =
+          [];
+        const secondPrompt = yield* Deferred.make<void>();
+        const h: ClaudeHarness = yield* makeClaudeHarness({
+          query: {
+            onOffer: (_message, controller) =>
+              controller.offers().length === 2
+                ? Deferred.succeed(secondPrompt, undefined).pipe(Effect.asVoid)
+                : Effect.void,
+            setCwd: (input) =>
+              Effect.gen(function* () {
+                moves.push(input);
+                if (!input.trustAccepted) {
+                  return { status: "needs_trust" as const, directory: input.path };
+                }
+                yield* h.claude.emitAndWait(F.result({ result: "", numTurns: 0 }));
+                return { status: "ok" as const, cwd: input.path };
+              }),
+          },
+        });
+        yield* h.startTurn("First.");
+        yield* h.finishTurn();
+        yield* h.startTurn("Second.", { runtimePolicy: { cwd: "/new-worktree" } });
+        const request = yield* h.harness.awaitEventOf("runtime_request.updated");
+        assert.lengthOf(h.claude.offers(), 1);
+        assert.lengthOf(moves, 1);
+        yield* h.runtime.respondToRuntimeRequest({
+          requestId: request.runtimeRequest.id,
+          decision,
+        });
+        if (decision === "accept") {
+          yield* Deferred.await(secondPrompt);
+          assert.deepEqual(moves[1], {
+            path: "/new-worktree",
+            trustAccepted: true,
+            trustedDirectory: "/new-worktree",
+          });
+          assert.equal((yield* h.finishTurn()).status, "completed");
+        } else {
+          const declined = yield* h.awaitTerminal(2);
+          assert.equal(declined.status, "failed");
+          assert.equal(declined.failure?.code, WORKSPACE_CHANGE_FAILED_CODE);
+          assert.lengthOf(h.claude.offers(), 1);
+          assert.lengthOf(moves, 1);
+        }
       }).pipe(Effect.provide(layerAdapterTest)),
   );
 });

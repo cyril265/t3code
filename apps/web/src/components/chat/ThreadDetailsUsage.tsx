@@ -53,6 +53,8 @@ import {
   resolveThreadDetailsLimits,
   resolveThreadHttpQuotas,
 } from "./ThreadDetailsUsage.logic";
+import { ProxyAccountLine } from "./ThreadDetailsProxyAccount";
+import type { ThreadDetailsIdleInput } from "./ThreadDetailsIdle";
 
 const LegacyCollapsedLimitGroups = Schema.Array(Schema.String);
 const isLegacyCollapsed = Schema.is(LegacyCollapsedLimitGroups);
@@ -67,7 +69,7 @@ const PACE_LABEL: Record<LimitPace, string> = {
   under: msg("Under pace"),
 };
 
-export interface ThreadDetailsUsageInput {
+export interface ThreadDetailsUsageInput extends ThreadDetailsIdleInput {
   readonly providerInstanceId: ProviderInstanceId | null;
   readonly model: string | null;
   readonly sources: UsageLimitSourceSnapshots;
@@ -170,6 +172,13 @@ export function ThreadDetailsUsage({
         ref={limitsRef}
         className="grid grid-cols-[auto_minmax(3rem,1fr)_auto] gap-x-3 gap-y-1 text-xs"
       >
+        <ProxyAccountLine
+          resolved={resolved}
+          providerInstanceId={providerInstanceId}
+          providers={providers}
+          sources={sources}
+          now={now}
+        />
         {limits?.needsUsageAccess && providerInstanceId !== null ? (
           <UsageAccessRow
             environmentId={environmentId}
@@ -346,7 +355,13 @@ function UsageAccessRow({
 }
 
 /** The thread's context window. The bar fills as context is used; the tick marks auto-compaction. */
-export function ThreadDetailsContext({ usage }: { readonly usage: ContextWindowSnapshot }) {
+export function ThreadDetailsContext({
+  usage,
+  children,
+}: {
+  readonly usage: ContextWindowSnapshot;
+  readonly children?: ReactNode;
+}) {
   const maxTokens = usage.maxTokens != null && usage.maxTokens > 0 ? usage.maxTokens : null;
   const used =
     maxTokens !== null && usage.usedPercentage !== null
@@ -414,6 +429,7 @@ export function ThreadDetailsContext({ usage }: { readonly usage: ContextWindowS
             </>
           }
         />
+        {children}
       </div>
     </ThreadDetailsSection>
   );
@@ -600,7 +616,10 @@ export function UsageRow({
   tooltip,
   muted = false,
   opensUsage = false,
+  detail = null,
 }: {
+  /** Text in the bar column of a row without a bar. */
+  readonly detail?: ReactNode;
   readonly label: string;
   /** Bar fill from 0 to 100. Null hides the bar. */
   readonly fill: number | null;
@@ -667,11 +686,12 @@ export function UsageRow({
             ) : null}
           </span>
         ) : null}
+        {fill === null ? detail : null}
         <span
           className={cn(
             // Text-only rows span the bar column so they never widen the shared value column.
             "text-end font-medium whitespace-nowrap tabular-nums",
-            fill === null && "col-span-2",
+            fill === null && detail === null && "col-span-2",
             tone === "error"
               ? "text-error-foreground"
               : tone === "warning"

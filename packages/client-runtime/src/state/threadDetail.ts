@@ -49,6 +49,7 @@ import {
   getProjectionArrayReplacementIndex,
   replaceProjectionArrayItem,
 } from "./orchestrationV2Projection.ts";
+import { createActiveTokenRateTurnAtom } from "./turnTokenRate.ts";
 
 const NO_FORK = Atom.make(null);
 const EMPTY_VISIBLE_TURN_ITEMS: OrchestrationV2ThreadProjection["visibleTurnItems"] = Object.freeze(
@@ -1035,6 +1036,7 @@ export function createEnvironmentThreadDetailAtoms<E>(
     threadAtom: (ref: ScopedThreadRef) => threadAtomFamily(threadKey(ref)),
     latestForkTargetAtom: (ref: ScopedThreadRef | null) =>
       ref === null ? NO_FORK : latestForkTargetAtomFamily(threadKey(ref)),
+    activeTokenRateTurnAtom: createActiveTokenRateTurnAtom(threadAtomFamily),
     quietThreadAtom: (ref: ScopedThreadRef) => quietThreadAtomFamily(threadKey(ref)),
     visibleTurnItemsAtom: (ref: ScopedThreadRef) => visibleTurnItemsAtomFamily(threadKey(ref)),
     quietVisibleTurnItemsAtom: (ref: ScopedThreadRef) =>

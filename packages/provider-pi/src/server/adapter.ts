@@ -92,6 +92,7 @@ import {
   type PiRpcError,
   type PiRpcRecord,
 } from "./rpc.ts";
+import { piLiveUsageKey, piMessageModel } from "./liveUsage.ts";
 import {
   buildPiRpcLaunch,
   materializePiT3McpExtension,
@@ -302,7 +303,7 @@ function compactionTitle(status: PiCompactionStatus): string {
 
 type PiMessageTokenUsage = Pick<
   OrchestrationV2ProviderTurnTokenUsage,
-  "inputTokens" | "cachedInputTokens" | "outputTokens"
+  "inputTokens" | "cachedInputTokens" | "cacheWriteTokens" | "outputTokens"
 >;
 
 interface OpenPiSubagentTask {
@@ -313,7 +314,7 @@ interface OpenPiSubagentTask {
 
 interface ActivePiTurn {
   readonly turnInput: ProviderAdapter.ProviderAdapterTurnInput;
-  readonly providerTurn: OrchestrationV2ProviderTurn;
+  providerTurn: OrchestrationV2ProviderTurn;
   readonly startedAt: DateTime.Utc;
   readonly itemOrdinals: Map<string, number>;
   nextItemOrdinal: number;
@@ -335,7 +336,7 @@ interface ActivePiTurn {
   hasModelPrompt: boolean;
   lastAcceptedSteer?: ProviderAdapter.ProviderAdapterTurnMessage;
   latestCompactionAfterTokens: number | null;
-  lastLiveUsedTokens: number | null;
+  lastLiveUsageKey: string | null;
   lastMessageUsage: PiMessageTokenUsage | undefined;
   /** Summed over the turn's assistant messages; `counted` of `messages` reported their tokens. */
   readonly usage: {
@@ -984,6 +985,7 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
       const piMessageTokenUsage = (usage: unknown): PiMessageTokenUsage => {
         const uncachedInputTokens = nonNegativeInteger(usage, "input");
         const cachedInputTokens = nonNegativeInteger(usage, "cacheRead");
+        const cacheWriteTokens = nonNegativeInteger(usage, "cacheWrite");
         const outputTokens = nonNegativeInteger(usage, "output");
         return {
           ...(uncachedInputTokens === undefined
@@ -995,6 +997,7 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
                   (nonNegativeInteger(usage, "cacheWrite") ?? 0),
               }),
           ...(cachedInputTokens === undefined ? {} : { cachedInputTokens }),
+          ...(cacheWriteTokens === undefined ? {} : { cacheWriteTokens }),
           ...(outputTokens === undefined ? {} : { outputTokens }),
         };
       };
@@ -1164,13 +1167,14 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
           if (
             usedTokens === undefined ||
             usedTokens === 0 ||
-            usedTokens === turn.lastLiveUsedTokens ||
             contextWindow === null ||
             contextWindow === 0
           ) {
             return;
           }
-          turn.lastLiveUsedTokens = usedTokens;
+          const usageKey = piLiveUsageKey(usedTokens, (key) => nonNegativeInteger(usage, key));
+          if (usageKey === turn.lastLiveUsageKey) return;
+          turn.lastLiveUsageKey = usageKey;
           const updatedAt = yield* DateTime.now;
           yield* emit({
             type: "provider_turn.updated",
@@ -2579,6 +2583,8 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
             if (turn !== null && role === "assistant") {
               turn.sawAgentActivity = true;
               turn.messageOrdinal += 1;
+              const model = piMessageModel(event["message"]);
+              if (model !== undefined) turn.providerTurn = { ...turn.providerTurn, model };
             }
             const readSteer = role === "user" ? turn?.unreadSteers.shift() : undefined;
             if (turn !== null && readSteer !== undefined) {
@@ -2690,6 +2696,8 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
             if (reportedProvider && reportedModelId) {
               turn.reportedModel = `${reportedProvider}/${reportedModelId}`;
             }
+            // Older Pi sends usage only here; one sample per model request keeps cache misses visible.
+            yield* reportLiveUsage(turn, recordField(message, "usage"));
             const stopReason = recordString(message, "stopReason");
             if (stopReason !== undefined && stopReason !== "toolUse") {
               for (const [toolCallId, toolName] of turn.streamedToolCalls) {
@@ -4393,7 +4401,7 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
               promptMayBeCommandOnly:
                 compactCommand !== null || (payload?.message.trimStart().startsWith("/") ?? false),
               latestCompactionAfterTokens: null,
-              lastLiveUsedTokens: null,
+              lastLiveUsageKey: null,
               lastMessageUsage: undefined,
               usage: { messages: 0, counted: 0, input: 0, cacheRead: 0, cacheWrite: 0, output: 0 },
               usedSubagents: false,

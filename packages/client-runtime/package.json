@@ -3,6 +3,8 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./state/external-waits": "./src/state/externalWaits.ts",
+    "./state/turn-token-rate": "./src/state/turnTokenRate.ts",
     "./mobile-terminal-input": "./src/mobileTerminalInput.ts",
     "./mobile-thread-title": "./src/mobileThreadTitle.ts",
     "./list-format": "./src/listFormat.ts",

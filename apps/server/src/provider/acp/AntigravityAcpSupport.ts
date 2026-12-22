@@ -53,6 +53,8 @@ export {
   antigravityServesT3Code,
   antigravitySessionMode,
   antigravityThinkingConfig,
+  compareAntigravityVersions as compareVersions,
+  parseAntigravityVersion,
   legacyAntigravityFamily,
   OPEN_MODEL_ACCESS_RELEASE,
 };
@@ -83,6 +85,8 @@ export interface AntigravityAcpRuntimeInput extends Omit<
   readonly authMethod?: AntigravityAuthMethod;
   /** Servers the profile's own config already loads; agy keeps a session copy as `<name>_<hash>`. */
   readonly profileMcpNames?: ReadonlyArray<string>;
+  /** Conversational sessions run T3's lean agent where the runtime supports it. */
+  readonly t3Agent?: boolean;
 }
 
 // `agy acp` 1.5.0 steers a running turn with the next prompt; the 1.4 harness queues it.
