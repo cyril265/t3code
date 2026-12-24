@@ -334,11 +334,22 @@ export const OrchestrationV2ProviderTurnTokenUsage = Schema.Struct({
   maxTokens: Schema.optional(Schema.NullOr(NonNegativeInt)),
   inputTokens: Schema.optional(NonNegativeInt),
   cachedInputTokens: Schema.optional(NonNegativeInt),
+  cacheWriteTokens: Schema.optional(NonNegativeInt),
   outputTokens: Schema.optional(NonNegativeInt),
   reasoningOutputTokens: Schema.optional(NonNegativeInt),
   promptCacheTtlMs: Schema.optional(PositiveInt),
   autoCompactThreshold: Schema.optional(PositiveInt),
   promptCacheExpiresAt: Schema.optional(Schema.String),
+  /** Prompt cache this turn's requests re-billed; idleMs and modelChanged describe its first miss. */
+  cacheMiss: Schema.optional(
+    Schema.Struct({
+      tokens: PositiveInt,
+      costUsd: Schema.optional(Schema.Number.check(Schema.isFinite())),
+      idleMs: NonNegativeInt,
+      modelChanged: Schema.Boolean,
+      expected: Schema.Boolean,
+    }),
+  ),
   updatedAt: Schema.String,
 });
 export type OrchestrationV2ProviderTurnTokenUsage =
@@ -374,6 +385,7 @@ export type OrchestrationV2ContextTransfer = typeof OrchestrationV2ContextTransf
 
 export const OrchestrationV2SessionCapabilities = Schema.Struct({
   supportsMultipleProviderThreadsPerSession: Schema.Boolean,
+  supportsWorkspaceSwitchInSession: Schema.optional(Schema.Boolean),
   supportsModelSwitchInSession: Schema.Boolean,
   supportsProviderSwitchingViaHandoff: Schema.Boolean,
   supportsRuntimeModeSwitchInSession: Schema.Boolean,
@@ -3827,8 +3839,13 @@ export const OrchestrationV2Command = Schema.Union([
     worktreePath: Schema.optional(Schema.NullOr(TrimmedNonEmptyString)),
     expectedWorktreePath: Schema.optional(Schema.NullOr(TrimmedNonEmptyString)),
     expectedBranch: Schema.optional(Schema.NullOr(GitRefName)),
-    /** Resume this run's task in the same commit as the workspace change. */
-    continuation: Schema.optional(Schema.Struct({ messageId: MessageId, resumeRunId: RunId })),
+    /** Queue the next run in the same commit as the workspace change. */
+    continuation: Schema.optional(
+      Schema.Union([
+        Schema.Struct({ messageId: MessageId, text: Schema.String }),
+        Schema.Struct({ messageId: MessageId, resumeRunId: RunId }),
+      ]),
+    ),
     /** Reject unless no message or run has landed on this thread. */
     expectedEmpty: Schema.optional(Schema.Boolean),
     limitRecovery: Schema.optional(Schema.NullOr(OrchestrationV2LimitRecoveryUpdate)),

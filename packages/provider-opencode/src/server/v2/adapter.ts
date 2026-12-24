@@ -120,6 +120,7 @@ import {
   openCodeToolTurnItem,
   stripOpenCodeReturnedSentMessage,
 } from "../toolItems.ts";
+import { withLiveUsage } from "./liveTurnTokenUsage.ts";
 
 const NativeGoal = Schema.NullOr(
   Schema.Struct({
@@ -3462,10 +3463,15 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
             yield* startModelRefresh(directoryOf(turn.input.runtimePolicy.cwd));
           }
           // A long turn, like a subagent's only one, would otherwise show no context usage until it ends.
-          return yield* emitProviderTurn(turn, {
-            ...turn.providerTurn,
-            tokenUsage: stepTokenUsage(tokens, stepWindow, yield* DateTime.now),
-          });
+          const now = yield* DateTime.now;
+          return yield* emitProviderTurn(
+            turn,
+            withLiveUsage(
+              { ...turn.providerTurn, tokenUsage: stepTokenUsage(tokens, stepWindow, now) },
+              turnTokenUsage(turn, "running"),
+              now,
+            ),
+          );
         }
         case "session.retry.scheduled":
           return yield* updateRetry(state, turn, event.data, event.data.at - event.created);

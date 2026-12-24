@@ -42,6 +42,8 @@ import {
 } from "./chat/optimisticUserMessages";
 import { useTimelineRewind } from "./chat/useTimelineRewind";
 import { useThreadLifecycle } from "./chat/useThreadLifecycle";
+import { useExternalWaitTasks } from "./chat/useExternalWaitTasks";
+import { threadDetailsIdleInput } from "./chat/threadDetailsIdleInput";
 import { useRightPanelActions } from "./chat/useRightPanelActions";
 import { type TerminalLaunchContext, useChatTerminalActions } from "./chat/useChatTerminalActions";
 import { useComposerSend } from "./chat/useComposerSend";
@@ -296,6 +298,7 @@ import {
 import { useDeadlinePassed, useNowAfter, useNowAfterDeadlines } from "../hooks/useDeadline";
 import { usePanelAnimationSettings, usePanelPresence } from "../panelAnimations";
 import { useNewThreadHandler } from "../hooks/useHandleNewThread";
+import { useNewThreadDefaultRuntimeModeFor } from "./chat/newThreadRuntimeMode";
 import { useWorktreeRepositoryChoices } from "../hooks/useWorktreeRepositoryChoices";
 import { useRememberedWorktreeRepositories } from "../worktreeRepositoryChoiceStore";
 import { useActiveCopyReferenceReader } from "../hooks/useActiveCopyReferenceTarget";
@@ -1214,12 +1217,6 @@ export default function ChatView(props: ChatViewProps) {
   const [, setThreadErrorBannerDismissTick] = useState(0);
   const threadErrorIsServerRuntimeError =
     localServerError === null && visibleThreadError === serverRuntime?.lastError;
-  const defaultRuntimeMode = resolveProjectSettings(settings, activeThread?.projectId ?? null)
-    .settings.defaultRuntimeMode;
-  const runtimeMode =
-    composerRuntimeMode ??
-    (isServerThread ? activeThread?.runtimeMode : undefined) ??
-    defaultRuntimeMode;
   const isLocalDraftThread = !isServerThread && localDraftThread !== undefined;
   const canCheckoutPullRequestIntoThread = canWriteSourceControl && isLocalDraftThread;
   const activeThreadId = activeThread?.id ?? null;
@@ -1677,6 +1674,14 @@ export default function ChatView(props: ChatViewProps) {
   const selectedProvider = selectedProviderEntry?.driverKind ?? requestedDriverKind;
   const activeProviderInstanceId = selectedProviderEntry?.instanceId ?? null;
   const activeProviderStatus = selectedProviderEntry?.snapshot ?? null;
+  const defaultRuntimeMode = useNewThreadDefaultRuntimeModeFor(environmentId)(
+    activeProviderInstanceId,
+    activeThread?.projectId ?? null,
+  );
+  const runtimeMode =
+    composerRuntimeMode ??
+    (isServerThread ? activeThread?.runtimeMode : undefined) ??
+    defaultRuntimeMode;
   const activeUsageModel =
     [
       composerModelSelectionApplies ? composerSelectedModelSelection : null,
@@ -1851,7 +1856,10 @@ export default function ChatView(props: ChatViewProps) {
     shellBackgroundTasks === null ? routeThreadDetailRef : null,
     selectPendingBackgroundTasks,
   );
-  const pendingBackgroundTasks = shellBackgroundTasks ?? projectedBackgroundTasks;
+  const pendingBackgroundTasks = [
+    ...(shellBackgroundTasks ?? projectedBackgroundTasks),
+    ...useExternalWaitTasks(environmentId, threadId),
+  ];
   // The background work line shows each task's own item, so it follows the items while it shows.
   const backgroundWorkTurnItems =
     useQuietThreadProjection(pendingBackgroundTasks.length > 0 ? routeThreadDetailRef : null)
@@ -4870,6 +4878,7 @@ export default function ChatView(props: ChatViewProps) {
                     model: activeUsageModel,
                     sources: serverConfig?.usageLimitSources ?? EMPTY_USAGE_LIMIT_SOURCES,
                     contextWindow: activeContextWindow,
+                    ...threadDetailsIdleInput(serverProjection, activeProviderThread, isWorking),
                   }}
                   taskList={detailsTaskList}
                 />

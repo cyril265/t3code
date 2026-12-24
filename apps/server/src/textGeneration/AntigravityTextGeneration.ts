@@ -17,6 +17,7 @@ import {
   applyAntigravityAcpModelSelection,
 } from "../provider/acp/AntigravityAcpSupport.ts";
 import { removeAntigravitySessionFiles } from "../provider/acp/AntigravitySessionFiles.ts";
+import { hasOnlyT3McpServer } from "../provider/acp/AntigravityT3Agent.ts";
 import {
   ANTIGRAVITY_SIGN_IN_REQUIRED_MESSAGE,
   isAntigravitySignInRequiredError,
@@ -25,8 +26,45 @@ import type * as AcpSessionRuntime from "@t3tools/provider-acp/server/AcpSession
 import { collectSessionConfigOptionValues } from "@t3tools/provider-acp/server/runtimeModel";
 import * as TextGenerationOperations from "@t3tools/provider-core/server/textGenerationOperations";
 
-import { isAntigravityTextGenerationAvailable } from "../provider/acp/AntigravityConfig.ts";
-export { isAntigravityTextGenerationAvailable };
+const Configuration = Schema.Record(Schema.String, Schema.Unknown);
+const decodeConfiguration = Schema.decodeEffect(Schema.fromJsonString(Configuration));
+const decodeConfigurationObject = Schema.decodeUnknownEffect(Configuration);
+
+/** Global hooks and MCP servers can run before a helper can deny a tool request. */
+export const isAntigravityTextGenerationAvailable = Effect.fn(
+  "isAntigravityTextGenerationAvailable",
+)(function* (profileDirectory: string, options: { readonly t3McpServer?: unknown } = {}) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  for (const name of ["hooks.json", "mcp_config.json"]) {
+    const configurationPath = path.join(profileDirectory, "config", name);
+    if (!(yield* fs.exists(configurationPath))) {
+      continue;
+    }
+    const info = yield* fs.stat(configurationPath);
+    if (info.type !== "File" || info.size > 64_000n) {
+      return false;
+    }
+    // CLI 1.5.8 writes a 0-byte mcp_config.json before any server exists.
+    const empty = yield* fs.readFileString(configurationPath).pipe(
+      Effect.flatMap((text) =>
+        text.trim().length === 0
+          ? Effect.succeed(true)
+          : decodeConfiguration(text).pipe(
+              Effect.flatMap((configuration) =>
+                decodeConfigurationObject(
+                  configuration[name === "hooks.json" ? "hooks" : "mcpServers"] ?? configuration,
+                ),
+              ),
+              Effect.map((configuration) => hasOnlyT3McpServer(name, configuration, options)),
+            ),
+      ),
+      Effect.orElseSucceed(() => false),
+    );
+    if (!empty) return false;
+  }
+  return true;
+});
 
 const ANTIGRAVITY_TIMEOUT_MS = 180_000;
 const MAX_OUTPUT_CHARS = 128_000;
@@ -58,6 +96,8 @@ type AntigravityTextRuntime = Pick<
 
 export interface AntigravityTextGenerationOptions {
   readonly profileDirectory: string;
+  /** The `t3-code` entry T3 writes to the profile's mcp_config.json. */
+  readonly t3McpServer?: unknown;
   readonly defaultModel?: Effect.Effect<string | undefined>;
   readonly makeRuntime: (
     cwd: string,
@@ -101,7 +141,7 @@ export const makeAntigravityTextGeneration = Effect.fn("makeAntigravityTextGener
     return true;
   });
 
-  const available = isAntigravityTextGenerationAvailable(options.profileDirectory).pipe(
+  const available = isAntigravityTextGenerationAvailable(options.profileDirectory, options).pipe(
     Effect.provideService(FileSystem.FileSystem, fs),
     Effect.provideService(Path.Path, path),
   );

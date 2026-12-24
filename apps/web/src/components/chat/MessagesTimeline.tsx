@@ -27,6 +27,7 @@ import { ChatCanvasTimelineContext } from "./ChatCanvasContext";
 import { WorkLogBlock, WorkLogRow } from "./WorkLog";
 import { TimelinePendingApprovalRow } from "./TimelinePendingApprovalRow";
 import type { AssistantCitation } from "@t3tools/contracts/assistantCitations";
+import { LiveTurnTokenUsage } from "./LiveTurnTokenUsage";
 import {
   type EnvironmentId,
   type MessageId,
@@ -1832,6 +1833,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
     >
       {gapControls(null)}
       {footer}
+      {citationThreadRef ? <LiveTurnTokenUsage threadRef={citationThreadRef} /> : null}
       {unmatchedPendingApprovals.length > 0 ? (
         <TimelineRowCtx value={sharedState}>
           <div className="messages-timeline-row-frame">

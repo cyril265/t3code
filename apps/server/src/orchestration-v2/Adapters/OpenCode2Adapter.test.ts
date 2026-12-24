@@ -3657,6 +3657,33 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
     }),
   );
 
+  it.effect("reports running output tokens with elapsed time after each step", () =>
+    Effect.gen(function* () {
+      const tokens = { input: 10, output: 1, reasoning: 0, cache: { read: 0, write: 0 } };
+      const { harness, thread } = yield* openResumed([
+        ...promptSeq(),
+        stepStarted("msg_seen"),
+        stepEnded(tokens, "tool-calls", "msg_seen"),
+        stepEnded(tokens, "stop", "msg_unseen"),
+        execOk(),
+      ]);
+      yield* thread.turn("hi");
+      assert.deepEqual(
+        harness
+          .eventsOf("provider_turn.updated")
+          .flatMap(({ providerTurn: { status, turnTokenUsage } }) =>
+            status === "running" && turnTokenUsage?.outputTokens !== undefined
+              ? [[turnTokenUsage.outputTokens, turnTokenUsage.elapsedMs]]
+              : [],
+          ),
+        [
+          [1, 0],
+          [2, 0],
+        ],
+      );
+    }),
+  );
+
   it.effect("reads snapshot history and reports cache writes as cache creation", () =>
     Effect.gen(function* () {
       const history = {

@@ -42,6 +42,7 @@ import {
   startFanoutThread,
 } from "./chatViewSend";
 import type { useLocalDispatchState } from "./useLocalDispatchState";
+import { useFanoutRuntimeModeFor } from "./newThreadRuntimeMode";
 
 interface MultipleModelSendInput {
   readonly environmentId: EnvironmentId;
@@ -79,6 +80,12 @@ export function useMultipleModelSend(input: MultipleModelSendInput) {
     resetLocalDispatch,
     setThreadError,
   } = input;
+  const runtimeModeFor = useFanoutRuntimeModeFor({
+    environmentId,
+    composerDraftTarget,
+    fromDraft: draftId !== null,
+    runtimeMode,
+  });
   const navigate = useNavigate();
   const startThreadTurn = useOrchestrationCommand(threadEnvironment.startTurn, {
     reportFailure: false,
@@ -191,14 +198,14 @@ export function useMultipleModelSend(input: MultipleModelSendInput) {
                   },
                   modelSelection: target.selection,
                   titleSeed: title,
-                  runtimeMode,
+                  runtimeMode: runtimeModeFor(target.selection.instanceId, project.id),
                   interactionMode: DEFAULT_INTERACTION_MODE,
                   bootstrap: {
                     createThread: {
                       projectId: project.id,
                       title,
                       modelSelection: target.selection,
-                      runtimeMode,
+                      runtimeMode: runtimeModeFor(target.selection.instanceId, project.id),
                       interactionMode: DEFAULT_INTERACTION_MODE,
                       branch,
                       worktreePath: null,

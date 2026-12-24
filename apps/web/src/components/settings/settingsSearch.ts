@@ -17,6 +17,7 @@ import { writeLocalStorageValue } from "../../hooks/useLocalStorage";
 import { SUPPORTED_LOCALES } from "../../i18n/locales";
 import type { MessageResolver } from "../../i18n/messages";
 import { commandLabel } from "./KeybindingsSettings.logic";
+import { INBOX_RESPONSE_ORDER_SEARCH_ITEM } from "./inboxResponseOrderSearch";
 import type { ResolvedSettingsScope } from "./settingsScope";
 
 export type SettingsPath =
@@ -545,6 +546,7 @@ const SETTINGS_SEARCH_ITEMS = [
     to: "/settings/general",
     searchTerms: [msg("hide fold running monitoring threads inbox sidebar shelf")],
   },
+  INBOX_RESPONSE_ORDER_SEARCH_ITEM,
   {
     id: "boring-sidebar",
     title: msg("Boring sidebar (group by project)"),

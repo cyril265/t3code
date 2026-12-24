@@ -91,6 +91,7 @@ import {
   runStopNowItem,
 } from "./ThreadActivityBanners";
 import { useForceStopThread } from "./useForceStopThread";
+import { useExternalWaitStop } from "./useExternalWaitStop";
 import { useAtomValue } from "@effect/atom-react";
 import type { RunStopPresentation } from "@t3tools/client-runtime/state/thread-execution";
 import * as Atom from "effect/reactivity/Atom";
@@ -228,9 +229,10 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
   const startThreadTurn = useOrchestrationCommand(threadEnvironment.startTurn, {
     reportFailure: false,
   });
-  const interruptThreadTurn = useOrchestrationCommand(threadEnvironment.interruptTurn, {
-    reportFailure: false,
-  });
+  const interruptThreadTurn = useExternalWaitStop(
+    pendingBackgroundTasks,
+    useOrchestrationCommand(threadEnvironment.interruptTurn, { reportFailure: false }),
+  );
 
   const serverConfigLoaded = serverConfig !== null;
   const activeThreadPinned = serverConfigLoaded && activeThreadShell?.pinnedAt != null;

@@ -115,6 +115,7 @@ import {
   withoutVoiceReferences,
 } from "@t3tools/client-runtime/user-message";
 import { canForkProjectedAssistantItem } from "@t3tools/client-runtime/state/thread-workflows";
+import { AssistantTokenRate, LiveTurnTokenUsage } from "./TurnTokenRate";
 import type { WorkflowOpening } from "@t3tools/client-runtime/state/subagentRuntime";
 import type { ToolCallVisibility } from "@t3tools/contracts/settings";
 import { encodeComposerContextFragment } from "@t3tools/shared/composerContextClipboard";
@@ -2311,6 +2312,12 @@ const AssistantMessageRow = memo(function AssistantMessageRow(props: AssistantMe
           <Text className="font-t3-medium text-xs tabular-nums text-foreground-secondary">
             {props.formatMessageTime(message.updatedAt)}
           </Text>
+          {message.projectedItem ? (
+            <AssistantTokenRate
+              environmentId={props.environmentId}
+              projectedItem={message.projectedItem}
+            />
+          ) : null}
         </View>
       ) : null}
     </Animated.View>
@@ -5649,6 +5656,10 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
               gapSeamsByRow.has(null) ||
               props.footer ? (
                 <>
+                  <LiveTurnTokenUsage
+                    environmentId={props.environmentId}
+                    threadId={props.threadId}
+                  />
                   {gapControls(null)}
                   {props.pendingHandoff ? (
                     <ThreadHandoffDivider
@@ -5671,7 +5682,14 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
                   ))}
                   {props.footer}
                 </>
-              ) : null
+              ) : (
+                <>
+                  <LiveTurnTokenUsage
+                    environmentId={props.environmentId}
+                    threadId={props.threadId}
+                  />
+                </>
+              )
             }
             contentContainerStyle={{
               ...(props.fitShortFeedToViewport ? { minHeight: "100%" } : {}),

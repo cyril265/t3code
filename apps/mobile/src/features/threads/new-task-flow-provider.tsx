@@ -19,6 +19,7 @@ import {
   DEFAULT_PROVIDER_INTERACTION_MODE,
 } from "@t3tools/contracts/providerPolicy";
 import type { ServerProvider } from "@t3tools/contracts/server";
+import { newThreadDefaultRuntimeMode } from "@t3tools/contracts/providerDefaultRuntimeMode";
 import { threadContextsOutsideEnvironment } from "@t3tools/shared/composerContextReferences";
 import { isTriagePrompt, replaceTriagePlaybookLink } from "@t3tools/shared/triagePrompt";
 import * as Arr from "effect/Array";
@@ -466,13 +467,14 @@ export function NewTaskFlowProvider(
   );
   const startFromOrigin =
     isGitRepo && (draftStartFromOrigin ?? projectSettings.settings.newWorktreesStartFromOrigin);
-  const defaultRuntimeMode = projectSettings.settings.defaultRuntimeMode;
   const managedPolicy = selectedEnvironmentServerConfig?.managedPolicy;
-  const runtimeMode = resolveNewThreadRuntimeMode(
-    selectedProjectDraft.runtimeMode,
-    defaultRuntimeMode,
-    managedPolicy,
-  );
+  const defaultRuntimeModeFor = (instanceId: string | undefined) =>
+    newThreadDefaultRuntimeMode({
+      providerInstances: selectedEnvironmentServerConfig?.settings.providerInstances ?? {},
+      instanceId,
+      projectDefault: projectSettings.settings.defaultRuntimeMode,
+      managedPolicy,
+    });
 
   // Antigravity keeps unavailable selections so sign-out or a catalog change
   // cannot switch the user's model.
@@ -519,6 +521,11 @@ export function NewTaskFlowProvider(
   const selectedModelKey = selectedModel
     ? `${selectedModel.instanceId}:${selectedModel.model}`
     : null;
+  const runtimeMode = resolveNewThreadRuntimeMode(
+    selectedProjectDraft.runtimeMode,
+    defaultRuntimeModeFor(selectedModel?.instanceId),
+    managedPolicy,
+  );
 
   const selectedModelOption =
     modelOptions.find(
@@ -873,7 +880,7 @@ export function NewTaskFlowProvider(
       modelSelection: draftModelSelection,
       runtimeMode: resolveNewThreadRuntimeMode(
         draft.runtimeMode,
-        defaultRuntimeMode,
+        defaultRuntimeModeFor(draftModelSelection.instanceId),
         managedPolicy,
       ),
       interactionMode: DEFAULT_PROVIDER_INTERACTION_MODE,
