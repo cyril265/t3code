@@ -393,10 +393,10 @@ jobs:
     needs: [resolve, prepare]
     runs-on: macos-15
     timeout-minutes: 45
-    env:
+    env: &mac-env
       VERSION: ${{ needs.resolve.outputs.version }}
       T3_SELF_SIGN_IDENTITY: ${{ vars.SELF_SIGN_IDENTITY }}
-    steps:
+    steps: &mac-steps
       - uses: actions/download-artifact@v8
         with:
           name: self-build-source
@@ -428,26 +428,16 @@ jobs:
           echo "T3_SELF_SIGN_KEYCHAIN=$keychain" >> "$GITHUB_ENV"
 
       - name: Build
-        env:
-          # The Apple Speech helper uses the macOS 26 SDK; macos-15 defaults to Xcode 16.4.
-          DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
         run: |
+          # macos-15 defaults to Xcode 16.4; macos-26 already ships the SDK the speech helper needs.
+          if [[ -d /Applications/Xcode_26.3.app ]]; then
+            export DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer
+          fi
           xcodebuild -version
           xcrun --sdk macosx --show-sdk-version
           cp .env.example .env
           vp run dist:desktop:artifact --platform mac --target zip --arch arm64 \
             --build-version "$VERSION" --output-dir "$RUNNER_TEMP/release"
-
-      - name: Stage the Android server
-        run: |
-          vp run --filter t3 build
-          node scripts/stage-android-server.ts "$RUNNER_TEMP/android-server"
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: android-server-stage
-          path: ${{ runner.temp }}/android-server
-          include-hidden-files: true
 
       - name: Verify signature
         run: |
@@ -467,6 +457,23 @@ jobs:
             ${{ runner.temp }}/release/latest-mac.yml
             ${{ runner.temp }}/release/nightly-mac.yml
           if-no-files-found: error
+
+  # GitHub reports an unassigned hosted runner as "abandoned" in needs, but "cancelled" in the API.
+  mac-retry:
+    needs: [resolve, mac]
+    if: ${{ !cancelled() && needs.mac.result == 'abandoned' }}
+    runs-on: macos-26
+    timeout-minutes: 45
+    env: *mac-env
+    steps: *mac-steps
+
+  mac-final:
+    needs: [resolve, mac-retry]
+    if: ${{ !cancelled() && needs.mac-retry.result == 'abandoned' }}
+    runs-on: macos-15
+    timeout-minutes: 45
+    env: *mac-env
+    steps: *mac-steps
 
   # The archives SSH remotes download to run the desktop's own server version. The x64 leg also packages
   # the Windows app, which embeds that archive as its WSL runtime; Linux packages it faster than Windows.
@@ -531,6 +538,17 @@ jobs:
         with:
           name: cli-linux-${{ matrix.arch }}
           path: release-cli/*
+
+      - name: Stage the Android server
+        if: matrix.arch == 'arm64'
+        run: node scripts/stage-android-server.ts "$RUNNER_TEMP/android-server"
+
+      - uses: actions/upload-artifact@v7
+        if: matrix.arch == 'arm64'
+        with:
+          name: android-server-stage
+          path: ${{ runner.temp }}/android-server
+          include-hidden-files: true
 
       # cargo-xwin spends about 6 minutes downloading the MSVC runtime, so the built monitor is cached.
       - name: Cache the Windows resource monitor
@@ -655,11 +673,12 @@ jobs:
   # The release is created with every asset at once, so desktops never update to a version
   # their SSH remotes cannot download or Windows cannot install.
   publish:
-    needs: [resolve, prepare, mac, linux-cli, windows, fork-tests]
+    needs: [resolve, prepare, mac, mac-retry, mac-final, linux-cli, windows, fork-tests]
     # Upstream tests in fork-changed files can only be fixed once the branch is on that base, so nightlies only report them.
     if: >-
       !cancelled() && github.ref_name == github.event.repository.default_branch
-      && needs.mac.result == 'success' && needs.linux-cli.result == 'success' && needs.windows.result == 'success'
+      && (needs.mac.result == 'success' || needs.mac-retry.result == 'success' || needs.mac-final.result == 'success')
+      && needs.linux-cli.result == 'success' && needs.windows.result == 'success'
       && (needs.fork-tests.result == 'success' || contains(needs.resolve.outputs.version, '-nightly.'))
     runs-on: ubuntu-latest
     env:
@@ -747,7 +766,19 @@ jobs:
 
   # One open issue per failure streak: its assignee is notified once, and later failures update it.
   notify:
-    needs: [resolve, prepare, mac, linux-cli, windows, publish, android-server, fork-tests]
+    needs:
+      [
+        resolve,
+        prepare,
+        mac,
+        mac-retry,
+        mac-final,
+        linux-cli,
+        windows,
+        publish,
+        android-server,
+        fork-tests,
+      ]
     if: always() && github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
     permissions:
@@ -760,7 +791,7 @@ jobs:
     steps:
       - name: Open, update or close the failure issue
         run: |
-          failed="$(jq -r '[to_entries[] | select(.value.result == "failure") | .key] | join(", ")' <<<"$NEEDS")"
+          failed="$(jq -r '[to_entries[] | select(.value.result == "failure" or (.key == "mac-final" and .value.result == "abandoned")) | .key] | join(", ")' <<<"$NEEDS")"
           issue="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$TITLE\" in:title" \
             --json number,title --jq "[.[] | select(.title == \"$TITLE\")][0].number // empty")"
           if [[ -n "$failed" ]]; then
