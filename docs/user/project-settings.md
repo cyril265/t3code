@@ -27,6 +27,7 @@ Open **Settings → Scheduled tasks**. Choose a new thread each run, continue on
 
 - **Once** uses your local time and catches up when the server returns. Recurring fixed times use the environment's time zone. A slot more than ten minutes late is missed.
 - Use **Run now** to test (except webhooks). Pause or resume from the list. Successful silent checks can settle without a notification.
+- **Schedules**: Recurring fixed-time schedules use the target environment's time zone. **Cron** takes a five-field expression, such as `0 9 * * 1-5` for weekdays at 09:00, in that same time zone. **Once** uses your local time zone (runs on reconnect if offline).
 
 ### Webhook automations
 

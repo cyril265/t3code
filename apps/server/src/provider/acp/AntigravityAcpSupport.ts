@@ -61,6 +61,8 @@ export {
   antigravityServesT3Code,
   antigravitySessionMode,
   antigravityThinkingConfig,
+  compareAntigravityVersions as compareVersions,
+  parseAntigravityVersion,
   legacyAntigravityFamily,
   OPEN_MODEL_ACCESS_RELEASE,
 };
@@ -93,6 +95,8 @@ export interface AntigravityAcpRuntimeInput extends Omit<
   readonly profileMcpNames?: ReadonlyArray<string>;
   /** Named to the session's stdio MCP servers, which cannot inherit it from a shared agy. */
   readonly threadId?: string | undefined;
+  /** Conversational sessions run T3's lean agent where the runtime supports it. */
+  readonly t3Agent?: boolean;
 }
 
 // `agy acp` 1.5.0 steers a running turn with the next prompt; the 1.4 harness queues it.

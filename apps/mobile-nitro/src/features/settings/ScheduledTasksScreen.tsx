@@ -782,6 +782,9 @@ function ScheduledTaskEditor(props: {
         ]
       : []),
     { value: "interval" as const, label: m(msg("Interval")) },
+    ...(config?.environment.capabilities.cronSchedules === true || draft.schedule.mode === "cron"
+      ? [{ value: "cron" as const, label: "Cron" }]
+      : []),
     ...(webhookDenial === undefined || draft.schedule.mode === "webhook"
       ? [{ value: "webhook" as const, label: m(msg("On webhook")) }]
       : []),
@@ -1223,6 +1226,14 @@ function ScheduledTaskEditor(props: {
                 if (picked !== undefined) updateSchedule({ runAt: picked });
               });
             }}
+          />
+        ) : draft.schedule.mode === "cron" ? (
+          <FormField
+            key={`cron:${base.schedule.cronExpression}`}
+            label="Cron"
+            defaultValue={draft.schedule.cronExpression}
+            disabled={disabled}
+            onChange={(cronExpression) => updateSchedule({ cronExpression })}
           />
         ) : draft.schedule.mode === "interval" ? (
           <>

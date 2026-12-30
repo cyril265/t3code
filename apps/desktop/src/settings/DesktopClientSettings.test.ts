@@ -2,6 +2,8 @@ import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
 import { DEFAULT_CLIENT_SETTINGS, type ClientSettings } from "@t3tools/contracts/settings";
+// The nightly's transitive Markdown helpers need the math AST augmentation in desktop's typecheck.
+import type {} from "@t3tools/shared/markdownMath";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -65,6 +67,7 @@ const clientSettings: ClientSettings = {
   threadDetailsOrder: [],
   sidebarRowLayout: {},
   sidebarWorkingShelfEnabled: false,
+  sidebarInboxResponseOrderEnabled: true,
   loadBalancingEnabled: false,
   loadBalancingWeights: { "environment-1": 75, "environment-2": 0 },
   pullRequestMergeMethodOverrides: {},

@@ -8,6 +8,9 @@ import type {
   ThreadId,
   TurnItemId,
 } from "@t3tools/contracts/baseSchemas";
+// The nightly's transitive Markdown helpers need the math AST augmentation even in server consumers.
+import type {} from "@t3tools/shared/markdownMath";
+
 import {
   GoogleAccountVerificationUrl,
   ORCHESTRATION_V2_BACKGROUND_WORK_RUNNING_CODE,
@@ -178,6 +181,7 @@ function curatedCauseMessages(cause: unknown): {
             resetAt: stringField(cause, "resetAt"),
           };
         case "AcpModelSelectionError":
+        case "ClaudeWorkspaceChangeError":
         case "ClaudeAppendSystemPromptFileError":
         case "ClaudeAppendSystemPromptMissingValueError":
         case "ClaudeSettingsLaunchArgError":

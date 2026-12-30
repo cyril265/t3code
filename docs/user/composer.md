@@ -25,6 +25,8 @@ Find queued messages below the conversation or above the mobile composer. **Edit
 
 After a stop or restart, choose **Resume** in an empty composer to release paused messages. Mobile queues offline and resumes uploads on reconnect.
 
+`/compact` never joins a running turn. Queued, it runs after the turn ends. Steered, or sent from the queue with **Send now**, it stops the turn and compacts next. T3 Code then queues a message asking the agent to continue where it left off, ahead of the rest of your queue. Remove that message from the queue if you don't want the agent to resume.
+
 ## Prompt stash
 
 On web and desktop, `Cmd/Ctrl+S` stashes a draft after uploads finish. Press it in an empty composer to restore. Uploaded files require the original environment and expire after 24 hours. Choose **Attach again** if needed. Use Up and Down in an empty composer to recall sent prompts.
