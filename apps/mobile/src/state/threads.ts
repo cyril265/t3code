@@ -26,6 +26,7 @@ import * as Atom from "effect/reactivity/Atom";
 
 import { environmentCatalog } from "../connection/catalog";
 import { connectionAtomRuntime } from "../connection/runtime";
+import { externalWaits } from "./externalWaits";
 import { scopedThreadKey } from "../lib/scopedEntities";
 import { appAtomRegistry } from "./atom-registry";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
@@ -73,7 +74,7 @@ export const shownConnectionPhaseAtom = createShownConnectionPhaseAtom({
 export const environmentThreadShells = createEnvironmentThreadShellAtoms({
   catalogValueAtom: environmentCatalog.catalogValueAtom,
   connectionPhaseAtom: shownConnectionPhaseAtom,
-  snapshotAtom: threadEnvironment.snapshotAtom,
+  snapshotAtom: externalWaits.withExternalWaits(threadEnvironment.snapshotAtom),
   shellStateAtom: environmentShell.stateValueAtom,
   threadFamilyAtom: threadFamilies.familyAtom,
   subagentsSourceAtom: environmentThreadDetails.subagentsSourceAtom,

@@ -79,9 +79,10 @@ import {
 import {
   createOverrideRateTable,
   isUnlistedModel,
+  lookupRate,
   parseRateTable,
   type RateTable,
-  lookupRate,
+  type TokenRates,
 } from "./usagePricing.ts";
 import { piLaunchSessionDir } from "@t3tools/provider-pi/server/usage";
 import {
@@ -384,6 +385,8 @@ export class UsageService extends Context.Service<
     readonly readSummary: (input: UsageSummaryInput) => Effect.Effect<UsageSummary, UsageReadError>;
     readonly refreshRates: Effect.Effect<UsagePricing>;
     readonly readRates: Effect.Effect<RateTable | null>;
+    /** Answers from rates in memory or on disk, never waiting on the network. */
+    readonly cachedTokenRates: (model: string) => Effect.Effect<TokenRates | null>;
   }
 >()("t3/usage/UsageService") {}
 
@@ -840,6 +843,17 @@ export const make = Effect.gen(function* () {
     Effect.map(() => (rates.size > 0 ? rates : null)),
     Effect.withSpan("UsageService.readRates"),
   );
+  let ratesDiskRead = false;
+  /** API list prices; user price overrides stay out of the cache-miss figure. */
+  const cachedTokenRates = Effect.fn("UsageService.cachedTokenRates")(function* (model: string) {
+    if (!ratesDiskRead) {
+      ratesDiskRead = true;
+      yield* loadSavedRates;
+    }
+    // Fetching can take ~20 s and backs off after a failure; a later lookup gets the result.
+    if (ratesFetchedAtMs === null) yield* Effect.forkDetach(ensureRates(false));
+    return lookupRate(rates, model) ?? lookupRate(rates, model.slice(model.lastIndexOf("/") + 1));
+  });
 
   const readSettings = settingsService.getSettings.pipe(
     Effect.catchCause(
@@ -3168,7 +3182,7 @@ export const make = Effect.gen(function* () {
     return summary;
   });
 
-  return { readSummary, refreshRates, readRates, awaitPersisted } as const;
+  return { readSummary, refreshRates, readRates, cachedTokenRates, awaitPersisted } as const;
 });
 
 const encodeRevisionPayload = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));

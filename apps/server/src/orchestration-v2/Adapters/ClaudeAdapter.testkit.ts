@@ -34,6 +34,7 @@ import {
   resolveClaudeSdkExecutablePath,
 } from "../../provider/Drivers/ClaudeExecutable.ts";
 import * as ClaudeAdapter from "./ClaudeAdapter.ts";
+import { CLAUDE_NATIVE_WORKTREE_TOOLS } from "./claudeWorkspaceSwitch.ts";
 import { claudeTaskOutputRoot } from "./ClaudeTaskOutputTail.ts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as ProviderInstallationGate from "../../provider/ProviderInstallationGate.ts";
@@ -412,12 +413,15 @@ async function waitForReplayDelay(afterMs: number, signal: AbortSignal): Promise
 function stableClaudeQueryOptions(
   options: ClaudeAdapter.ClaudeAgentSdkQueryOptions,
 ): ClaudeAdapter.ClaudeAgentSdkQueryOptions {
+  const disallowedTools = options.disallowedTools?.filter(
+    (tool) => !(CLAUDE_NATIVE_WORKTREE_TOOLS as ReadonlyArray<string>).includes(tool),
+  );
   const stable = {
     model: options.model,
     tools: options.tools,
     permissionMode: options.permissionMode,
     ...(options.allowedTools === undefined ? {} : { allowedTools: options.allowedTools }),
-    ...(options.disallowedTools === undefined ? {} : { disallowedTools: options.disallowedTools }),
+    ...(disallowedTools === undefined || disallowedTools.length === 0 ? {} : { disallowedTools }),
     ...(options.settings === undefined ? {} : { settings: options.settings }),
     ...(options.allowDangerouslySkipPermissions === true
       ? { allowDangerouslySkipPermissions: true }

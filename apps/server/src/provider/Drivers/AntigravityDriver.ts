@@ -56,7 +56,6 @@ import {
   antigravityServesT3Code,
   antigravitySessionMode,
   antigravitySharesProcess,
-  isAntigravityTextGenerationAvailable,
   legacyAntigravityFamily,
   OPEN_MODEL_ACCESS_RELEASE,
 } from "../acp/AntigravityConfig.ts";
@@ -78,6 +77,8 @@ import {
   splitSessionEnvironment,
   type AntigravityAuthConfig,
 } from "../antigravityAuthSupport.ts";
+import { makeAntigravityT3Agent } from "../acp/AntigravityT3Agent.ts";
+import { isAntigravityTextGenerationAvailable } from "../../textGeneration/AntigravityTextGeneration.ts";
 import type { AntigravityAcpRuntimeInput } from "../acp/AntigravityAcpSupport.ts";
 import { makeAntigravitySessionShell } from "../acp/AntigravitySessionShell.ts";
 import type * as AcpSessionRuntime from "@t3tools/provider-acp/server/AcpSessionRuntime";
@@ -486,6 +487,11 @@ export const AntigravityDriver: ProviderDriver<
       ),
     );
     const profileDirectory = directories.profile;
+    const { t3McpServer, helperEnvironment, makeAcpRuntime } = yield* makeAntigravityT3Agent({
+      profileDirectory,
+      selfInvocation,
+      processEnvironment,
+    });
     // Only a session reports whether agy offers Auto, so keep the last answer across restarts.
     const runtimeModesPath = path.join(profileDirectory, "t3-runtime-modes.json");
     const rememberedRuntimeModes = yield* fileSystem.readFileString(runtimeModesPath).pipe(
@@ -837,6 +843,7 @@ export const AntigravityDriver: ProviderDriver<
     const makeRuntime = Effect.fn("AntigravityDriver.makeRuntime")(function* (
       input: AntigravityAdapterRuntimeInput,
       options?: { readonly shareProcess: boolean },
+      baseEnv: NodeJS.ProcessEnv = processEnvironment,
     ): Effect.fn.Return<
       Effect.Success<ReturnType<AntigravityAdapterOptions["makeRuntime"]>>,
       AcpErrors.AcpError | ProviderSetupError,
@@ -852,9 +859,7 @@ export const AntigravityDriver: ProviderDriver<
       } = input;
       const { executable, spawn, profileMcpNames } = yield* prepareSpawn(
         runtimeInput.cwd,
-        threadEnvironment === undefined
-          ? processEnvironment
-          : { ...processEnvironment, ...threadEnvironment },
+        threadEnvironment === undefined ? baseEnv : { ...baseEnv, ...threadEnvironment },
         profileMcpLogFile,
       );
       // Kept out of `spawn`: a token of its own in the shared process key would stop all sharing.
@@ -862,7 +867,7 @@ export const AntigravityDriver: ProviderDriver<
         profileMcpCsrfToken === undefined
           ? {}
           : { ANTIGRAVITY_SERVER_CSRF_TOKEN: profileMcpCsrfToken };
-      const { makeAntigravityAcpRuntime, spawnAcpAgent } = yield* loadAcpSupport;
+      const { spawnAcpAgent } = yield* loadAcpSupport;
       let sharedLogFile: string | undefined;
       let sharedCsrfToken: string | undefined;
       const mcpServers = (runtimeInput.httpMcpServers ?? []).filter(
@@ -879,7 +884,7 @@ export const AntigravityDriver: ProviderDriver<
         })
           ? splitSessionEnvironment(spawn.env ?? {}, processEnvironment)
           : undefined;
-      const runtime = yield* makeAntigravityAcpRuntime({
+      const runtime = yield* makeAcpRuntime(executable, {
         ...runtimeInput,
         authMethod: auth.authMethod,
         childProcessSpawner: spawner,
@@ -1317,7 +1322,9 @@ export const AntigravityDriver: ProviderDriver<
           Effect.catch(() => Effect.logWarning("Could not save Antigravity permission modes.")),
         ),
       ...(rememberedMetadata ? { rememberedMetadata } : {}),
-      supportsTextGeneration: isAntigravityTextGenerationAvailable(profileDirectory).pipe(
+      supportsTextGeneration: isAntigravityTextGenerationAvailable(profileDirectory, {
+        t3McpServer,
+      }).pipe(
         Effect.provideService(FileSystem.FileSystem, fileSystem),
         Effect.provideService(Path.Path, path),
         Effect.orElseSucceed(() => false),
@@ -1414,14 +1421,19 @@ export const AntigravityDriver: ProviderDriver<
         Effect.flatMap(({ makeAntigravityTextGeneration }) =>
           makeAntigravityTextGeneration({
             profileDirectory,
+            t3McpServer,
             defaultModel,
             models,
             withProcess: authFlow.withProcess,
             makeRuntime: (cwd) =>
-              makeRuntime({
-                cwd,
-                mcpServers: [],
-              }),
+              makeRuntime(
+                {
+                  cwd,
+                  mcpServers: [],
+                },
+                undefined,
+                helperEnvironment,
+              ),
           }),
         ),
       ),

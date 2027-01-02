@@ -180,6 +180,7 @@ function curatedCauseMessages(cause: unknown): {
           };
         case "CursorCompactionKeptModelError":
         case "AcpModelSelectionError":
+        case "ClaudeWorkspaceChangeError":
         case "ClaudeAppendSystemPromptFileError":
         case "ClaudeAppendSystemPromptMissingValueError":
         case "ClaudeSettingsLaunchArgError":

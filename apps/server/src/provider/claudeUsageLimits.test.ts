@@ -1,6 +1,7 @@
 import { applyUsageLimitsUpdate } from "@t3tools/provider-core/server/usageLimits";
 import { paceOf, paceRemainingPercent } from "@t3tools/shared/usageLimits";
 import { describe, expect, it } from "vite-plus/test";
+import { resolveUsageLimitsAfterProbe } from "@t3tools/provider-core/server/usageLimits";
 
 import { claudeRateLimitEventToUpdate, claudeUsageResponseToLimits } from "./claudeUsageLimits.ts";
 
@@ -182,6 +183,37 @@ describe("claudeUsageResponseToLimits", () => {
 });
 
 describe("claudeRateLimitEventToUpdate", () => {
+  it("keeps a setup token's streamed session and weekly limits across profile-less probes", () => {
+    const response = { rate_limits_available: false, rate_limits: null };
+    const { names, limits } = claudeUsageResponseToLimits({
+      checkedAt,
+      response,
+      tokenSource: "CLAUDE_CODE_OAUTH_TOKEN",
+    });
+    const event = {
+      status: "allowed",
+      rateLimitType: "five_hour",
+      unifiedWindows: {
+        five_hour: { utilization: 0, resetsAt: 1798485600 },
+        seven_day: { utilization: 0.03, resetsAt: 1798894800 },
+      },
+    } as const;
+    const update = claudeRateLimitEventToUpdate(event, names);
+    expect(update).toMatchObject({
+      complete: true,
+      windows: [
+        { id: "five_hour", usedPercent: 0, resetsAt: "2026-12-28T19:20:00.000Z" },
+        { id: "seven_day", usedPercent: 3, resetsAt: "2027-01-02T13:00:00.000Z" },
+      ],
+    });
+    const published = { checkedAt, windows: update!.windows };
+    expect(resolveUsageLimitsAfterProbe({ published, probed: limits })).toBe(published);
+    expect(claudeRateLimitEventToUpdate(event, noNames)?.complete).toBeUndefined();
+    expect(claudeUsageResponseToLimits({ checkedAt, response }).limits.unavailable?.reason).toBe(
+      "unsupported",
+    );
+  });
+
   it("scales the 0–1 utilization and epoch-second reset onto the probe's window id", () => {
     expect(
       claudeRateLimitEventToUpdate(

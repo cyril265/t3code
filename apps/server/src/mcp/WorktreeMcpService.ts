@@ -2,6 +2,8 @@ import { CommandId, MessageId, type ProjectId, type RunId } from "@t3tools/contr
 import type { GitCommandError, VcsListRefsInput, VcsListRefsResult } from "@t3tools/contracts/git";
 import type { TaskFolderError } from "@t3tools/contracts/workspaceFolders";
 import {
+  type ChangeWorkingDirectoryMcpInput,
+  type ChangeWorkingDirectoryMcpResult,
   WorktreeMcpFailure,
   type WorktreeMcpContinuationStatus,
   type WorktreeMcpHandoffInput,
@@ -29,12 +31,17 @@ import * as ServerSettings from "../serverSettings.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import * as VcsStatusBroadcaster from "../vcs/VcsStatusBroadcaster.ts";
 import * as TaskFolders from "../workspace/TaskFolders.ts";
+import { makeChangeWorkingDirectory } from "./changeWorkingDirectory.ts";
 import type { McpInvocationScope, McpThreadInvocationScope } from "./McpInvocationContext.ts";
 import { dispatchFailure, unavailable } from "./threadAccess.ts";
 
 export class WorktreeMcpService extends Context.Service<
   WorktreeMcpService,
   {
+    readonly changeWorkingDirectory: (
+      scope: McpInvocationScope,
+      input: ChangeWorkingDirectoryMcpInput,
+    ) => Effect.Effect<ChangeWorkingDirectoryMcpResult, WorktreeMcpFailure>;
     readonly handoff: (
       scope: McpInvocationScope,
       input: WorktreeMcpHandoffInput,
@@ -91,7 +98,7 @@ const make = Effect.gen(function* () {
       ? Effect.fail(
           failure(
             "thread_credential_required",
-            "Worktree handoff and status act as the calling T3 thread, so they need an agent running inside T3 Code.",
+            "Worktree and directory tools act as the calling T3 thread, so they need an agent running inside T3 Code.",
           ),
         )
       : Effect.succeed(scope as McpThreadInvocationScope);
@@ -165,16 +172,7 @@ const make = Effect.gen(function* () {
     input: WorktreeMcpHandoffInput,
     resumeRunId: RunId | null,
   ) {
-    const alreadyInWorktree = (worktreePath: string) =>
-      failure(
-        "already_in_worktree",
-        `Thread '${scope.thread.threadId}' is already attached to worktree '${worktreePath}'.`,
-      );
-
     const projection = yield* loadThread(scope);
-    if (projection.thread.worktreePath !== null) {
-      return yield* alreadyInWorktree(projection.thread.worktreePath);
-    }
     if (projection.thread.archivedAt !== null) {
       return yield* failure(
         "invalid_request",
@@ -315,7 +313,7 @@ const make = Effect.gen(function* () {
 
     const ids = yield* handoffIds(scope);
 
-    // Mask interruption after worktree creation through setup; binding can detach and interrupt the caller.
+    // Mask interruption after worktree creation through setup; binding can detach providers without live directory switching.
     return yield* Effect.uninterruptibleMask((restore) =>
       Effect.gen(function* () {
         const worktree = yield* restore(
@@ -407,10 +405,13 @@ const make = Effect.gen(function* () {
         ).pipe(withRepositoryHooksNow, Effect.ignoreCause({ log: true }));
 
         const recheckAndBind = Effect.gen(function* () {
-          // A concurrent UI binding may have landed during git work; do not orphan a second worktree.
+          // A concurrent directory change may have landed during git work; do not orphan the new worktree.
           const recheck = yield* loadThread(scope);
-          if (recheck.thread.worktreePath !== null) {
-            return yield* alreadyInWorktree(recheck.thread.worktreePath);
+          if (recheck.thread.worktreePath !== projection.thread.worktreePath) {
+            return yield* failure(
+              "invalid_request",
+              `Thread '${scope.thread.threadId}' changed directories while the worktree was being created; the handoff was rolled back.`,
+            );
           }
           if (recheck.thread.archivedAt !== null) {
             return yield* failure(
@@ -425,7 +426,7 @@ const make = Effect.gen(function* () {
               threadId: scope.thread.threadId,
               branch: worktree.refName,
               worktreePath,
-              expectedWorktreePath: null,
+              expectedWorktreePath: projection.thread.worktreePath,
               // Binding detaches the session and ends the caller; a later send could lose the race.
               ...(resumeRunId === null
                 ? {}
@@ -516,8 +517,8 @@ const make = Effect.gen(function* () {
           continuation,
           note: `${
             continuation.status === "scheduled"
-              ? "Handoff recorded. Changing the workspace ends this provider turn. The follow-up runs in the worktree and picks up the conversation. The worktree stays after the thread is deleted."
-              : "Handoff recorded. The next message runs in the worktree. The worktree stays after the thread is deleted."
+              ? "Worktree recorded. End this turn now; the queued continuation runs in the worktree with the conversation preserved. The worktree stays after this thread is deleted."
+              : "Worktree recorded. End this turn now; the next message runs in the worktree with the conversation preserved. The worktree stays after this thread is deleted."
           }${
             setupPermission === "agent-below-full-access"
               ? " Project setup scripts do not run for a handoff from a thread below Full access."
@@ -569,6 +570,20 @@ const make = Effect.gen(function* () {
       .pipe(Effect.catchReason("PlatformError", "NotFound", () => Effect.undefined));
     if (entry === undefined) return false;
     return entry.type !== "Directory" || (yield* fileSystem.exists(path.join(dotGit, "HEAD")));
+  });
+
+  const changeWorkingDirectory = makeChangeWorkingDirectory({
+    fileSystem,
+    path,
+    gitWorkflow,
+    threadManagement,
+    failure,
+    asOperationFailed,
+    requireCapability,
+    requireThreadScope,
+    loadThread,
+    loadProject,
+    handoffIds,
   });
 
   const status: WorktreeMcpService["Service"]["status"] = Effect.fn("WorktreeMcpService.status")(
@@ -627,7 +642,7 @@ const make = Effect.gen(function* () {
     return yield* gitWorkflow.listRefs({ ...refs, cwd: workspaceRoot });
   });
 
-  return WorktreeMcpService.of({ handoff, status, listRefs });
+  return WorktreeMcpService.of({ changeWorkingDirectory, handoff, status, listRefs });
 });
 
 export const layer: Layer.Layer<

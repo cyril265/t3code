@@ -16,6 +16,7 @@ import * as DateTime from "effect/DateTime";
 
 import { resolvePendingHandoff } from "../handoff.ts";
 import type { ThreadStructure, ThreadStructureTurnItem } from "./models.ts";
+export { latestProviderTurn } from "./latestProviderTurn.ts";
 
 export { resumeCompactionAvailableAtMs };
 

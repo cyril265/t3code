@@ -244,6 +244,7 @@ export function makeAntigravityAcpAdapterFlavor(
             ...(newLogFile === undefined ? {} : { profileMcpLogFile: newLogFile }),
             ...(newCsrfToken === undefined ? {} : { profileMcpCsrfToken: newCsrfToken }),
             clientFileReads: true,
+            t3Agent: true,
             sessionSystemPromptAppend: PULL_REQUEST_LINKING_INSTRUCTIONS,
             eagerMcpServers: ["t3-code"],
           }),

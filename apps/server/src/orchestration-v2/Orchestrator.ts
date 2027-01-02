@@ -318,6 +318,13 @@ import {
   RuntimePolicyV2,
 } from "./RuntimePolicy.ts";
 import {
+  makeQueueResumeAfterCompaction,
+  queuedCommandStopReason,
+  queuedCommandStopsActiveRun,
+  type QueuedCommandStop,
+} from "./steeredCompaction.ts";
+import { sessionIdsDetachedByWorkspaceChange } from "./workspaceSwitch.ts";
+import {
   endOrphanedNativeSubagent,
   endRunlessRootTurns,
   makeSubagentChildThread,
@@ -1232,15 +1239,19 @@ function metadataUpdateContinuation(
     attachments: [],
     dispatchMode: { type: "queue_after_active" },
     createdBy: "agent",
-    text: "Handoff succeeded. You're in the new worktree. If work remains, continue here. Otherwise, confirm the move and stop.",
-    creationSource: "server",
-    senderThreadId: command.threadId,
-    notification: {
-      source: { kind: "system" },
-      outcome: "updated",
-      summary: "Resumed thread",
-      sourceRunId: continuation.resumeRunId,
-    },
+    ...("text" in continuation
+      ? { text: continuation.text, creationSource: "mcp" as const }
+      : {
+          text: "Handoff succeeded. You're in the new worktree. If work remains, continue here. Otherwise, confirm the move and stop.",
+          creationSource: "server" as const,
+          senderThreadId: command.threadId,
+          notification: {
+            source: { kind: "system" as const },
+            outcome: "updated" as const,
+            summary: "Resumed thread",
+            sourceRunId: continuation.resumeRunId,
+          },
+        }),
   };
 }
 
@@ -6902,7 +6913,10 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       command.type === "thread.archive" || (command.type === "thread.settle" && !captainAtWork)
         ? (providerContext?.providerSessions ?? []).map((session) => session.id)
         : workspaceSessionsDetach
-          ? (providerContext?.providerSessions ?? []).map((session) => session.id)
+          ? sessionIdsDetachedByWorkspaceChange(
+              command.type,
+              providerContext?.providerSessions ?? [],
+            )
           : command.type === "thread.runtime-mode.set"
             ? (providerContext?.providerSessions ?? [])
                 .filter(
@@ -10390,6 +10404,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     }
     let modelSelection = command.modelSelection ?? projection.thread.modelSelection;
     // Native goal commands must not steer an existing turn.
+    const compaction = isCompactionCommandMessage({ role: "user", ...command });
     const goalCommand = yield* goalCommandFor(command, command, modelSelection.instanceId);
     if (goalCommand !== null) yield* refuseCaptainGoal(command, projection.thread, goalCommand);
     const sentByUserFromClient =
@@ -10438,7 +10453,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     const dispatchIntent = deferCaptainMessage ? "steer" : deliveryIntent;
     // A goal command keeps the run it was sent at; the goal handling below queues it.
     let dispatchMode =
-      goalCommand === null
+      goalCommand === null && !compaction
         ? resolveMessageDispatch(projection, {
             ...command,
             ...(dispatchIntent === undefined ? {} : { deliveryIntent: dispatchIntent }),
@@ -10610,7 +10625,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     let queuedRunStop:
       | { readonly runId: RunId; readonly reason: string; readonly skipsHeldQueue?: true }
       | undefined;
-    if (goalCommand !== null) {
+    if (goalCommand !== null || compaction) {
       // A goal command never joins a running turn. One that starts or ends goal
       // work stops the run and goes first in the queue; the rest wait. A send
       // that asked to be queued (no delivery intent) only queues, and a run
@@ -10632,11 +10647,11 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         if (
           !unattended &&
           isLiveRun(target) &&
-          goalCommandStopsActiveRun(goalCommand, goal?.status ?? null) &&
+          queuedCommandStopsActiveRun(goalCommand, command.deliveryIntent, goal?.status ?? null) &&
           (targetMessage === undefined || !isNativeMaintenanceCommand(targetMessage)) &&
           !(yield* stopReachedRun(command, command.threadId, target.id))
         ) {
-          queuedRunStop = { runId: target.id, reason: "Stopped to apply /goal" };
+          queuedRunStop = { runId: target.id, reason: queuedCommandStopReason(goalCommand) };
         }
         dispatchMode = { type: "queue_after_active" };
       }
@@ -16831,6 +16846,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       queuedRun.queueHeld === true && target !== undefined && !isLiveRun(target);
     // A compacting turn cannot take steering input, so steering skips the compaction instead.
     if (
+      !isCompactionCommandMessage(queuedMessage) &&
       target !== undefined &&
       (startsReleased || (targetMessage !== undefined && isCompactionCommandMessage(targetMessage)))
     ) {
@@ -16970,10 +16986,10 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         (candidate) => candidate.id === target?.providerThreadId,
       )?.goal;
       const stops =
-        goalCommand !== null &&
+        (goalCommand !== null || isCompactionCommandMessage(queuedMessage)) &&
         target !== undefined &&
         isLiveRun(target) &&
-        goalCommandStopsActiveRun(goalCommand, goal?.status ?? null) &&
+        (goalCommand === null || goalCommandStopsActiveRun(goalCommand, goal?.status ?? null)) &&
         (targetMessage === undefined || !isNativeMaintenanceCommand(targetMessage)) &&
         !(yield* stopReachedRun(command, command.threadId, target.id));
       const alreadyFirst =
@@ -16999,7 +17015,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         queuedRun: yield* releaseHold,
         releasesHold: queuedRun.queueHeld === true,
         targetRunId: stops ? target.id : undefined,
-        reason: "Stopped to apply /goal",
+        reason: queuedCommandStopReason(goalCommand),
         now,
       });
     }
@@ -19762,7 +19778,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       >;
       readonly events: Ref.Ref<Array<OrchestrationV2DomainEvent>>;
       readonly effects: Ref.Ref<Array<PendingOrchestrationEffectV2>>;
-      readonly projection: Pick<OrchestrationV2ThreadProjection, "runs" | "messages">;
+      readonly projection: QueuedCommandStop["projection"];
       readonly queuedRun: OrchestrationV2Run;
       readonly releasesHold?: boolean;
       readonly targetRunId: RunId | undefined;
@@ -19826,10 +19842,22 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       const enqueued = yield* Ref.get(interruptEffects);
       yield* Ref.update(events, (existing) => [...existing, ...written]);
       yield* Ref.update(effects, (existing) => [...existing, ...enqueued]);
+      yield* queueResumeAfterCompaction({ ...input, queuedRunId: input.queuedRun.id });
       // Like Stop: a run stopped before its provider started also abandons that start.
       return interrupted.value;
     },
   );
+
+  // Annotated because it dispatches a message from inside message dispatch.
+  const queueResumeAfterCompaction: (
+    input: QueuedCommandStop,
+  ) => Effect.Effect<void, OrchestratorV2Error> =
+    makeQueueResumeAfterCompaction<OrchestratorV2Error>({
+      getProjectionWithPendingEvents,
+      dispatchMessage,
+      emit,
+      hasLiveRun,
+    });
 
   const dispatchThreadStop = Effect.fn("Orchestrator.dispatchThreadStop")(function* (
     command: Extract<OrchestrationV2ServerCommand, { readonly type: "thread.stop" }>,
@@ -22399,7 +22427,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         break;
       case "thread.metadata.update": {
         let continuation = metadataUpdateContinuation(command);
-        if (command.continuation !== undefined) {
+        if (command.continuation !== undefined && "resumeRunId" in command.continuation) {
           const { runs } = yield* loadProjectionForCommand(command, ["runs"], {
             runStatuses: ["preparing", "starting", "running", "waiting"],
           });

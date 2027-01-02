@@ -8,6 +8,7 @@ import { claudeScopedWindowId } from "@t3tools/shared/usageLimits";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
+import * as Predicate from "effect/Predicate";
 import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 
@@ -42,6 +43,7 @@ const decodeSpendBudget = Schema.decodeUnknownOption(
 
 export interface ClaudeScopedLimitNames {
   readonly overageIncluded: string | undefined;
+  readonly streamOnly?: boolean;
 }
 
 export const makeClaudeScopedLimitNames = Ref.make<ClaudeScopedLimitNames>({
@@ -148,45 +150,65 @@ function makeWindow(
   };
 }
 
-/** Stream utilization is 0-1. Drop unnamed overage buckets until probed to avoid unreconcilable rows. */
+// Claude Code sends both rolling windows even when the SDK's top-level utilization is absent.
+const decodeStreamWindow = Schema.decodeUnknownOption(
+  Schema.Struct({ utilization: Schema.Finite, resetsAt: Schema.optional(Schema.Finite) }),
+);
+
 export function claudeRateLimitEventToUpdate(
   info: SDKRateLimitInfo,
   names: ClaudeScopedLimitNames,
-): ProviderUsageLimitsUpdate | undefined {
-  const type: string | undefined = info.rateLimitType;
-  if (!type || typeof info.utilization !== "number") {
-    return undefined;
-  }
-  const usedPercent = info.utilization * 100;
-  const resetsAt = isoFromEpochSeconds(info.resetsAt);
-  if (type in WINDOWS) {
-    const window = makeWindow(type, usedPercent, resetsAt);
-    if (resetsAt) {
-      return { windows: [window] };
+): (ProviderUsageLimitsUpdate & { readonly complete?: boolean }) | undefined {
+  const windows: ServerProviderUsageWindow[] = [];
+  if ("unifiedWindows" in info && Predicate.isObject(info.unifiedWindows)) {
+    for (const id of Object.keys(WINDOWS)) {
+      const window = Option.getOrUndefined(decodeStreamWindow(info.unifiedWindows[id]));
+      if (window) {
+        windows.push(
+          makeWindow(id, window.utilization * 100, isoFromEpochSeconds(window.resetsAt)),
+        );
+      }
     }
-    // Omit duration without a reset so borrowed weekly timestamps do not gain session pace.
-    const { windowDurationMins: _, ...withoutDuration } = window;
-    return { windows: [withoutDuration] };
   }
-  if (type === OVERAGE_INCLUDED_EVENT_TYPE && names.overageIncluded) {
-    return { windows: [scopedWindow(names.overageIncluded, usedPercent, resetsAt)] };
+  const type: string | undefined = info.rateLimitType;
+  if (type && typeof info.utilization === "number") {
+    const usedPercent = info.utilization * 100;
+    const resetsAt = isoFromEpochSeconds(info.resetsAt);
+    if (Object.hasOwn(WINDOWS, type) && !windows.some((window) => window.id === type)) {
+      windows.push(makeWindow(type, usedPercent, resetsAt));
+    } else if (type === OVERAGE_INCLUDED_EVENT_TYPE && names.overageIncluded) {
+      windows.push(scopedWindow(names.overageIncluded, usedPercent, resetsAt));
+    }
   }
-  return undefined;
+  if (!windows.length) return undefined;
+  return {
+    windows: windows.map((window) => {
+      if (window.resetsAt) return window;
+      const { windowDurationMins: _, ...withoutDuration } = window;
+      return withoutDuration;
+    }),
+    ...(names.streamOnly && windows.length === Object.keys(WINDOWS).length
+      ? { complete: true }
+      : {}),
+  };
 }
 
 /** get_usage percentages are already 0-100. */
 export function claudeUsageResponseToLimits(input: {
   readonly response: Pick<SDKControlGetUsageResponse, "rate_limits_available" | "rate_limits">;
+  readonly tokenSource?: string | undefined;
   readonly checkedAt: string;
 }): { readonly limits: ServerProviderUsageLimits; readonly names: ClaudeScopedLimitNames } {
   const { response, checkedAt } = input;
   if (!response.rate_limits_available || !response.rate_limits) {
+    // Setup tokens lack user:profile. A refresh cannot supersede their streamed limits.
+    const streamOnly = input.tokenSource === "CLAUDE_CODE_OAUTH_TOKEN";
     return {
       limits: makeUnavailableUsageLimits({
         checkedAt,
-        reason: response.rate_limits_available ? "probeFailed" : "unsupported",
+        reason: response.rate_limits_available || streamOnly ? "probeFailed" : "unsupported",
       }),
-      names: { overageIncluded: undefined },
+      names: { overageIncluded: undefined, streamOnly },
     };
   }
   const windows: ServerProviderUsageWindow[] = [];

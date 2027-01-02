@@ -1062,10 +1062,12 @@ export const checkClaudeProviderStatus = Effect.fn("checkClaudeProviderStatus")(
     : scopedLimitNames
       ? yield* recordClaudeUsageResponse(scopedLimitNames, {
           response: capabilities.usage,
+          tokenSource: capabilities.tokenSource,
           checkedAt: usageCheckedAt,
         })
       : claudeUsageResponseToLimits({
           response: capabilities.usage,
+          tokenSource: capabilities.tokenSource,
           checkedAt: usageCheckedAt,
         }).limits;
   const resetCredits =
